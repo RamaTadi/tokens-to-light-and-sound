@@ -38,3 +38,13 @@ Most pages were read only as summaries or search results. Open each before relea
 - The milk (lactase) switch lies in an intron of the neighbouring gene MCM6: abstract read, https://pubmed.ncbi.nlm.nih.gov/14616060/
 - About 5.6 beads a second per ribosome (measured in mouse cells): read, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=107952
 - Carbonic anhydrase, up to a million times faster: read, https://pdb101.rcsb.org/motm/49
+
+### Episode 4
+- One-letter differences about once per 1,000 letters, 4 to 5 million per person, most with no effect: read, https://medlineplus.gov/genetics/understanding/genomicresearch/snp/
+- Thousands of DNA injuries a day in each cell, and how repair works: read, https://nobelprize.org/prizes/chemistry/2015/popular-information
+- About 60 new typos per child: read, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=110293
+- Mendel: began 1856, 705 violet to 224 white, published 1866, rediscovered 1900: read, https://openstax.org/books/concepts-biology/pages/8-1-mendels-experiments (his death in 1884 is textbook knowledge)
+- Height: 5.4 million people, 12,111 spots: read, https://link.springer.com/10.1038/s41586-022-05275-y
+- Mitochondrial DNA, 37 genes: read, https://medlineplus.gov/genetics/chromosome/mitochondrial-dna (that it comes from the mother is textbook knowledge, not stated there)
+- McClintock, Nobel 1983 unshared: read, https://www.nobelprize.org/prizes/medicine/1983/press-release/ and https://profiles.nlm.nih.gov/spotlight/ll/feature/biographical
+- About 45% of our DNA comes from jumping pieces, only 80 to 100 active L1 copies: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC2884099

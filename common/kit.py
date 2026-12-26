@@ -242,6 +242,58 @@ def pocket(gap=.95,col='5aa8ff'):
     """rounded protein with a pocket opening upwards; gap is the half-angle of the mouth"""
     a=np.linspace(np.pi/2+gap,np.pi*2.5-gap,11);q=rgb(col);r=np.random.default_rng(2)
     return shapes.mesh([(shapes.ell((1.75*np.cos(x),1.75*np.sin(x),.15*np.sin(5*x)),r.uniform(.68,.98,3)),q*(.8+.4*r.random()),.3) for x in a]+[(shapes.ell((2.35*np.cos(x),2.35*np.sin(x),.3*np.cos(3*x)),r.uniform(.5,.8,3)),q*(.8+.4*r.random()),.3) for x in a[1:-1:2]],.07,.06,None,.3)
+@lru_cache(None)
+def _chromatid(cols,side,h):
+    n=len(cols);y=np.linspace(-1.6,1.6,n+1)*h;bend=lambda q:side*(.30+.42*(abs(q)/1.6/h)**1.6*h)
+    return shapes.mesh([(shapes.cone((bend(y[i]),y[i],0),(bend(y[i+1]),y[i+1],0),.3-.07*(abs(y[i])<.25),.3-.07*(abs(y[i+1])<.25)),rgb(cols[i]),.09) for i in range(n)],.05,.08,None,.25)
+def chromatid(pos,cols,side=1,s=1.,M=I3,h=1.):
+    """one copy of a chapter, cols listed from bottom to top"""
+    return place(_chromatid(tuple(cols),side,h),pos,s,M)
+def xchrom(pos,cols,s=1.,M=I3,h=1.,cols2=None):
+    """a copied chapter: two chromatids still joined"""
+    return np.concatenate([chromatid(pos,cols,-1,s,M,h),chromatid(pos,cols2 or cols,1,s,M,h)])
+def tiles(words,y,size=64,al=1.,cols=None,x=W/2,gap=34,fill=(232,236,250,255),ink=(24,28,52)):
+    """words of separate letter tiles; cols maps (word, letter) to a tile colour"""
+    w=size*1.05;tot=sum(len(q) for q in words)*w+(len(words)-1)*gap;px=x-tot/2+w/2;o=[]
+    for i,q in enumerate(words):
+        for j,l in enumerate(q):o+=[box(px,y,size*.96,size*1.25,(cols or {}).get((i,j),fill),al,10),T(l,px,y,int(size*.8),ink,al,'ExtraBold',True)];px+=w
+        px+=gap
+    return o
+@lru_cache(None)
+def _flower(col):
+    q=rgb(col);a=np.arange(5)*2*np.pi/5+np.pi/2
+    return np.concatenate([shapes.mesh([(shapes.ell((.62*np.cos(x),.62*np.sin(x),.08*np.sin(2*x)),(.44,.44,.13)),q*(.88+.24*(i%2)),.06) for i,x in enumerate(a)],.05,.12,None,.15),sph([0,0,.12],.2,rgb('ffe27a'),.4)])
+def flower(pos,col='9a5cf0',s=1.,stem=2.2,sway=0.):
+    """pea-garden flower on a stem"""
+    p=np.array(pos,float);y=np.linspace(0,-stem,12);q=np.stack([np.sin(y*1.3)*.12,y,np.full(12,-.1)],1);g=rgb('4fb562');o=[_flower(col),tube(q,.06,g,.1)]
+    if stem>1:o.append(_leaves())
+    return place(np.concatenate(o),p,s,rot('z',sway))
+@lru_cache(None)
+def _leaves():
+    return shapes.mesh([(shapes.ell((.42,-1.35,0),(.42,.2,.06)),rgb('4fb562'),.01),(shapes.ell((-.4,-1.75,0),(.4,.2,.06)),rgb('4fb562'),.02)],.045,.06,None,.1)
+@lru_cache(None)
+def _cap(col):
+    return shapes.mesh([(shapes.cone((-.9,0,0),(.9,0,0),.62,.62),rgb(col),.01)],.06,.08,None,.3)
+@lru_cache(None)
+def _shell():
+    """half of a power station, cut lengthways"""
+    def half(f,lo,hi):return (lambda p:np.maximum(f(p),p[:,2]-.05)),lo,hi
+    def hollow(a,b):return (lambda p:np.maximum(a[0](p),-b[0](p))),a[1],a[2]
+    c=lambda r:shapes.cone((-1.05,0,0),(1.05,0,0),r,r)
+    return shapes.mesh([(half(*hollow(c(1.2),c(1.02))),rgb('e8692a'),.01)],.05,.1,None,.25)
+@lru_cache(None)
+def _muscle(thick):
+    q=rgb('d8455f');o=[]
+    for i in range(9):
+        a=i*2.39996;r=.42*np.sqrt(i)*thick;o.append((shapes.ell((0,r*np.cos(a)*.8,r*np.sin(a)*.6),(2.7,.42*thick+.1,.42*thick+.1)),q*(.8+.4*((i*7)%5)/5),.05))
+    o+=[(shapes.cone((sx*2.2,0,0),(sx*3.3,0,0),.28,.2),rgb('efe0d0'),.25) for sx in (-1,1)];return shapes.mesh(o,.06,.05,None,.25)
+def muscle(pos,s=1.,thick=1.,M=I3):return place(_muscle(round(thick,1)),pos,s,M)
+def mito(pos,s=1.,M=I3,cut=False):
+    """power station; cut opens it to show the folds and the ring booklet"""
+    if not cut:return place(_cap('ff7a2f'),pos,s,M)
+    a=np.linspace(0,2*np.pi,60);o=[_shell()]
+    z=np.linspace(-1.75,1.75,120);o.append(tube(np.stack([z,.72*np.sin(z*8)*np.sqrt(np.clip(1-(z/2.1)**2,0,1)),np.full(120,.2)],1),.1,rgb('ff9a5a'),.12))
+    o.append(duplex(np.stack([.8*np.cos(a),.5*np.sin(a),np.full(60,.62)],1),.1,0,hl=[(0,1,GOLD,.5)]));return place(np.concatenate(o),pos,s,M)
 # ---------- drawing a frame ----------
 _txt={}
 def timg(text,size,color,weight='Bold',flat=False,limit=1780):

@@ -9,13 +9,13 @@ Public repo: keep personal details, work material and private links out. Commit 
 - DNA helix must be right-handed.
 
 ## Status (genetics)
-- Episode 1 rendered (9 min 36 s), awaiting review.
+- Episode 1 reviewed. Fixes made (hand, skin layers, figures, DNA voice, labels); awaiting approval of stills before a full render.
 - Episodes 2-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
 - Later: merge all episodes into one film with chapter title cards.
 
-## Known fixes for episode 1
-- About 1:10: headings "who does the work?" and "proteins" overlap.
-- About 9:00: the DNA strand runs behind the frog headline text.
+## Look rules (from review)
+- People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People are backlit, faceless figures.
+- Write DNA as `DNA` for the voice; do not spell it out. No "simplified" corner labels.
 
 ## Verify before release
 Cell count, DNA length and genome size, transposon share, Dutch Hunger Winter, muscle and dense-bone cases,

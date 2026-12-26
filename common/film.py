@@ -21,7 +21,11 @@ def rot(axis,a):
     M={'x':[[1,0,0],[0,c,-s],[0,s,c]],'y':[[c,0,s],[0,1,0],[-s,0,c]],'z':[[c,-s,0],[s,c,0],[0,0,1]]}[axis];return np.array(M)
 def xf(P,M,off=(0,0,0)):
     P=P.copy();P[:,1:4]=P[:,1:4]@M.T+off
-    cs=(P[:,0]==1);P[cs,4:7]=P[cs,4:7]@M.T+off;return P
+    cs=(P[:,0]==1);P[cs,4:7]=P[cs,4:7]@M.T+off
+    ms=(P[:,0]==5)
+    if ms.any():
+        n=P[ms,4:7]@M.T;P[ms,4:7]=n/(np.linalg.norm(n,axis=1,keepdims=True)+1e-9)
+    return P
 # ---------- dust ----------
 DUST=(rng.random((420,3))-.5)*[46,28,44]
 def dust(t,c=(.35,.55,1.0)):

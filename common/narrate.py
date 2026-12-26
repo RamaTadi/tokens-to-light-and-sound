@@ -3,7 +3,6 @@ from kokoro_onnx import Kokoro
 M=os.environ.get('MODELS','models')
 k=Kokoro(M+'/kokoro-v1.0.onnx',M+'/voices-v1.0.bin')
 def say(s):
-    s=s.replace('DNA','D N A')
     names={'A':'Ay','T':'Tee','C':'See','G':'Gee'}
     # standalone base letters only, never the article "A"
     s=re.sub(r'\bA(?=(,| pairs| and T| matched| fitted|, a T))',names['A'],s)

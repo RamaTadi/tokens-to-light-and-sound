@@ -20,7 +20,7 @@ static float noise(V p){int x=floorf(p.x),y=floorf(p.y),z=floorf(p.z);float fx=p
 int main(){
  int aw,ah; if(fread(&aw,4,1,stdin)!=1||fread(&ah,4,1,stdin)!=1)return 1;
  vector<uint8_t> atlas(aw*ah); if(fread(atlas.data(),1,atlas.size(),stdin)!=atlas.size())return 1; // A T C G side by side
- vector<V> col(W*H),nor(W*H);vector<float> dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
+ vector<V> col(W*H),nor(W*H);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
  vector<V> hdr(W*H),out(OW*OH);vector<float> zo(OW*OH);vector<uint8_t> px(OW*OH*3);
  int frame=0;
  for(;;){
@@ -29,13 +29,13 @@ int main(){
   vector<Prim> P(n); if(n&&fread(P.data(),sizeof(Prim),n,stdin)!=(size_t)n)break;
   V f=norm(tg-eye),ri=norm(cross(f,V(0,1,0))),up=cross(ri,f);float F=(H*.5f)/tanf(fov*.5f*0.0174533f);
   auto toCam=[&](V p){V d=p-eye;return V(dot(d,ri),dot(d,up),dot(d,f));};
-  for(auto&p:P){p.a=toCam(p.a);p.b=toCam(p.b);}
+  for(auto&p:P){p.a=toCam(p.a);if(p.type==5){V d=p.b;p.b=V(dot(d,ri),dot(d,up),dot(d,f));}else p.b=toCam(p.b);}
   auto toView=[&](V d){return V(dot(d,ri),dot(d,up),dot(d,f));};
   V L1=norm(toView(V(.5f,.75f,.55f))),L2=norm(toView(V(-.8f,-.2f,-.5f)));
   #pragma omp parallel for
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;float u=(x-W*.5f)/(H*.75f),v=(y-H*.45f)/(H*.75f);float t=cl(sqrtf(u*u+v*v)*.8f);t=t*t*(3-2*t);
    float neb=noise(V(u*2.2f+frame*.002f,v*2.2f,.5f))*.6f+noise(V(u*5,v*5-frame*.003f,3))*.4f;
-   col[i]=(bgC*(1-t)+bgE*t)*(.65f+.7f*neb);dep[i]=1e9f;nor[i]=V();emi[i]=-1;}
+   col[i]=(bgC*(1-t)+bgE*t)*(.65f+.7f*neb);dep[i]=1e9f;nor[i]=V();emi[i]=-1;spc[i]=1;}
   // opaque impostors
   const int BANDS=54,BH=H/BANDS; vector<vector<int>> bins(BANDS);
   auto bounds=[&](const Prim&p,int&x0,int&x1,int&y0,int&y1){float r=p.r*(p.type==2?1.12f:1.f);float za=p.a.z,zb=(p.type==1)?p.b.z:p.a.z;if(std::min(za,zb)<r+.05f)return false;
@@ -50,7 +50,22 @@ int main(){
     else{V rd=norm(d),ba=p.b-p.a,oa=V()-p.a;float baba=dot(ba,ba),bard=dot(ba,rd),baoa=dot(ba,oa),rdoa=dot(rd,oa),oaoa=dot(oa,oa);float A=baba-bard*bard,B=baba*rdoa-baoa*bard,C=baba*oaoa-baoa*baoa-p.r*p.r*baba,D=B*B-A*C;if(D<0)continue;float s=(-B-sqrtf(D))/A,yy=baoa+s*bard;
      if(!(yy>0&&yy<baba)){V oc=(yy<=0)?oa:V()-p.b;float b2=dot(rd,oc),c2=dot(oc,oc)-p.r*p.r,h2=b2*b2-c2;if(h2<0)continue;s=-b2-sqrtf(h2);}
      V hit=rd*s;t=hit.z;if(t>=dep[i]||t<0)continue;float q=cl(dot(hit-p.a,ba)/(baba+1e-9f));nn=(hit-p.a-ba*q)*(1/p.r);}
-    dep[i]=t;nor[i]=nn;col[i]=p.c;emi[i]=p.em;}}
+    dep[i]=t;nor[i]=nn;col[i]=p.c;emi[i]=p.em;spc[i]=1;}}
+  // smooth triangle meshes (type 5: three consecutive records, a=vertex, b=normal)
+  {vector<int> tri;for(int k=0;k+2<n;k++)if(P[k].type==5){tri.push_back(k);k+=2;}
+   vector<vector<int>> tb(BANDS);
+   auto proj=[&](V a){return V(W*.5f+a.x*F/a.z,H*.5f-a.y*F/a.z,a.z);};
+   for(int k:tri){if(P[k].a.z<.1f||P[k+1].a.z<.1f||P[k+2].a.z<.1f)continue;V a=proj(P[k].a),b=proj(P[k+1].a),c=proj(P[k+2].a);
+    int y0=std::max(0,(int)std::min(a.y,std::min(b.y,c.y))),y1=std::min(H-1,(int)std::max(a.y,std::max(b.y,c.y))+1);if(y0>y1)continue;for(int j=y0/BH;j<=y1/BH;j++)tb[j].push_back(k);}
+   #pragma omp parallel for schedule(dynamic,1)
+   for(int band=0;band<BANDS;band++)for(int k:tb[band]){const Prim&A=P[k],&B=P[k+1],&C=P[k+2];V a=proj(A.a),b=proj(B.a),c=proj(C.a);
+    float area=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);if(std::fabs(area)<1e-6f)continue;
+    int x0=std::max(0,(int)std::min(a.x,std::min(b.x,c.x))),x1=std::min(W-1,(int)std::max(a.x,std::max(b.x,c.x))+1);
+    int y0=std::max(band*BH,(int)std::min(a.y,std::min(b.y,c.y))),y1=std::min(std::min(H-1,band*BH+BH-1),(int)std::max(a.y,std::max(b.y,c.y))+1);
+    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float px_=x+.5f,py_=y+.5f;
+     float w0=((b.x-px_)*(c.y-py_)-(b.y-py_)*(c.x-px_))/area,w1=((c.x-px_)*(a.y-py_)-(c.y-py_)*(a.x-px_))/area,w2=1-w0-w1;
+     if(w0<-1e-4f||w1<-1e-4f||w2<-1e-4f)continue;float q0=w0/a.z,q1=w1/b.z,q2=w2/c.z,qs=q0+q1+q2,t=1/qs;int i=y*W+x;if(t>=dep[i])continue;
+     q0*=t;q1*=t;q2*=t;dep[i]=t;nor[i]=norm(A.b*q0+B.b*q1+C.b*q2);col[i]=A.c*q0+B.c*q1+C.c*q2;emi[i]=A.em;spc[i]=A.al;}}}
   // ambient occlusion
   #pragma omp parallel for schedule(dynamic,8)
   for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){float z=dep[(y*2)*W+x*2];float occ=0;if(z<1e8f){float rad=cl(F*.35f/z/2,3,45),a0=hsh(x,y,0)*6.28f;for(int s=0;s<10;s++){float a=a0+s*2.39996f,rr=rad*sqrtf((s+.5f)/10);int sx=x+cosf(a)*rr,sy=y+sinf(a)*rr;if(sx<0||sy<0||sx>=HW||sy>=HH)continue;float dz=z-dep[(sy*2)*W+sx*2];if(dz>.04f&&dz<1.6f)occ+=1-dz/1.6f;}}ao[y*HW+x]=cl(1-occ/10*1.15f,.25f,1);}
@@ -59,11 +74,11 @@ int main(){
   // shade
   #pragma omp parallel for
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<0)continue;V nn=nor[i],c=col[i];V vd=norm(V(-(x-W*.5f)/F,(y-H*.5f)/F,-1));
-   float wrap=cl((dot(nn,L1)+.35f)/1.35f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),60)*.55f;float nv=cl(dot(nn,vd));float fr=powf(1-nv,3);float back=cl(dot(nn,L2)*.5f+.5f);float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];
-   V lit=c*(V(1.0f,.94f,.86f)*(wrap*wrap*1.05f)+V(.20f,.24f,.42f))*a+V(s,s,s)*a+V(.35f,.55f,1.0f)*(fr*back*.9f)+c*emi[i]+c*(fr*.5f);
+   float wrap=cl((dot(nn,L1)+.35f)/1.35f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),22+38*spc[i])*.55f*spc[i];float nv=cl(dot(nn,vd));float fr=powf(1-nv,3);float back=cl(dot(nn,L2)*.5f+.5f);float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];
+   V lit=c*(V(1.0f,.94f,.86f)*(wrap*wrap*1.05f)+V(.20f,.24f,.42f))*a+V(s,s,s)*a+V(.35f,.55f,1.0f)*(fr*back*.9f*(.2f+.8f*spc[i]))+c*emi[i]+c*(fr*.5f);
    float fog=1-expf(-std::max(0.f,dep[i]-focus)*fogK);col[i]=lit*(1-fog)+bgC*fog;}
   // translucent, glyphs, glows (back to front)
-  vector<int> tr;for(int k=0;k<n;k++)if(P[k].type>1&&P[k].al>.003f)tr.push_back(k);
+  vector<int> tr;for(int k=0;k<n;k++)if(P[k].type>1&&P[k].type<5&&P[k].al>.003f)tr.push_back(k);
   std::stable_sort(tr.begin(),tr.end(),[&](int a,int b){return P[a].a.z>P[b].a.z;});
   for(int k:tr){const Prim&p=P[k];int x0,x1,y0,y1;if(!bounds(p,x0,x1,y0,y1))continue;float sx=W*.5f+p.a.x*F/p.a.z,sy=H*.5f-p.a.y*F/p.a.z,sr=p.r*F/p.a.z;
    #pragma omp parallel for if((y1-y0)>64)

@@ -1,0 +1,26 @@
+# Project notes
+
+Public repo: keep personal details, work material and private links out. Commit code and text only, never video, audio or voice models.
+
+## Goal and style
+- Bottom-up explanations so a newcomer is never confused by science headlines. English narration with captions.
+- One folder per topic. Voice: Kokoro `af_heart`, speed 0.95. 1080p30.
+- Weave true stories into the narration. Do not recreate real company logos; write names as text.
+- DNA helix must be right-handed.
+
+## Status (genetics)
+- Episode 1 rendered (9 min 36 s), awaiting review.
+- Episodes 2-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
+- Later: merge all episodes into one film with chapter title cards.
+
+## Known fixes for episode 1
+- About 1:10: headings "who does the work?" and "proteins" overlap.
+- About 9:00: the DNA strand runs behind the frog headline text.
+
+## Verify before release
+Cell count, DNA length and genome size, transposon share, Dutch Hunger Winter, muscle and dense-bone cases,
+Casgevy trial details, Andrews conviction date, Jeffreys/Pitchfork sequence, Mendel, McClintock, Gelsinger.
+
+## Rendering
+The workflow narrates once, renders chunks on 20 parallel jobs, then joins them.
+To check a change cheaply, run `python episode.py stills <scene>` in the episode folder.

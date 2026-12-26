@@ -31,3 +31,10 @@ Most pages were read only as summaries or search results. Open each before relea
 - Most tags wiped in egg/sperm and early embryo; inheritance across generations in people unsettled: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6065375
 - Enhancers hundreds of thousands of letters away: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6566905
 - Mouse has about the same number of protein genes; not quite two turns per spool: textbook knowledge, no source opened.
+
+### Episode 3
+- Matthaei's test at about 3 a.m. on 27 May 1961, 20 labelled beads, UUU = phenylalanine, all 64 words by 1966, Nobel shared with Khorana and Holley: read, https://sciencehistory.org/stories/magazine/breaking-the-code (it says Nirenberg was away in Berkeley that night, so only Matthaei is shown)
+- About 95% of multi-piece genes are spliced in more than one way: abstract read, https://www.doi.org/10.1038/NG.259
+- The milk (lactase) switch lies in an intron of the neighbouring gene MCM6: abstract read, https://pubmed.ncbi.nlm.nih.gov/14616060/
+- About 5.6 beads a second per ribosome (measured in mouse cells): read, https://bionumbers.hms.harvard.edu/bionumber.aspx?id=107952
+- Carbonic anhydrase, up to a million times faster: read, https://pdb101.rcsb.org/motm/49

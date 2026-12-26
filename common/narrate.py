@@ -8,7 +8,7 @@ def say(s):
     for a,b in SAY:s=re.sub(rf'\b{a}\b',b,s)
     names={'A':'Ay','T':'Tee','C':'See','G':'Gee','U':'You'}
     # standalone base letters only, never the article "A"
-    s=re.sub(r'\bA(?=(,| pairs| and T| matched| fitted|, a T| to [TCGU]\b|\.))',names['A'],s)
+    s=re.sub(r'\bA(?=(,| pairs| and T| matched| fitted|, a T| (?:to|with) [TCGU]\b|\.))',names['A'],s)
     s=re.sub(r'(?<=\b[Aa]n )A\b',names['A'],s);s=re.sub(r'(?<=amount of )A\b',names['A'],s)
     return re.sub(r'\b[TCGU]\b',lambda m:names[m.group()],s)
 def scenes():

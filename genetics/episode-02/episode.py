@@ -247,10 +247,10 @@ def s_recap(u,d,t,c):
         lab=news(u,n,'Stress switches off a gene in mice',270)+decode(u,[(c('Switches off means'),'switches off','the recipe is used less'),(c('The letters did'),'the letters','not changed'),(c('And in mice'),'in mice','not shown in people yet')],510)
     else:
         k=K(u,c('The kitchen'),2);q=c('So how does')
-        P+=[place(NUC,(lerp(0,-5.4,k),-.3,0),.8,rot('y',u*.06))]
-        P.append(place(open_book(hl=(1,3,8)),(lerp(0,-5.4,k),-.3,2.4),.36))
+        P+=[place(nucleus(),(lerp(0,-5.2,k),0,0),1.75,rot('y',u*.06))]
+        P.append(place(open_book(hl=(1,3,8)),(lerp(0,-5.2,k),0,3.9),.5))
         if k>0:P+=[place(np.concatenate([slab((0,-.9,0),(4.6,.3,2),rgb('caa27a')),slab((0,-1.9,0),(4.2,1.7,1.7),rgb('6b7fae')),slab((-1.1,-.45,.2),(.9,.6,.9),rgb('d7dce8'),gloss=.5),slab((1.2,-.62,.2),(1.3,.25,.9),rgb('9fd8a0'))]),(6.2+(1-k)*8,.6,0),1.15,rot('y',-.3))]
-        lab=[L('the kitchen',830,c('The kitchen')+.6,u,44,GLD,1470),*tag('the library',lerp(960,500,k),745,A(u,c('The master book')),36,color=LILAC)]+heads(u,c,('But we have',''),('The master book','the master book never leaves',60),('The kitchen','proteins are made outside',60),('So how does','how does a recipe get out?',68),('Next time','NEXT: THE READER',76,LILAC))
+        lab=[L('the kitchen',830,c('The kitchen')+.6,u,44,GLD,1470),*tag('the library',lerp(960,530,k),870,A(u,c('The master book')),36,color=LILAC)]+heads(u,c,('But we have',''),('The master book','the master book never leaves',60),('The kitchen','proteins are made outside',60),('So how does','how does a recipe get out?',68),('Next time','NEXT: THE READER',76,LILAC))
     return out(np.concatenate(P),[0,.2,17.5],ap=1.4,lab=lab)
 S=dict(open=s_open,gene=s_gene,islands=s_islands,spools=s_spools,packing=s_packing,promoter=s_promoter,enhancer=s_enhancer,dimmer=s_dimmer,marks=s_marks,famine=s_famine,caution=s_caution,recap=s_recap)
 if __name__=='__main__':main(S)

@@ -206,7 +206,42 @@ def mrna(P,r=.13,em=.35,letters=None,size=.3,lift=.42,col=MRNA):
             if l!=' ':o+=[cap(q[i],q[i]+[0,lift*.8,0],r*.8,BASE[l],.3),sph(q[i]+[0,lift,0],size*.82,BASE[l]*.75,.2),glyph(q[i]+[0,lift,size*.9],size,l)]
     return np.concatenate(o)
 def person(x,kind,tint,s=1.45,y=-3.8,z=0.):return shapes.person((x,y,z),kind,tint,s)
-def scene_glow(p,r,h,al=.35):return glow(p,r,rgb(h),al)
+def scr(x,y,z=0.,dist=19.,ty=0.,fov=38):
+    """screen position of a point for a camera on the z axis"""
+    k=(H/2)/np.tan(np.radians(fov)/2)/(dist-z);return W/2+x*k,H/2-(y-ty)*k
+def scissors(pos,ang=0.,opening=.35,s=1.):
+    o=[]
+    for q in (-1,1):
+        M=rot('z',q*opening);a=np.linspace(0,2*np.pi,22);ringp=np.stack([np.cos(a)*.34+q*.22,np.sin(a)*.42-1.35,a*0],1)@M.T
+        o+=[tube(ringp,.09,rgb('ff7a5c'),.25),cap(M@v3(0,-.95,0),M@v3(0,.1,0),.1,rgb('ff7a5c'),.2),cap(M@v3(0,.1,0),M@v3(q*.05,1.5,0),.085,rgb('d9e2f2'),.25)]
+    return place(np.concatenate(o),pos,s,rot('z',ang))
+@lru_cache(None)
+def nucleus():
+    """the library on its own: envelope, pores and thread, about 2 units in radius"""
+    m=(np.linalg.norm(NUC[:,1:4],axis=1)<2.3)&(NUC[:,7]<3)&(NUC[:,7]>.034);return NUC[m]
+def trna(pos,code,bead=None,s=1.,col='f2c98a',gap=.62,stem=1.35):
+    """adaptor: three letters below, a bead on top"""
+    c_=rgb(col);a=np.linspace(-np.pi*.85,np.pi*.85,20);o=[]
+    for sx in (-1,1):o.append(tube(np.stack([sx*(.62+.36*np.cos(a)),.25+.3*np.sin(a),a*0],1),.1,c_,.15))
+    o+=[tube(line3((-.13,-.95,0),(-.13,stem,0),6),.1,c_,.15),tube(line3((.13,-.95,0),(.13,stem-.25,0),6),.1,c_,.15),cap([-gap,-1.0,0],[gap,-1.0,0],.12,c_,.15)]
+    if bead is not None:o.append(sph([-.13,stem+.4,0],.42,bead,.25))
+    P=np.concatenate(o)
+    for i,l in enumerate(code):P=np.concatenate([P,sph([(i-1)*gap,-1.3,0],.28,BASE[l]*.75,.2),glyph([(i-1)*gap,-1.3,.32],.3,l)])
+    return place(P,pos,s)
+CODE=dict(zip([a+b+c for a in 'UCAG' for b in 'UCAG' for c in 'UCAG'],'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG'))
+RP=dict(A='U',U='A',C='G',G='C')
+@lru_cache(None)
+def ribosome():
+    q=rgb('c9763f');r=np.random.default_rng(5);big=[(shapes.ell((0,1.7,0),(2.6,2.0,1.3)),q,.01)];small=[(shapes.ell((0,-1.75,0),(2.5,.95,1.1)),rgb('a8829c'),.01)]
+    for i in range(16):
+        a=i/16*2*np.pi;big.append((shapes.ell((2.1*np.cos(a),1.7+1.5*np.sin(a),.2*np.sin(3*a)),(.75,.7,.9)),q*(.85+.3*r.random()),.25))
+    for i in range(9):small.append((shapes.ell((-2.1+i*.52,-1.8+.25*np.sin(i*1.7),.1),(.55,.6,.9)),rgb('a8829c')*(.85+.3*r.random()),.2))
+    return np.concatenate([shapes.mesh(big,.085,.05,None,.2),shapes.mesh(small,.085,.05,None,.2)])
+@lru_cache(None)
+def pocket(gap=.95,col='5aa8ff'):
+    """rounded protein with a pocket opening upwards; gap is the half-angle of the mouth"""
+    a=np.linspace(np.pi/2+gap,np.pi*2.5-gap,11);q=rgb(col);r=np.random.default_rng(2)
+    return shapes.mesh([(shapes.ell((1.75*np.cos(x),1.75*np.sin(x),.15*np.sin(5*x)),r.uniform(.68,.98,3)),q*(.8+.4*r.random()),.3) for x in a]+[(shapes.ell((2.35*np.cos(x),2.35*np.sin(x),.3*np.cos(3*x)),r.uniform(.5,.8,3)),q*(.8+.4*r.random()),.3) for x in a[1:-1:2]],.07,.06,None,.3)
 # ---------- drawing a frame ----------
 _txt={}
 def timg(text,size,color,weight='Bold',flat=False,limit=1780):

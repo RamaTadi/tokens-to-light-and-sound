@@ -24,3 +24,7 @@ Casgevy trial details, Andrews conviction date, Jeffreys/Pitchfork sequence, Men
 ## Rendering
 The workflow narrates once, renders chunks on 20 parallel jobs, then joins them.
 To check a change cheaply, run `python episode.py stills <scene>` in the episode folder.
+
+## Delivery
+Fetch with `gh release download delivery -p video.mp4`, share the file in chat, then
+`gh release delete delivery --yes --cleanup-tag`. The repository owner approved this publish-then-delete flow.

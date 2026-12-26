@@ -64,6 +64,8 @@ jobs:
   join:
     needs: [narrate, render]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     env:
       SCENES: ${{ needs.narrate.outputs.scenes }}
       PYTHONPATH: ${{ github.workspace }}/common
@@ -86,8 +88,10 @@ jobs:
           # -shortest trims the sound for a test of the opening scene(s)
           ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -i audio.wav -map 0:v -map 1:a -c:v copy \
             -af loudnorm=I=-15:TP=-1.5 -ar 48000 -c:a aac -b:a 160k -movflags +faststart -shortest video.mp4
-      - uses: actions/upload-artifact@v4
-        with:
-          name: video
-          path: ${{ needs.narrate.outputs.episode }}/video.mp4
-          retention-days: 1
+      # Temporary public release for delivery; delete it once the video is fetched.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete delivery --yes --cleanup-tag || true
+          gh release create delivery "${{ needs.narrate.outputs.episode }}/video.mp4" \
+            --title "Temporary delivery" --notes "Removed after download." --target "$GITHUB_SHA"

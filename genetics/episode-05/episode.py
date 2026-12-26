@@ -148,7 +148,7 @@ def s_sickle(u,d,t,c):
                 for j in range(2):P.append(place(helixH(3.4,0,0,r=.24,spin=u+j,hl=[(.42,.58,RD,.9)] if j<n else None),(x,-.7-j*1.0,0),a))
             if n==1 and u>mal:P.append(glow([x,1.7,-3.2],2.6,GRN,.5*A(u,mal)))
             lab+=[T(a_,scr(x,0)[0],770,46,GLD,a),T(b_,scr(x,0)[0],832,34,col,a*(1 if n!=1 or u>mal else 0))]
-        lab+=[T('usually well',scr(0,0)[0],832,34,MINT,A(u,one,.5,mal-.1))]
+        lab+=[T('usually well',scr(0,0)[0],832,34,MINT,A(u,one,.4,mal-.4))]
     lab+=heads(u,c,('Most typos','not all are gifts'),('This one','a typo that changed medicine'),('Haemoglobin is','HAEMOGLOBIN carries oxygen',66,GLD),('In one three','GAG becomes GTG',66),('One bead in','one bead is swapped'),('The new bead','the new bead is sticky',58,ROSE),('When oxygen','the proteins clump'),('The rods','round cells bend into sickles'),('Those cells block','they block small vessels: pain',58,ROSE),('This is sickle','SICKLE CELL DISEASE: two copies',62,GLD),('People with just','one copy: usually well'),('And they are','and protected against severe malaria',56,MINT),('So where','so it was passed on'),('The same spelling','the same spelling can help or harm',58,GLD),('It depends','how many copies, and where you live',56))
     return out(np.concatenate(P),[np.sin(u*.1)*.6,.2,19],ap=1.1,lab=lab,bg=RED)
 def s_huntington(u,d,t,c):
@@ -189,7 +189,7 @@ def s_huntington(u,d,t,c):
     else:
         for i in range(23):
             hot=i==3;h=1.0-.028*i;x=(i-11)*.92+.45;P.append(chromatid((x,.3,0),('ffd25e' if hot else '6f86d6',)*6,-1,.92*(1+.3*hot*K(u,ch+1,.8)),I3,round(h,2)))
-        P.append(glow([-8*.92,.3,-1],2.0,GOLD,.6*A(u,ch+1)));lab+=[T('4',scr(-8*.92,0)[0],800,52,GLD,A(u,ch+1)),T('1983: narrowed to chapter 4',W/2,220,50,WHT,A(u,ch+.4,.5,g93)),T('1993: the gene is found',W/2,220,50,GLD,A(u,g93))]
+        P.append(glow([-8*.92,.3,-1],2.0,GOLD,.6*A(u,ch+1)));lab+=[T('4',scr(-8*.92,0)[0],800,52,GLD,A(u,ch+1)),T('1983: narrowed to chapter 4',W/2,220,50,WHT,A(u,ch+.4,.4,g93-.4)),T('1993: the gene is found',W/2,220,50,GLD,A(u,g93))]
     lab+=heads(u,c,('Some typos','not every typo is a swap'),('They are a stutter','some are a stutter',62),('In a gene','the gene HUNTINGTIN',62),('Most people','most people: fewer than 36'),('Between thirty','36 to 39: it may come, or not',58,(255,200,120)),('With forty','40 or more: it almost always does',58,ROSE),('This is Hunt',"HUNTINGTON'S DISEASE",76,GLD),('Nancy Wexler',''),('They drew','more than 18,000 people, one family tree',54),('In nineteen eighty','the long search'),('It was those','made possible by those families',60,GLD))
     return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
 def s_virus(u,d,t,c):

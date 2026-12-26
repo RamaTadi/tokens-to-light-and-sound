@@ -1,12 +1,13 @@
 """Turn script.txt into audio.wav and timeline.json.
 `narrate.py draft` only estimates the timings (no voice model needed), which is enough for still frames."""
 import json,os,re,sys,numpy as np
-# How to say things the voice would misread. Captions keep the written form.
-SAY=[('mRNA','messenger RNA'),('tRNA','tee RNA'),('CAG','See, Ay, Gee'),('UUU','You, You, You'),('AUG','Ay, You, Gee'),('GAG','Gee, Ay, Gee'),('GTG','Gee, Tee, Gee'),
-     ('HeLa','Heelah'),('SNPs','snips'),('SNP','snip'),('LRP5','L R P five'),('BCL11A','B C L eleven A'),('CCR5','C C R five'),('Cas9','Cass nine')]
+# How to say things the voice would misread ('Eh' is spoken like the letter A; 'Ay' comes out as "eye"). Captions keep the written form.
+SAY=[('mRNA','messenger RNA'),('tRNA','tee RNA'),('CAG','See, Eh, Gee'),('UUU','You, You, You'),('AUG','Eh, You, Gee'),('GAG','Gee, Eh, Gee'),('GTG','Gee, Tee, Gee'),
+     ('HeLa','Heelah'),('SNPs','snips'),('SNP','snip'),('LRP5','L R P five'),('BCL11A','B C L eleven A'),('CCR5','C C R five'),('Cas9','Cass nine'),('Casgevy','Cass jevvy'),
+     ('meiosis','myosis'),('Meiosis','Myosis'),('Brno','Burno'),('Charpentier','Sharpontyay'),('Jiankui','Jenkway')]
 def say(s):
     for a,b in SAY:s=re.sub(rf'\b{a}\b',b,s)
-    names={'A':'Ay','T':'Tee','C':'See','G':'Gee','U':'You'}
+    names={'A':'Eh','T':'Tee','C':'See','G':'Gee','U':'You'}
     # standalone base letters only, never the article "A"
     s=re.sub(r'\bA(?=(,| pairs| and T| matched| fitted|, a T| (?:to|with) [TCGU]\b|\.))',names['A'],s)
     s=re.sub(r'(?<=\b[Aa]n )A\b',names['A'],s);s=re.sub(r'(?<=amount of )A\b',names['A'],s)

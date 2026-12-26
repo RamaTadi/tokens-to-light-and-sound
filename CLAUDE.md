@@ -9,7 +9,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 - DNA helix must be right-handed.
 
 ## Status (genetics)
-- Episode 1 reviewed. Fixes made (hand, skin layers, figures, DNA voice, labels); awaiting approval of stills before a full render.
+- Episode 1 re-rendered with review fixes (9 min 35 s), delivered for a final check.
 - Episodes 2-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
 - Later: merge all episodes into one film with chapter title cards.
 

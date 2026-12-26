@@ -60,3 +60,16 @@ Most pages were read only as summaries or search results. Open each before relea
 - Jeffreys 1984, first case 1985: read, https://le.ac.uk/dna-fingerprinting/chronology ; suspect cleared, then the swapped sample: read, https://www.nlm.nih.gov/visibleproofs/galleries/cases/jeffreys.html ; life sentence 22 January 1988: read, https://en.wikipedia.org/wiki/Colin_Pitchfork ; 5,000 men asked: read, UK Forensic Science Service case study f-18 (National Archives)
 - Melias, 13 November 1987: read, Guinness page above. Andrews, November 1987: read, https://www.ishinews.com/how-a-magazine-ad-helped-convict-a-rapist/ . The exact day for Andrews was not confirmed, and one news page gives 1988, so the script says only "the same month".
 - 20 places compared today (the US standard): listed, https://nist.gov/news-events/news/2018/07/nist-builds-statistical-foundation-next-generation-forensic-dna-profiling
+
+### Episode 6
+- Human Genome Project 1990 to 2003, about $3 billion, 92% in 2003, completed in 2022, about 70% from one volunteer and the rest from 19 others: read, https://www.genome.gov/human-genome-project/completion-faq
+- 95 years is arithmetic: 3 billion seconds.
+- AlphaFold database, 200 million shapes, more than 190,000 measured over 60 years: read, https://www.embl.org/news/science-technology/alphafold-wins-nobel-prize-chemistry-2024/
+- Weak at single-letter changes, movement and floppy parts; confidence scores: read, https://www.ebi.ac.uk/training/online/courses/alphafold/an-introductory-guide-to-its-strengths-and-limitations/strengths-and-limitations-of-alphafold
+- Nobel 2024, half to Baker, half to Hassabis and Jumper: read, https://www.nobelprize.org/prizes/chemistry/2024/summary/
+- Evo 2, 9.3 trillion letters, 128,000 genomes: read, https://arcinstitute.org/news/evo2
+- AlphaMissense, 71 million changes, 89% sorted (57% likely harmless, 32% likely harmful), 0.1% confirmed by people, not for direct clinical use: read, https://deepmind.google/blog/a-catalogue-of-genetic-mutations-to-help-pinpoint-the-cause-of-diseases/
+- Stanford team of AI agents and nanobodies: read (news page, not the paper), https://med.stanford.edu/news/all-news/2025/07/virtual-scientist.html
+- 90% of candidates fail in human trials, 10 to 15 years: read, https://asbmb.org/asbmb-today/opinions/031222/90-of-drugs-fail-clinical-trials
+- AI-designed lung drug, 71 patients, early trial, small groups: read, https://www.eurekalert.org/news-releases/1086096 (a company-linked release; the paper is listed at https://pubmed.ncbi.nlm.nih.gov/40461817/)
+- The four-animal letter table, the 87% on the screen and the guess bars are made-up illustrations. That some groups are missing from genetic data is common knowledge in the field, no source opened.

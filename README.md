@@ -11,4 +11,4 @@ Each topic has its own folder. Videos are not stored here: the code renders them
 
 Edit `render-request.txt` and push, or run the **render** workflow by hand.
 Line 1 is the episode folder. Line 2 (optional) lists scene names for a short test.
-The finished MP4 is published as a temporary `delivery` release; delete it once downloaded.
+The finished MP4 is a workflow artifact, kept for one day.

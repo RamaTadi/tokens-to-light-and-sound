@@ -10,7 +10,8 @@ Public repo: keep personal details, work material and private links out. Commit 
 
 ## Status (genetics)
 - Episode 1 re-rendered with review fixes (9 min 35 s), delivered for a final check.
-- Episodes 2-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
+- Episode 2: script and scenes written, stills checked; not rendered.
+- Episodes 3-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
 - Later: merge all episodes into one film with chapter title cards.
 
 ## Look rules (from review)
@@ -23,7 +24,10 @@ Casgevy trial details, Andrews conviction date, Jeffreys/Pitchfork sequence, Men
 
 ## Rendering
 The workflow narrates once, renders chunks on 20 parallel jobs, then joins them.
-To check a change cheaply, run `python episode.py stills <scene>` in the episode folder.
+To check a change cheaply, in the episode folder: `python ../../common/narrate.py draft` (estimated timings, no voice model),
+compile `common/rend.cpp` to `./rend` (command in the workflow), then `python episode.py check` (colliding or clipped text)
+and `python episode.py stills <scene>` (one still per sentence, in `st/`). Episode 1 needs `PYTHONPATH=../../common` and has no `check`.
+Episodes 2 onwards share `common/kit.py`; `c('words')` finds a sentence's start time, so keep those words in step with `script.txt`.
 
 ## Delivery
 The video is a one-day workflow artifact named `video`; fetch it with `gh run download <run-id> -n video` (needs `*.blob.core.windows.net` allowed in network settings). Claude sessions may not create or delete releases, directly or through a workflow.

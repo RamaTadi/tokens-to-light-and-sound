@@ -1,0 +1,292 @@
+"""Shared toolkit for the genetics episodes: labels, 2D overlays, 3D props, and the still/render commands.
+A scene is a function (u, d, t, c): seconds into the scene, scene length, film time, and the cue times.
+c('some words') gives the start time of the sentence that contains those words."""
+import sys,os,time,subprocess,numpy as np
+from functools import lru_cache
+from PIL import Image,ImageDraw
+from film import *
+from film import TL
+import film,shapes
+BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'));TEAL=(rgb('03090b'),rgb('0f3a44'));RED=(rgb('0c0306'),rgb('431724'))
+GOLD=rgb('ffd25e');MRNA=rgb('3fe0c8');SPOOLC=rgb('8c5bff');MACH=rgb('b48cff');RIBO=rgb('e0894a');MARK=rgb('ff5fd0')
+AMINO=[rgb(h) for h in ('ff5fa8','ffb03d','38e08a','3ea6ff','9a6bff','ff7a4f','e6e06a','4fd8e0','d58cff','8fe05a')]
+WHT=(255,255,255);SOFT=(185,205,250);GLD=(255,214,110);PINK=(255,150,195);SKY=(140,205,255);MINT=(150,235,200);ROSE=(255,135,145);LILAC=(205,180,255)
+I3=np.eye(3);norm=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
+v3=lambda *a:np.array(a,float)
+# ---------- cues, labels and flat overlays ----------
+class Cues(list):
+    def __init__(s,cues):super().__init__(q[0] for q in cues);s.txt=[q[2] for q in cues]
+    def __call__(s,key,off=0.):
+        hit=[a for a,x in zip(s,s.txt) if key in x]
+        if len(hit)!=1:raise KeyError(f'{key!r} matches {len(hit)} sentences')
+        return hit[0]+off
+def A(u,t0,fade=.6,t1=1e9):return float(ease((u-t0)/fade)*(1-ease((u-t1)/fade)))
+def K(u,t0,dur=1.):return float(ease((u-t0)/dur))
+def L(text,y,t0,u,size=58,color=WHT,x=W/2,t1=1e9):return (text,(x,y),size,color,A(u,t0,.5,t1-.5))
+def T(text,x,y,size,color=WHT,al=1.,weight='Bold',flat=False):return (text,(x,y),size,color,float(al),weight,flat)
+def heads(u,c,*items,y=100,size=58,color=WHT,x=W/2):
+    """One headline at a time. items: (cue words or time, text[, size[, colour]]); an empty text clears it."""
+    ts=[c(i[0]) if isinstance(i[0],str) else i[0] for i in items]+[1e9]
+    return [L(i[1],y,ts[j],u,i[2] if len(i)>2 else size,i[3] if len(i)>3 else color,x,ts[j+1]) for j,i in enumerate(items) if i[1]]
+def _tile(x0,y0,x1,y1,fn):
+    x0,y0,x1,y1=int(np.floor(x0)),int(np.floor(y0)),int(np.ceil(x1)),int(np.ceil(y1));w,h=max(1,x1-x0),max(1,y1-y0)
+    im=Image.new('RGBA',(w*2,h*2),(0,0,0,0));fn(ImageDraw.Draw(im),lambda x,y:((x-x0)*2,(y-y0)*2))
+    return im.resize((w,h),Image.BOX),((x0+x1)/2,(y0+y1)/2)
+_box={}
+def box(x,y,w,h,fill=(14,20,48,205),al=1.,r=20,line=None,lw=3):
+    """rounded panel centred on x,y"""
+    w,h=max(2,int(w)),max(2,int(h));key=(w,h,fill,r,line,lw)
+    if key not in _box:
+        if len(_box)>400:_box.clear()
+        _box[key]=_tile(0,0,w,h,lambda d,q:d.rounded_rectangle([0,0,w*2-1,h*2-1],min(r,w//2,h//2)*2,fill=fill,outline=line,width=lw*2 if line else 0))[0]
+    return ('#',_box[key],(x,y),float(al))
+def poly(pts,fill=None,al=1.,line=None,lw=4,closed=True):
+    p=np.asarray(pts,float);m=lw+2
+    def fn(d,q):
+        z=[q(*a) for a in p]
+        if fill:d.polygon(z,fill=fill)
+        if line:d.line(z+([z[0],z[1]] if closed else []),fill=line,width=lw*2,joint='curve')
+    im,c=_tile(p[:,0].min()-m,p[:,1].min()-m,p[:,0].max()+m,p[:,1].max()+m,fn);return ('#',im,c,float(al))
+def seg(x0,y0,x1,y1,col=(255,255,255,255),lw=4,al=1.,dash=0,head=0):
+    a,b=np.array([x0,y0],float),np.array([x1,y1],float);n=np.linalg.norm(b-a)+1e-6;dr=(b-a)/n;m=lw+head+3
+    def fn(d,q):
+        e=b-dr*head*.8
+        if dash:
+            for s in np.arange(0,n-head*.8,dash*2):d.line([q(*(a+dr*s)),q(*(a+dr*min(s+dash,n-head*.8)))],fill=col,width=lw*2)
+        else:d.line([q(*a),q(*e)],fill=col,width=lw*2)
+        if head:
+            w=np.array([-dr[1],dr[0]])*head*.55;d.polygon([q(*b),q(*(b-dr*head+w)),q(*(b-dr*head-w))],fill=col)
+    im,c=_tile(min(x0,x1)-m,min(y0,y1)-m,max(x0,x1)+m,max(y0,y1)+m,fn);return ('#',im,c,float(al))
+def disc(x,y,r,fill,al=1.,line=None,lw=3):
+    return ('#',*_tile(x-r-lw,y-r-lw,x+r+lw,y+r+lw,lambda d,q:d.ellipse([q(x-r,y-r),q(x+r,y+r)],fill=fill,outline=line,width=lw*2)),float(al))
+def slider(x,y,h,v,col,al=1.,name=None,size=30):
+    """vertical dimmer, v from 0 to 1"""
+    k=y+h/2-v*h;o=[box(x,y,14,h,(40,50,92,255),al,7),box(x,(k+y+h/2)/2,14,max(4,y+h/2-k),col+(255,),al,7),box(x,k,58,28,(236,240,255,255),al,10,col+(255,),4)]
+    return o+([T(name,x,y+h/2+42,size,SOFT,al)] if name else [])
+def tag(text,x,y,al=1.,size=34,fill=(14,20,48,215),color=WHT,line=(120,150,230,255)):
+    w=F(size,'Bold').getlength(text)+54;return [box(x,y,w,size*1.75,fill,al,int(size*.6),line,2),T(text,x,y,size,color,al)]
+def news(u,t0,text,y=300,w=1500,t1=1e9):
+    """made-up headline on newsprint"""
+    a=A(u,t0,.6,t1);y=y+(1-a)*40;lines=wrap(text,46);h=120+len(lines)*78
+    o=[box(W/2,y,w,h,(240,232,214,255),a,10),T('HEADLINE DECODER  ·  MADE-UP EXAMPLE',W/2,y-h/2+38,28,(150,60,40),a,flat=True)]
+    return o+[T(l,W/2,y-h/2+108+j*78,60,(28,24,30),a,'ExtraBold',True) for j,l in enumerate(lines)]
+def decode(u,rows,y=530,dy=104):
+    """rows: (time, term, plain meaning)"""
+    o=[]
+    for i,(t0,a_,b_) in enumerate(rows):
+        a=A(u,t0);yy=y+i*dy;o+=[box(W/2,yy,1500,dy-16,(14,20,48,225),a,18,(90,120,210,255),2),T(a_,530,yy,40,GLD,a),T('=',870,yy,40,SOFT,a),T(b_,1290,yy,38,WHT,a)]
+    return o
+def glossary(u,rows,y=130,dy=84):
+    """rows: (time, term, meaning)"""
+    o=[]
+    for i,(t0,a_,b_) in enumerate(rows):o+=[T(a_,470,y+i*dy,44,SKY,A(u,t0)),T(b_,1190,y+i*dy,38,WHT,A(u,t0+.3))]
+    return o
+def balanced(s,n=78):
+    """caption lines of similar length"""
+    k=len(wrap(s,n))
+    while n>20 and len(wrap(s,n-1))==k:n-=1
+    return wrap(s,n)
+def wrap(s,n):
+    o=['']
+    for x in s.split():
+        if len(o[-1])+len(x)+1>n and o[-1]:o.append(x)
+        else:o[-1]=(o[-1]+' '+x).strip()
+    return o
+# ---------- 3D props ----------
+_CUBE=np.array([[-1,-1,1],[1,-1,1],[1,1,1],[-1,-1,1],[1,1,1],[-1,1,1]],float)/2
+_CR=[I3,rot('y',np.pi/2),rot('y',np.pi),rot('y',-np.pi/2),rot('x',np.pi/2),rot('x',-np.pi/2)]
+def slab(c,size,col,M=I3,em=.03,gloss=.15):
+    """solid box"""
+    P=np.zeros((36,13),np.float32);s=np.array(size,float)
+    for i,R in enumerate(_CR):P[i*6:i*6+6,1:4]=(_CUBE@R.T*s)@M.T+c;P[i*6:i*6+6,4:7]=R[:,2]@M.T
+    P[:,0]=5;P[:,8:11]=col;P[:,11]=em;P[:,12]=gloss;return P
+def surf(X,col,em=.03,gloss=.1):
+    """smooth sheet from an (m,n,3) grid of points; normals face +z"""
+    du=np.gradient(X,axis=1);dv=np.gradient(X,axis=0);n=norm(np.cross(du,dv));n*=np.where(n[...,2:]<0,-1,1)
+    f=lambda Q:np.concatenate([np.stack([Q[:-1,:-1],Q[:-1,1:],Q[1:,1:]],2).reshape(-1,Q.shape[-1]),np.stack([Q[:-1,:-1],Q[1:,1:],Q[1:,:-1]],2).reshape(-1,Q.shape[-1])])
+    V_=f(X);P=np.zeros((len(V_),13),np.float32);P[:,0]=5;P[:,1:4]=V_;P[:,4:7]=f(n);P[:,8:11]=f(np.broadcast_to(col,X.shape)) if np.ndim(col)>1 else col;P[:,11]=em;P[:,12]=gloss;return P
+_pz=lambda x:.42*np.sin(np.clip(x/2.3,0,1)*np.pi)**.8*(1-.45*np.clip(x/2.3,0,1))
+@lru_cache(None)
+def open_book(cover='7a4bd0',seed=0,hl=None,rows=13):
+    """open book facing the camera, about 5 wide and 3.4 tall; ink is written in the four base colours.
+    hl=(page 0/1, first row, last row) glows as a highlighted passage"""
+    r=np.random.default_rng(seed);o=[];x=np.linspace(0,2.3,26);y=np.linspace(-1.6,1.6,4)
+    for s in (-1,1):
+        o.append(slab((s*1.22,0,-.12),(2.46,3.44,.1),rgb(cover)))
+        for k in range(4):
+            g=np.stack(np.broadcast_arrays(s*x[None]*(1+.008*k),y[:,None],(_pz(x)*(1-.13*k)-.0*k)[None]),-1);o.append(surf(g,rgb('f3ead6')*(1-.07*k),.06,.05))
+        for i in range(rows):
+            yy=1.32-i*2.64/(rows-1);p=.28;on=hl and hl[0]==(s>0) and hl[1]<=i<=hl[2]
+            while p<2.02:
+                w=.07+r.random()*.13;q=min(p+w,2.05);col=BASE['ATCG'[r.integers(4)]]
+                if on or not hl:o.append(cap([s*p,yy,_pz(p)+.035],[s*q,yy,_pz(q)+.035],.03 if on or not hl else .02,col*(1.2 if on else .75),.8 if on else .1))
+                else:o.append(cap([s*p,yy,_pz(p)+.03],[s*q,yy,_pz(q)+.03],.022,rgb('8d8798'),.02))
+                p=q+.1
+    return np.concatenate(o)
+@lru_cache(None)
+def closed_book(cover='7a4bd0',thick=.7):
+    o=[slab((0,0,thick/2),(2.3,3.2,.09),rgb(cover)),slab((0,0,-thick/2),(2.3,3.2,.09),rgb(cover)),slab((-1.12,0,0),(.1,3.2,thick+.09),rgb(cover)*.85),slab((.02,0,0),(2.16,3.04,thick-.06),rgb('efe4cc'),em=.05),
+       slab((0,.75,thick/2+.05),(1.5,.09,.02),GOLD,em=.4),slab((0,.5,thick/2+.05),(1.1,.06,.02),GOLD,em=.4)]
+    return np.concatenate(o)
+def place(P,off=(0,0,0),s=1.,M=I3):
+    """scale (including thickness), turn, move"""
+    P=P.copy();P[:,1:4]*=s;m=(P[:,0]==1);P[m,4:7]*=s;P[P[:,0]<5,7]*=s;return xf(P,M,np.array(off,float))
+def frames(P):
+    """parallel-transport frames along a path"""
+    T_=norm(np.gradient(P,axis=0));n=np.cross(T_[0],[0,1,.03]);n=n/np.linalg.norm(n);N=np.zeros_like(P)
+    for i in range(len(P)):n=n-T_[i]*(n@T_[i]);n=n/np.linalg.norm(n);N[i]=n
+    return T_,N,np.cross(T_,N)
+def resample(P,ds):
+    s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];n=max(8,int(s[-1]/ds));q=np.linspace(0,s[-1],n);return np.stack([np.interp(q,s,P[:,i]) for i in range(3)],1),q
+def duplex(P,r=.5,spin=0.,hl=None,em=.12,rails=(rgb('8fa6ea'),rgb('8fa6ea')),dim=1.,pitch=None):
+    """right-handed double helix along any path. hl: list of (from, to, colour, glow) with positions 0..1 along the given points"""
+    pitch=pitch or r*3.6;P0=np.asarray(P,float);P,s=resample(P0,pitch/14);_,N,B=frames(P);a=s/pitch*2*np.pi+spin;o=[]
+    f=np.interp(s,np.r_[0,np.cumsum(np.linalg.norm(np.diff(P0,axis=0),axis=1))],np.linspace(0,1,len(P0)))
+    R=[P+r*(np.cos(a+q)[:,None]*N+np.sin(a+q)[:,None]*B) for q in (0,2.5)]
+    def tint(col,ff):
+        col=np.broadcast_to(col,(len(ff),3))*dim;e=np.full(len(ff),em)
+        for x0,x1,c_,g in hl or ():
+            m=((ff>=x0)&(ff<=x1))*1.;col=lerp(col,np.broadcast_to(c_,col.shape),m[:,None]*.75*min(1,g*3));e=e+m*g
+        return col,e
+    for Q,c_ in zip(R,rails):
+        col,e=tint(c_,f[:-1]);q=cap(Q[:-1],Q[1:],r*.17,col);q[:,11]=e;o.append(q)
+    k=np.arange(0,len(P)-.5,1.4).astype(int);sq=[SEQ[i%len(SEQ)] for i in range(len(k))];mid=(R[0][k]+R[1][k])/2
+    for Q,nm in ((R[0],sq),(R[1],[PAIR[l] for l in sq])):
+        col,e=tint(np.array([BASE[l] for l in nm]),f[k]);q=cap(Q[k],mid,r*.13,col);q[:,11]=e+.1;o.append(q)
+    return np.concatenate(o)
+def tube(P,r,col,em=.2):P=np.asarray(P,float);return cap(P[:-1],P[1:],r,col,em)
+def line3(a,b,n=40):return lerp(np.array(a,float),np.array(b,float),np.linspace(0,1,n)[:,None])
+def helixH(length,y=0,z=0,**k):return duplex(line3((-length/2,y,z),(length/2,y,z),60),**k)
+@lru_cache(None)
+def _blob(seed,col,n,h):
+    r=np.random.default_rng(seed);d=fib(n)[r.permutation(n)]*[.62,.5,.45];q=rgb(col)
+    return shapes.mesh([(shapes.ell((0,0,0),(.75,.62,.6)),q,.01)]+[(shapes.ell(p,(.3+.18*r.random(),.28+.16*r.random(),.3)),q*(.8+.4*r.random()),.22) for p in d],h,.06,None,.35)
+def blob(pos,s=1.,col='b48cff',seed=1,M=I3,n=9):
+    """soft molecular machine, smooth surface, about 1 unit in radius"""
+    return place(_blob(seed,col,n,.055),pos,s,M)
+@lru_cache(None)
+def _spool():
+    q=rgb('8c5bff');return shapes.mesh([(shapes.ell((.13*sx,.27*np.cos(a),.27*np.sin(a)),(.2,.27,.27)),q*(.85+.3*(i%2)),.12) for sx in (-1,1) for i,a in enumerate(np.arange(4)*np.pi/2+.4*sx)],.05,.08,None,.25)
+def spool(c,M=I3,s=1.,wrap_=1.,col1=rgb('ff6fc0'),col2=rgb('5fd0ff')):
+    """histone spool with DNA wound 1.7 turns around it, axis along x"""
+    n=46;a=np.linspace(0,1.7*2*np.pi*max(wrap_,.02),n);x=np.linspace(-.26,.26,n);o=[_spool()]
+    for ph,cl_ in ((-.055,col1),(.055,col2)):o.append(tube(np.stack([x+ph,np.cos(a)*.66,-np.sin(a)*.66],1),.055,cl_,.35))
+    return place(np.concatenate(o),c,s,M)
+def chromatin(pos,s=1.,seed=0,spin=0.,**k):
+    """beads on a string through the given centres"""
+    r=np.random.default_rng(seed);o=[];pos=np.asarray(pos,float);ends=[]
+    for i,c in enumerate(pos):
+        M=rot('y',r.random()*2-1+spin)@rot('z',(r.random()-.5)*1.2);o.append(spool(c,M,s,**k));a=1.7*2*np.pi
+        ends.append((c+M@v3(-.26,.66,0)*s,c+M@v3(.26,np.cos(a)*.66,-np.sin(a)*.66)*s))
+    for i in range(len(pos)-1):
+        a,b=ends[i][1],ends[i+1][0];f=np.linspace(0,1,14)[:,None];q=lerp(a,b,f)+np.sin(f*np.pi)*v3(0,.25,.1)*s
+        o+=[tube(q,.055*s,rgb('ff6fc0'),.35),tube(q+v3(.0,.1,.04)*s,.055*s,rgb('5fd0ff'),.35)]
+    return np.concatenate(o)
+FOLDS=[]
+def _fold(seed,n=46):
+    r=np.random.default_rng(seed);v=np.zeros(3);d=r.standard_normal(3);o=[]
+    for i in range(n):d=d*.55+r.standard_normal(3)*.8-v*.55;v=v+d/np.linalg.norm(d)*.33;o.append(v)
+    o=np.array(o);return o-o.mean(0)
+FOLDS=[_fold(i) for i in range(8)]
+def beads(P,s=1.,cols=None,em=.2,r=.23):
+    n=len(P);c=np.array([(cols or AMINO)[(j*7)%len(cols or AMINO)] for j in range(n)]);return np.concatenate([sph(P,r*s,c,em),cap(P[:-1],P[1:],r*.5*s,BACK,.08)])
+def protein(i,pos,ang=0.,col=None,s=1.,em=.2):
+    P=FOLDS[i%8]@rot('y',ang).T*s+pos
+    return beads(P,s,em=em) if col is None else np.concatenate([sph(P,.23*s,col,em),cap(P[:-1],P[1:],.12*s,col*.7,.1)])
+def cell(pos,r=3.,col='ff9a8a',nuc=True,seed=1,al=.36,ncol='9a6bff',nr=.36):
+    pos=np.array(pos,float);o=[memb(pos,r,rgb(col),al,[[seed,2,3]])]
+    if nuc:o.append(memb(pos+v3(.05,.03,-.1)*r,r*nr,rgb(ncol),.5,[[seed+8,2,3]]))
+    return np.concatenate(o)
+def mrna(P,r=.13,em=.35,letters=None,size=.3,lift=.42,col=MRNA):
+    """single strand; letters are drawn above the evenly spaced points"""
+    P=np.asarray(P,float);o=[tube(P,r,col,em)]
+    if letters:
+        q,_=resample(P,.02);k=np.linspace(0,len(q)-1,len(letters)).astype(int)
+        for i,l in zip(k,letters):
+            if l!=' ':o+=[cap(q[i],q[i]+[0,lift*.8,0],r*.8,BASE[l],.3),sph(q[i]+[0,lift,0],size*.82,BASE[l]*.75,.2),glyph(q[i]+[0,lift,size*.9],size,l)]
+    return np.concatenate(o)
+def person(x,kind,tint,s=1.45,y=-3.8,z=0.):return shapes.person((x,y,z),kind,tint,s)
+def scene_glow(p,r,h,al=.35):return glow(p,r,rgb(h),al)
+# ---------- drawing a frame ----------
+_txt={}
+def timg(text,size,color,weight='Bold',flat=False,limit=1780):
+    key=(text,size,color,weight,flat)
+    if key not in _txt:
+        s=size
+        while F(s,weight).getlength(text)>limit:s-=1
+        if len(_txt)>600:_txt.clear()
+        f=F(s,weight);l,_,r,_=f.getbbox(text,anchor='ls');w=int(r-l)+24;h=int(s*1.45);im=Image.new('RGBA',(w,h),(0,0,0,0))
+        ImageDraw.Draw(im).text((w/2,h*.72),text,font=f,fill=color+(255,),anchor='ms',stroke_width=0 if flat else max(2,s//18),stroke_fill=(0,0,0,170));_txt[key]=im
+    return _txt[key]
+def capt(img,s,al=1.):
+    lines=balanced(s)
+    for j,l in enumerate(lines):paste(img,textimg(l,44,WHT,True),W/2,1022-(len(lines)-1-j)*66,al)
+def at(t):
+    i=next((j for j,s in enumerate(TL) if t<s['start']+s['dur']),len(TL)-1);return TL[i],t-TL[i]['start']
+def draw(S,proc,t):
+    sc,u=at(t);d=sc['dur'];P,eye,tg,fov,focus,ap,bg,bloom,fog,lab=S[sc['name']](u,d,t,Cues(sc['cues']))
+    hd=np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,len(P)],np.float32)
+    proc.stdin.write(hd.tobytes()+np.ascontiguousarray(P,np.float32).tobytes());proc.stdin.flush()
+    img=Image.frombuffer('RGB',(W,H),proc.stdout.read(W*H*3)).convert('RGBA')
+    for q in lab:
+        if q[0]=='#':
+            if q[3]>.01:_clip(img,q[1],*q[2],q[3])
+        elif q[4]>.01:_clip(img,timg(q[0],q[2],q[3],*q[5:]),*q[1],float(q[4]))
+    for t0,dur,s in sc['cues']:
+        if t0<=u<t0+dur+.25:capt(img,s)
+    f=max(0,min(1,max(1-u/.4,1-(d-u)/.4)));img=img.convert('RGB')
+    if f>0:img=Image.blend(img,Image.new('RGB',(W,H),(2,3,10)),float(f))
+    return img
+def _clip(img,im,cx,cy,al):
+    x,y=int(cx-im.width/2),int(cy-im.height/2);x0,y0=max(0,-x),max(0,-y);x1,y1=min(im.width,W-x),min(im.height,H-y)
+    if x1<=x0 or y1<=y0:return
+    if (x0,y0,x1,y1)!=(0,0,im.width,im.height):im=im.crop((x0,y0,x1,y1));x+=x0;y+=y0
+    if al<1:im=im.copy();im.putalpha(im.getchannel('A').point(lambda v:int(v*al)))
+    img.alpha_composite(im,(x,y))
+CHUNK=300
+def chunks():
+    o=[];only=os.environ.get('SCENES','').split()
+    for s in TL:
+        if only and s['name'] not in only:continue
+        n=round(s['dur']*30)
+        for j,a in enumerate(range(0,n,CHUNK)):o.append((f"seg_{s['name']}_{j:02d}.mp4",s['start'],a,min(n,a+CHUNK)))
+    return o
+def check(S,only=()):
+    """text that collides, leaves the frame, or runs into the captions"""
+    bad=0
+    for s in TL:
+        if only and s['name'] not in only:continue
+        seen=set();c=Cues(s['cues'])
+        for u in np.arange(.5,s['dur']-.4,.5):
+            sent=next((q[2] for q in s['cues'] if q[0]<=u<q[0]+q[1]+.25),None);b=[]
+            for q in S[s['name']](u,s['dur'],s['start']+u,c)[-1]:
+                if q[0]=='#' or q[4]<.25:continue
+                im=timg(q[0],q[2],q[3],*q[5:]);x,y=q[1];w,h=im.width/2-10,q[2]*im.height/(q[2]*1.45)*.42;b.append((x-w,y-h,x+w,y+h,q[0]))
+            if sent:
+                ln=balanced(sent);m=max(F(44,'SemiBold').getlength(l) for l in ln)/2+24;b.append((W/2-m,1022-(len(ln)-1)*66-34,W/2+m,1056,'[caption]'))
+            for i,p in enumerate(b):
+                if p[4]!='[caption]' and (p[0]<12 or p[1]<8 or p[2]>W-12 or p[3]>H-8):seen.add((p[4],'outside the frame'))
+                for q in b[i+1:]:
+                    if p[0]<q[2] and q[0]<p[2] and p[1]<q[3] and q[1]<p[3]:seen.add((p[4],q[4]))
+        for a in sorted(seen):print('TEXT',s['name'],'|',a[0],'|',a[1]);bad+=1
+    print('text check:',bad,'problems');return bad
+def main(S):
+    miss=[s['name'] for s in TL if s['name'] not in S];assert not miss,f'no scene function for {miss}'
+    mode=sys.argv[1];arg=sys.argv[2:]
+    if mode=='check':sys.exit(check(S,arg)>0)
+    proc=start()
+    if mode=='stills':
+        os.makedirs('st',exist_ok=True)
+        for s in TL:
+            if arg and s['name'] not in arg:continue
+            for j,q in enumerate(s['cues']):draw(S,proc,s['start']+min(q[0]+q[1]*.9,s['dur']-.5)).resize((640,360)).save(f"st/{s['name']}_{j:02d}.jpg")
+            print(s['name'],flush=True)
+    else:
+        wk,nw=int(arg[0]),int(arg[1])
+        for idx,(f,st,a,b) in enumerate(chunks()):
+            if idx%nw!=wk or os.path.exists(f):continue
+            t1=time.time()
+            ff=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1920x1080','-framerate','30','-i','-','-c:v','libx264','-crf','21','-preset','veryfast','-pix_fmt','yuv420p','-threads','1','tmp_'+f],stdin=subprocess.PIPE)
+            for k in range(a,b):ff.stdin.write(draw(S,proc,st+k/30).tobytes())
+            ff.stdin.close()
+            if ff.wait()==0:os.rename('tmp_'+f,f);print('done',f,round(time.time()-t1),flush=True)

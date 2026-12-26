@@ -16,3 +16,18 @@ Most pages were read only as summaries or search results. Open each before relea
 | AlphaFold | Predictions, not experiments; Nobel shared with David Baker | https://www.nobelprize.org/prizes/chemistry/2024/summary/ |
 | DNA safety | Computer-only study; screening improved but still misses some | https://www.eurekalert.org/news-releases/1100008 |
 | He Jiankui | Sentenced in December 2019 | https://www.npr.org/2019/12/30/792340177/chinese-researcher-who-created-gene-edited-babies-sentenced-to-3-years-in-prison |
+
+## Fact checks by episode
+
+"Read" means the page was opened and supports the line. "Listed" means it came up in a search but was not opened.
+
+### Episode 1
+- About 30 trillion cells: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC10523466 (about 36 trillion in the model man, 28 trillion in the model woman; red cells and platelets are most of them).
+
+### Episode 2
+- Under 2% of DNA codes for protein, about 20,000 genes: read, https://www.genome.gov/dna-day/15-ways/genomes-at-work
+- Hunger Winter siblings, IGF2 tag 5.2% lower (0.488 against 0.515), 60 people conceived in the famine, mean age 58, average ration 667 kcal, cause not proven: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC2579375
+- Early exposure and more obesity and heart disease (an association): abstract read, https://pubmed.ncbi.nlm.nih.gov/16876341/
+- Most tags wiped in egg/sperm and early embryo; inheritance across generations in people unsettled: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6065375
+- Enhancers hundreds of thousands of letters away: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6566905
+- Mouse has about the same number of protein genes; not quite two turns per spool: textbook knowledge, no source opened.

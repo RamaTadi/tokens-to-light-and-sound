@@ -19,7 +19,7 @@ static float noise(V p){int x=floorf(p.x),y=floorf(p.y),z=floorf(p.z);float fx=p
  return L(L(L(hsh(x,y,z),hsh(x+1,y,z),fx),L(hsh(x,y+1,z),hsh(x+1,y+1,z),fx),fy),L(L(hsh(x,y,z+1),hsh(x+1,y,z+1),fx),L(hsh(x,y+1,z+1),hsh(x+1,y+1,z+1),fx),fy),fz);}
 int main(){
  int aw,ah; if(fread(&aw,4,1,stdin)!=1||fread(&ah,4,1,stdin)!=1)return 1;
- vector<uint8_t> atlas(aw*ah); if(fread(atlas.data(),1,atlas.size(),stdin)!=atlas.size())return 1; // A T C G side by side
+ vector<uint8_t> atlas(aw*ah); if(fread(atlas.data(),1,atlas.size(),stdin)!=atlas.size())return 1; // square glyphs side by side
  vector<V> col(W*H),nor(W*H);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
  vector<V> hdr(W*H),out(OW*OH);vector<float> zo(OW*OH);vector<uint8_t> px(OW*OH*3);
  int frame=0;
@@ -84,7 +84,7 @@ int main(){
    #pragma omp parallel for if((y1-y0)>64)
    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){int i=y*W+x;
     if(p.type==3){float q=((x-sx)*(x-sx)+(y-sy)*(y-sy))/(sr*sr);if(q>=1||dep[i]<p.a.z-p.r*.5f)continue;float g=(1-q)*(1-q);col[i]=col[i]+p.c*(g*p.al);}
-    else if(p.type==4){float u=(x-sx)/sr*.5f+.5f,v=(y-sy)/sr*.5f+.5f;if(u<0||u>=1||v<0||v>=1||dep[i]<p.a.z-.3f)continue;int gw=aw/4,g=(int)p.em;float m=atlas[(int)(v*ah)*aw+g*gw+(int)(u*gw)]/255.f*p.al;col[i]=col[i]*(1-m)+p.c*m;if(m>.5f&&p.a.z<dep[i])dep[i]=p.a.z;}
+    else if(p.type==4){float u=(x-sx)/sr*.5f+.5f,v=(y-sy)/sr*.5f+.5f;if(u<0||u>=1||v<0||v>=1||dep[i]<p.a.z-.3f)continue;int gw=ah,g=(int)p.em;float m=atlas[(int)(v*ah)*aw+g*gw+(int)(u*gw)]/255.f*p.al;col[i]=col[i]*(1-m)+p.c*m;if(m>.5f&&p.a.z<dep[i])dep[i]=p.a.z;}
     else{V d((x+.5f-W*.5f)/F,-(y+.5f-H*.5f)/F,1);float A=dot(d,d),B=dot(d,p.a),CC=dot(p.a,p.a);float tm=B/A;V cp=d*tm-p.a;V dir=norm(cp);float wob=1+.07f*(noise(dir*2.3f+V(p.b.x+frame*.015f,p.b.y,p.b.z))-.5f)*2;float R=p.r*wob;float D=B*B-A*(CC-R*R);if(D<0)continue;float sq=sqrtf(D),t=(B-sq)/A;if(t>dep[i]||t<0)continue;
      V nn=norm(d*t-p.a);V vd=norm(d*-1.f);float nv=cl(dot(nn,vd));float fr=powf(1-nv,2.2f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),90);float tex=noise(nn*7.f+p.b);
      float al=cl(p.al*(.16f+1.0f*fr)+(tex>.62f?p.al*.12f:0));float edge=cl(sqrtf(D)/(R*R*.0+p.r)*6);al*=edge;

@@ -3,7 +3,7 @@ from PIL import Image,ImageDraw,ImageFont
 TL=json.load(open('timeline.json'));W,H=1920,1080;rng=np.random.default_rng(5)
 F=lambda s,w='Bold':ImageFont.truetype(f'/usr/share/fonts/opentype/inter/Inter-{w}.otf',s)
 def rgb(h):return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)])**1.6
-BASE={'A':rgb('35e07f'),'T':rgb('ff5a72'),'C':rgb('3ea6ff'),'G':rgb('ffc23d')};PAIR=dict(A='T',T='A',C='G',G='C')
+BASE={'A':rgb('35e07f'),'T':rgb('ff5a72'),'C':rgb('3ea6ff'),'G':rgb('ffc23d')};PAIR=dict(A='T',T='A',C='G',G='C');GL='ATCGU?';BASE['U']=rgb('d07bff')
 BACK=rgb('a9bcf0');PHOS=rgb('ff9b52');WHITE=rgb('e8eeff')
 clamp=lambda x:np.clip(x,0,1)
 def ease(x):x=np.clip(x,0,1);return x*x*x*(x*(x*6-15)+10)
@@ -15,7 +15,7 @@ cap=lambda a,b,r,c,em=0:prim(1,a,r,c,em,1,np.atleast_2d(b))
 def memb(a,r,c,al,seed=None):
     a=np.atleast_2d(a);return prim(2,a,r,c,0,al,rng.random(a.shape)*40 if seed is None else seed)
 glow=lambda a,r,c,al:prim(3,a,r,c,0,al)
-glyph=lambda a,r,ch,c=(1,1,1),al=1:prim(4,a,r,np.array(c),'ATCG'.index(ch),al)
+glyph=lambda a,r,ch,c=(1,1,1),al=1:prim(4,a,r,np.array(c),GL.index(ch),al)
 def rot(axis,a):
     c,s=np.cos(a),np.sin(a)
     M={'x':[[1,0,0],[0,c,-s],[0,s,c]],'y':[[c,0,s],[0,1,0],[-s,0,c]],'z':[[c,-s,0],[s,c,0],[0,0,1]]}[axis];return np.array(M)
@@ -237,10 +237,10 @@ def s_next(u,d,t):
     return out(np.concatenate(parts),[0,.6,lerp(19,13,ease(u/d))],ap=2.4,lab=[('letters → proteins → you',(W/2,110),60,(255,255,255),ease((u-1.5)/1))])
 S=dict(hook=s_hook,cells=s_cells,nucleus=s_nucleus,chrom=s_chrom,unwind=s_unwind,ladder=s_ladder,pair=s_pair,copy=s_copy,text=s_text,next=s_next)
 # ---------- renderer + overlay ----------
-atlas=Image.new('L',(512,128),0);ad=ImageDraw.Draw(atlas)
-for i,l in enumerate('ATCG'):ad.text((i*128+64,64),l,font=F(104,'ExtraBold'),fill=255,anchor='mm')
+atlas=Image.new('L',(128*len(GL),128),0);ad=ImageDraw.Draw(atlas)
+for i,l in enumerate(GL):ad.text((i*128+64,64),l,font=F(104,'ExtraBold'),fill=255,anchor='mm')
 def start():
-    p=subprocess.Popen(['./rend'],stdin=subprocess.PIPE,stdout=subprocess.PIPE);p.stdin.write(np.array([512,128],np.int32).tobytes()+atlas.tobytes());return p
+    p=subprocess.Popen(['./rend'],stdin=subprocess.PIPE,stdout=subprocess.PIPE);p.stdin.write(np.array(atlas.size,np.int32).tobytes()+atlas.tobytes());return p
 cache={}
 def textimg(text,size,color,box=False,weight='Bold'):
     key=(text,size,color,box)

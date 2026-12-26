@@ -26,4 +26,4 @@ The workflow narrates once, renders chunks on 20 parallel jobs, then joins them.
 To check a change cheaply, run `python episode.py stills <scene>` in the episode folder.
 
 ## Delivery
-The video is a one-day workflow artifact. Claude sessions may not create or delete releases, directly or through a workflow.
+The video is a one-day workflow artifact named `video`; fetch it with `gh run download <run-id> -n video` (needs `*.blob.core.windows.net` allowed in network settings). Claude sessions may not create or delete releases, directly or through a workflow.

@@ -1,3 +1,3 @@
-genetics/episode-01
-
-full run 1
+genetics/episode-07
+open
+short workflow test 1

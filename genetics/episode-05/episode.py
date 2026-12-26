@@ -9,25 +9,6 @@ def pedal(pos,press=0.,col='46d98c',s=1.,ang=0.):
     M=rot('x',-.25+.75*press)@rot('z',ang);o=[cap([0,2.3,-.6],[0,.35,-.05],.16,rgb('9aa6c8'),.1),slab((0,0,0),(1.7,1.25,.26),rgb('2a3050'),em=.04)]
     for i in range(4):o.append(cap([-.66,-.42+i*.28,.17],[.66,-.42+i*.28,.17],.075,rgb(col),.35))
     return place(np.concatenate(o),pos,s,M)
-@lru_cache(None)
-def _rbc():
-    f=lambda p:np.maximum((np.abs(p[:,2])-np.sqrt(np.clip(1-p[:,0]**2-p[:,1]**2,0,1))*(.13+.55*(p[:,0]**2+p[:,1]**2)))*.7,(np.hypot(p[:,0],p[:,1])-1)*.7)
-    return shapes.mesh([((f,np.array([-1.1,-1.1,-.6]),np.array([1.1,1.1,.6])),rgb('e0303f'),.01)],.05,.1,None,.35)
-def rbc(pos,k=0.,s=1.,M=I3):
-    """red blood cell; k bends it from round (0) to sickle (1)"""
-    P=_rbc().copy();x=P[:,1].copy();P[:,2]=P[:,2]*(1-.6*k)-.55*k*x*x*1.5+.4*k;P[:,1]=x*(1+.5*k);n=P[:,4:7].copy();b=1-.6*k;a=1+.5*k
-    P[:,4]=(n[:,0]+n[:,1]/b*1.65*k*x)/a;P[:,5]=n[:,1]/b;P[:,4:7]=norm(P[:,4:7]);return place(P,pos,s,M)
-def capsule(pos,s=1.,M=I3,load=1.,al=.45):
-    """virus: a studded shell with a short recipe inside"""
-    d=fib(26);a=np.linspace(0,1,60);r=.55*np.sin(np.pi*a)**.6;q=np.stack([r*np.cos(a*19),1.05*(a-.5),r*np.sin(a*19)],1)
-    o=[memb([0,0,0],1.0,rgb('ffb84a'),al,[[7,1,2]]),cap(d*.98,d*1.24,.07,rgb('ff8a3a'),.2),sph(d*1.28,.14,rgb('ff6a4a'),.3)]
-    if load>0:o.append(tube(q*load,.075,MRNA,.6))
-    return place(np.concatenate(o),pos,s,M)
-def gavel(pos,s=1.,swing=0.):
-    q=rgb('8a5230');M=rot('z',.55-.5*swing);o=[place(shapes_gavel(),(0,.6,0),1,M),slab((-1.2,-1.35,0),(2.6,.35,1.6),q*.8,em=.03,gloss=.3)];return place(np.concatenate(o),pos,s)
-@lru_cache(None)
-def shapes_gavel():
-    q=rgb('8a5230');return shapes.mesh([(shapes.cone((-1.2,-.85,0),(-1.2,.85,0),.55,.55),q,.02),(shapes.cone((-1.2,-.5,0),(-1.2,.5,0),.62,.62),q*1.3,.06),(shapes.cone((-1.0,0,0),(2.3,0,0),.16,.22),q*1.1,.05)],.06,.05,None,.35)
 def strip(xs,y,al,w=200,col=(120,255,210),h=17):
     """bands of one person: list of positions 0..1 down a lane"""
     X,H_=y;return [box(X,H_[0]+(H_[1]-H_[0])*v,w,h,col+(235,),al,5) for v in xs]
@@ -231,12 +212,6 @@ def s_virus(u,d,t,c):
         lab+=[T('only one harmless piece',scr(3.0,0)[0],875,42,GLD,A(u,dl+.8)),T('a short message',scr(-6.8,0)[0],700,42,MINT,A(u,vx+1))]
     lab+=heads(u,c,('Not every','not every wrong page is a typo'),('Some are smug','some are smuggled in',60),('A virus is a tiny','VIRUS: a capsule with a recipe',62,GLD),('It has no','it has no reader of its own'),('But if it slips','the cell cannot tell the difference',56),('They read it','so the cell reads it, and builds it',56),('More capsules','more capsules',64,ROSE),('A virus is a page','a page that borrows the reader',62,GLD),('And some vac','some vaccines use the same trick',58,MINT),('They deliver','to teach your defences its face',58))
     return out(np.concatenate(P),[np.sin(u*.12)*.6,.2,19],ap=1.2,lab=lab,bg=WARM)
-def dish(pos,n,s=1.,seed=1,M=None):
-    """laboratory dish seen from above at an angle, with n cells"""
-    a=np.linspace(0,2*np.pi,60);r=np.random.default_rng(seed);k=np.arange(n);q=np.stack([np.cos(k*2.39996)*np.sqrt((k+.5)/max(n,1)),np.sin(k*2.39996)*np.sqrt((k+.5)/max(n,1)),0*k],1);R=2.35*min(1,.25+np.sqrt(n/90)*.8)
-    o=[surf(np.stack(np.broadcast_arrays(np.linspace(0,2.8,8)[:,None]*np.cos(a),np.linspace(0,2.8,8)[:,None]*np.sin(a),0),-1),rgb('ff9fae')*.75,.12,.4),tube(np.stack([2.85*np.cos(a),2.85*np.sin(a),a*0+.25],1),.09,rgb('cfe6ff'),.35),tube(np.stack([2.85*np.cos(a),2.85*np.sin(a),a*0-.1],1),.07,rgb('9fc0e8'),.2)]
-    if n:o+=[sph(q*R+[0,0,.14],.21,rgb('ffd9b0'),.25),sph(q*R+[0,0,.3],.09,rgb('9a5cff'),.5)]
-    return place(np.concatenate(o),pos,s,rot('x',-.6) if M is None else M)
 def s_lacks(u,d,t,c):
     P=[dust(t,(1,.8,.6))];lab=[];sm=c('A sample');us=c('Human cells');hs=c('Hers did');kp=c('They kept');nm=c('They were named');hp=c('They helped');no=c('But nobody');se=c('In twenty twenty');to=c('Today, asking');co=c('It is called consent');bh=c('Behind every')
     if u<hp or u>=bh:

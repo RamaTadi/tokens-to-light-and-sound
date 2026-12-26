@@ -5,7 +5,7 @@ Animated, narrated learning videos, written as code by AI.
 Each topic has its own folder. Videos are not stored here: the code renders them.
 
 - `common/` - C++ renderer, scene library, narration
-- `genetics/` - a seven-part series (plan in `genetics/plan/`, episode 1 ready)
+- `genetics/` - a seven-part series (code for all seven episodes; plan and sources in `genetics/plan/`)
 
 ## Render
 

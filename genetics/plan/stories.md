@@ -73,3 +73,21 @@ Most pages were read only as summaries or search results. Open each before relea
 - 90% of candidates fail in human trials, 10 to 15 years: read, https://asbmb.org/asbmb-today/opinions/031222/90-of-drugs-fail-clinical-trials
 - AI-designed lung drug, 71 patients, early trial, small groups: read, https://www.eurekalert.org/news-releases/1086096 (a company-linked release; the paper is listed at https://pubmed.ncbi.nlm.nih.gov/40461817/)
 - The four-animal letter table, the 87% on the screen and the guess bars are made-up illustrations. That some groups are missing from genetic data is common knowledge in the field, no source opened.
+
+### Episode 7
+- CRISPR from bacteria, 2012, Nobel 2020: read, https://nobelprize.org/prizes/chemistry/2020/popular-information
+- Casgevy: 29 of 31 people a year free of severe crises, approved December 2023: read, https://aabb.org/news-resources/news/article/2023/12/08/fda-approves-two-gene-therapies-for-sickle-cell-disease ; it lowers the BCL11A switch, and strong chemotherapy (busulfan) comes first: read, https://www.fda.gov/media/173415/download (an earlier count there is 29 of 30)
+- Victoria Gray, first sickle cell patient treated with CRISPR, still well after two years: read, https://www.npr.org/transcripts/1067400512 (the 2019 date is from article titles; that page was not opened)
+- Baby in Philadelphia, 2025, about six months to make, three doses to the liver: read, https://chop.edu/news/worlds-first-patient-treated-personalized-crispr-gene-editing-therapy-childrens-hospital ; walking and talking a year on, "isn't a cure": read, https://www.chop.edu/news/one-year-anniversary-worlds-first-personalized-crispr-gene-therapy-child-rare-genetic-disease
+- Jesse Gelsinger, 18, died four days after the September 1999 injection: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC81135 ; what investigators found: read, https://sciencehistory.org/stories/magazine/the-death-of-jesse-gelsinger-20-years-later/
+- He Jiankui, twins announced November 2018, three years in prison: read, https://www.npr.org/2019/12/30/792340177/chinese-researcher-who-created-gene-edited-babies-sentenced-to-3-years-in-prison
+- DNA screening study, computers only, repaired before publication on 2 October 2025: read, https://news.microsoft.com/signal/articles/researchers-find-and-help-fix-a-hidden-biosecurity-threat ; a small share still missed: read, https://www.npr.org/2025/10/02/nx-s1-5558145/ai-artificial-intelligence-dangerous-proteins-biosecurity
+- "Weeks in hospital" and "very expensive" for Casgevy, and that screening is not required everywhere: common knowledge, no source opened.
+- The DNA letters shown are made up; no real sequence or method appears.
+
+### Still to verify before release
+- Episode 1: DNA length and genome size, Franklin's photograph wording.
+- Episode 2: that inheritance of tags across generations in people is unsettled, and the enhancer distance (sources listed, not opened).
+- Episode 5: the exact day of the Andrews conviction (not spoken), and the count of 20 places compared today.
+- Episode 6: the research paper behind the Stanford AI agents, and that some groups are missing from genetic data.
+- Episode 7: Victoria Gray's 2019 treatment date, hospital stay and price of Casgevy, and where DNA screening is required.

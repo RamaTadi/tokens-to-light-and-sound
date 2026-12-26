@@ -10,8 +10,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 
 ## Status (genetics)
 - Episode 1 re-rendered with review fixes (9 min 35 s), delivered for a final check.
-- Episodes 2-6: script and scenes written, stills checked; not rendered.
-- Episode 7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
+- Episodes 2-7: script and scenes written, stills checked; not rendered. Render only when asked, one episode at a time.
 - Later: merge all episodes into one film with chapter title cards.
 
 ## Look rules (from review)
@@ -19,8 +18,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 - Write DNA as `DNA` for the voice; do not spell it out. No "simplified" corner labels.
 
 ## Verify before release
-Cell count, DNA length and genome size, transposon share, Dutch Hunger Winter, muscle and dense-bone cases,
-Casgevy trial details, Andrews conviction date, Jeffreys/Pitchfork sequence, Mendel, McClintock, Gelsinger.
+See "Still to verify before release" at the end of `genetics/plan/stories.md`.
 
 ## Rendering
 The workflow narrates once, renders chunks on 20 parallel jobs, then joins them.
@@ -33,7 +31,7 @@ Episodes 2 onwards share `common/kit.py`; `c('words')` finds a sentence's start 
 The video is a one-day workflow artifact named `video`; fetch it with `gh run download <run-id> -n video` (needs `*.blob.core.windows.net` allowed in network settings). Claude sessions may not create or delete releases, directly or through a workflow.
 
 ## Working agreements
-- Write episodes 2-7 (narration and scenes) and check still frames; hold full renders until episode 1 is reviewed.
+- If a problem is reported: change only the affected code, show a still frame, re-render when asked.
 - Each episode ends on a question the next one answers, plus a "headline decoder" card. Book analogy throughout.
 - Generic silhouettes for people, no victim names or crime detail, Franklin's photo drawn as a labelled illustration.
 - True-story facts and sources: `genetics/plan/stories.md`.

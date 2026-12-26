@@ -294,6 +294,64 @@ def mito(pos,s=1.,M=I3,cut=False):
     a=np.linspace(0,2*np.pi,60);o=[_shell()]
     z=np.linspace(-1.75,1.75,120);o.append(tube(np.stack([z,.72*np.sin(z*8)*np.sqrt(np.clip(1-(z/2.1)**2,0,1)),np.full(120,.2)],1),.1,rgb('ff9a5a'),.12))
     o.append(duplex(np.stack([.8*np.cos(a),.5*np.sin(a),np.full(60,.62)],1),.1,0,hl=[(0,1,GOLD,.5)]));return place(np.concatenate(o),pos,s,M)
+ICE=rgb('7ad0ff');NL=(5,7,7,4)
+@lru_cache(None)
+def _rbc():
+    f=lambda p:np.maximum((np.abs(p[:,2])-np.sqrt(np.clip(1-p[:,0]**2-p[:,1]**2,0,1))*(.13+.55*(p[:,0]**2+p[:,1]**2)))*.7,(np.hypot(p[:,0],p[:,1])-1)*.7)
+    return shapes.mesh([((f,np.array([-1.1,-1.1,-.6]),np.array([1.1,1.1,.6])),rgb('e0303f'),.01)],.05,.1,None,.35)
+def rbc(pos,k=0.,s=1.,M=I3):
+    """red blood cell; k bends it from round (0) to sickle (1)"""
+    P=_rbc().copy();x=P[:,1].copy();P[:,2]=P[:,2]*(1-.6*k)-.55*k*x*x*1.5+.4*k;P[:,1]=x*(1+.5*k);n=P[:,4:7].copy();b=1-.6*k;a=1+.5*k
+    P[:,4]=(n[:,0]+n[:,1]/b*1.65*k*x)/a;P[:,5]=n[:,1]/b;P[:,4:7]=norm(P[:,4:7]);return place(P,pos,s,M)
+def capsule(pos,s=1.,M=I3,load=1.,al=.45):
+    """virus: a studded shell with a short recipe inside"""
+    d=fib(26);a=np.linspace(0,1,60);r=.55*np.sin(np.pi*a)**.6;q=np.stack([r*np.cos(a*19),1.05*(a-.5),r*np.sin(a*19)],1)
+    o=[memb([0,0,0],1.0,rgb('ffb84a'),al,[[7,1,2]]),cap(d*.98,d*1.24,.07,rgb('ff8a3a'),.2),sph(d*1.28,.14,rgb('ff6a4a'),.3)]
+    if load>0:o.append(tube(q*load,.075,MRNA,.6))
+    return place(np.concatenate(o),pos,s,M)
+def gavel(pos,s=1.,swing=0.):
+    q=rgb('8a5230');M=rot('z',.55-.5*swing);o=[place(shapes_gavel(),(0,.6,0),1,M),slab((-1.2,-1.35,0),(2.6,.35,1.6),q*.8,em=.03,gloss=.3)];return place(np.concatenate(o),pos,s)
+@lru_cache(None)
+def shapes_gavel():
+    q=rgb('8a5230');return shapes.mesh([(shapes.cone((-1.2,-.85,0),(-1.2,.85,0),.55,.55),q,.02),(shapes.cone((-1.2,-.5,0),(-1.2,.5,0),.62,.62),q*1.3,.06),(shapes.cone((-1.0,0,0),(2.3,0,0),.16,.22),q*1.1,.05)],.06,.05,None,.35)
+def dish(pos,n,s=1.,seed=1,M=None):
+    """laboratory dish seen from above at an angle, with n cells"""
+    a=np.linspace(0,2*np.pi,60);r=np.random.default_rng(seed);k=np.arange(n);q=np.stack([np.cos(k*2.39996)*np.sqrt((k+.5)/max(n,1)),np.sin(k*2.39996)*np.sqrt((k+.5)/max(n,1)),0*k],1);R=2.35*min(1,.25+np.sqrt(n/90)*.8)
+    o=[surf(np.stack(np.broadcast_arrays(np.linspace(0,2.8,8)[:,None]*np.cos(a),np.linspace(0,2.8,8)[:,None]*np.sin(a),0),-1),rgb('ff9fae')*.75,.12,.4),tube(np.stack([2.85*np.cos(a),2.85*np.sin(a),a*0+.25],1),.09,rgb('cfe6ff'),.35),tube(np.stack([2.85*np.cos(a),2.85*np.sin(a),a*0-.1],1),.07,rgb('9fc0e8'),.2)]
+    if n:o+=[sph(q*R+[0,0,.14],.21,rgb('ffd9b0'),.25),sph(q*R+[0,0,.3],.09,rgb('9a5cff'),.5)]
+    return place(np.concatenate(o),pos,s,rot('x',-.6) if M is None else M)
+@lru_cache(None)
+def smooth(i,n=260):
+    """protein backbone as a smooth path"""
+    F=FOLDS[i%8];x=np.linspace(0,len(F)-1,n);q=np.stack([np.interp(x,np.arange(len(F)),F[:,k]) for k in range(3)],1);w=np.hanning(15);w/=w.sum()
+    return np.stack([np.convolve(np.pad(q[:,k],7,'edge'),w,'valid') for k in range(3)],1)
+def ribbon(i,pos,s=1.,ang=0.,cols=None,k=1.,r=.19,em=.22):
+    """folded chain as a smooth tube; k=0 is the straight chain; cols: one colour or one per point"""
+    F=smooth(i);n=len(F);x=np.linspace(-6.5,6.5,n);L_=np.stack([x/s,.35*np.sin(x*1.6),.2*np.cos(x*1.6)],1);q=lerp(L_,F@rot('y',ang).T,k)*s+np.array(pos,float);c_=cols if cols is not None else rgb('b48cff')
+    return cap(q[:-1],q[1:],r*s,np.broadcast_to(c_,(n,3))[:-1],em)
+def net(pos,u,s=1.,al=1.,out=None,speed=1.):
+    """learning program: layers of dots joined by lines, with activity running through"""
+    pos=np.array(pos,float);r=np.random.default_rng(5);X=[[v3((i-1.5)*1.9,(j-(n-1)/2)*.95,0) for j in range(n)] for i,n in enumerate(NL)];o=[]
+    ph=(u*speed)%2.2
+    for i,l in enumerate(X):
+        lit=np.exp(-((ph-i*.45)/.28)**2)
+        for j,p in enumerate(l):
+            v=lit*(.35+.65*(np.sin(j*2.7+int(u*speed/2.2)*3+i)>-.2));o.append(sph(pos+p*s,.24*s*al+.005,lerp(rgb('4a62b8'),ICE,v),.15+.9*v))
+        if i<len(X)-1:
+            A_=np.repeat(np.array(l),len(X[i+1]),0);B=np.tile(np.array(X[i+1]),(len(l),1));w=r.random(len(A_));o.append(cap(pos+A_*s,pos+B*s,.012*s+.022*s*w,lerp(rgb('33447a'),rgb('6fb4ff'),w[:,None]*lit),.12+.5*lit))
+    return np.concatenate(o)
+def shelves(z=0.,n=24):
+    return place(_shelf(n),(0,0,z))
+@lru_cache(None)
+def _shelf(n):
+    r=np.random.default_rng(4);o=[]
+    for j in range(-3,2):
+        for i in range(-n,n+1):
+            h=1.6+.4*r.random();q=rgb(('7a4bd0','3a62c8','b0486a','2f8f86','c98a3a')[r.integers(5)])*(.3+.3*r.random());o.append(slab((i*.62,j*2.5+h/2,0),(.54,h,1.2),q,em=.05));o.append(slab((i*.62,j*2.5+h*.72,.62),(.3,.06,.02),GOLD,em=.2))
+        o.append(slab((0,j*2.5-.1,0),(n*1.3,.16,1.5),rgb('5a3a24'),em=.03))
+    return np.concatenate(o)
+def pencil(pos,s=1.,ang=0.):
+    return place(np.concatenate([cap([0,.9,0],[0,4.6,0],.3,rgb('ffb53a'),.12),cap([0,4.7,0],[0,4.9,0],.31,rgb('c9d2e8'),.2),cap([0,5.1,0],[0,5.4,0],.3,rgb('ff7a90'),.15)]+[cap([0,.75-.15*i,0],[0,.65-.15*i,0],.26-.05*i,rgb('f0d0a0') if i<4 else rgb('2a2a3a'),.1) for i in range(5)]),pos,s,rot('z',ang))
 # ---------- drawing a frame ----------
 _txt={}
 def timg(text,size,color,weight='Bold',flat=False,limit=1780):

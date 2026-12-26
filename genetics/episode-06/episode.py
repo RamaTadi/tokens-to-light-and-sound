@@ -2,34 +2,13 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','common'))
 from kit import *
-RD=rgb('ff4a5a');GRN=rgb('46d98c');ICE=rgb('7ad0ff');TINTS=('8fb8ff','ffd38a','ff9fc0','9fe8c8','c9a8ff')
+RD=rgb('ff4a5a');GRN=rgb('46d98c');TINTS=('8fb8ff','ffd38a','ff9fc0','9fe8c8','c9a8ff')
 CONF=[rgb('1f5ae0'),rgb('5cc8f2'),rgb('ffd93b'),rgb('ff8438')]
 HEXB={'A':(70,205,130),'T':(255,105,150),'C':(80,170,255),'G':(255,205,80)}
 # ---------- props ----------
-@lru_cache(None)
-def smooth(i,n=260):
-    """protein backbone as a smooth path"""
-    F=FOLDS[i%8];x=np.linspace(0,len(F)-1,n);q=np.stack([np.interp(x,np.arange(len(F)),F[:,k]) for k in range(3)],1);w=np.hanning(15);w/=w.sum()
-    return np.stack([np.convolve(np.pad(q[:,k],7,'edge'),w,'valid') for k in range(3)],1)
-def ribbon(i,pos,s=1.,ang=0.,cols=None,k=1.,r=.19,em=.22):
-    """folded chain as a smooth tube; k=0 is the straight chain; cols: one colour or one per point"""
-    F=smooth(i);n=len(F);x=np.linspace(-6.5,6.5,n);L_=np.stack([x/s,.35*np.sin(x*1.6),.2*np.cos(x*1.6)],1);q=lerp(L_,F@rot('y',ang).T,k)*s+np.array(pos,float);c_=cols if cols is not None else rgb('b48cff')
-    return cap(q[:-1],q[1:],r*s,np.broadcast_to(c_,(n,3))[:-1],em)
 def conf(i,soft=(.36,.5)):
     n=260;f=np.linspace(0,1,n);d=np.minimum(np.abs(f-np.mean(soft))/((soft[1]-soft[0])/2),3);d=np.where(d<1,0,d-1);e=np.minimum(f,1-f)/.05;v=np.clip(np.minimum(d*1.5,e),0,1)
     return np.array([CONF[3 if a<.3 else 2 if a<.6 else 1 if a<.9 else 0] for a in v])
-NL=(5,7,7,4)
-def net(pos,u,s=1.,al=1.,out=None,speed=1.):
-    """learning program: layers of dots joined by lines, with activity running through"""
-    pos=np.array(pos,float);r=np.random.default_rng(5);X=[[v3((i-1.5)*1.9,(j-(n-1)/2)*.95,0) for j in range(n)] for i,n in enumerate(NL)];o=[]
-    ph=(u*speed)%2.2
-    for i,l in enumerate(X):
-        lit=np.exp(-((ph-i*.45)/.28)**2)
-        for j,p in enumerate(l):
-            v=lit*(.35+.65*(np.sin(j*2.7+int(u*speed/2.2)*3+i)>-.2));o.append(sph(pos+p*s,.24*s*al+.005,lerp(rgb('4a62b8'),ICE,v),.15+.9*v))
-        if i<len(X)-1:
-            A_=np.repeat(np.array(l),len(X[i+1]),0);B=np.tile(np.array(X[i+1]),(len(l),1));w=r.random(len(A_));o.append(cap(pos+A_*s,pos+B*s,.012*s+.022*s*w,lerp(rgb('33447a'),rgb('6fb4ff'),w[:,None]*lit),.12+.5*lit))
-    return np.concatenate(o)
 def agent(pos,s=1.,col='7ad0ff',u=0.):
     """small floating helper: a soft shell, a bright core and a turning ring"""
     a=np.linspace(0,2*np.pi,40);R=rot('x',1.1)@rot('y',.3*np.sin(u));q=np.stack([1.25*np.cos(a),1.25*np.sin(a),0*a],1)@R.T;e=np.array([[1.25*np.cos(u*2),1.25*np.sin(u*2),0]])@R.T
@@ -39,16 +18,6 @@ def strip(s,x,y,al=1.,size=46,line=None,hot=()):
     w=size*1.12;o=[box(x+(len(s)-1)*w/2,y,len(s)*w+16,size*1.5,(240,234,218,255),al,8,line,5)]
     return o+[T(l,x+i*w,y,size,(200,30,50) if i in hot else tuple(int(v*.62) for v in HEXB[l]),al,'ExtraBold',True) for i,l in enumerate(s)]
 SEQ_='ATGGCTTTTGAAACTGCCATCAGG'
-def shelves(z=0.,n=24):
-    return place(_shelf(n),(0,0,z))
-@lru_cache(None)
-def _shelf(n):
-    r=np.random.default_rng(4);o=[]
-    for j in range(-3,2):
-        for i in range(-n,n+1):
-            h=1.6+.4*r.random();q=rgb(('7a4bd0','3a62c8','b0486a','2f8f86','c98a3a')[r.integers(5)])*(.3+.3*r.random());o.append(slab((i*.62,j*2.5+h/2,0),(.54,h,1.2),q,em=.05));o.append(slab((i*.62,j*2.5+h*.72,.62),(.3,.06,.02),GOLD,em=.2))
-        o.append(slab((0,j*2.5-.1,0),(n*1.3,.16,1.5),rgb('5a3a24'),em=.03))
-    return np.concatenate(o)
 def screen(x,y,w,h,al=1.):return [box(x,y,w,h,(12,20,44,235),al,22,(110,150,235,255),4)]
 # ---------- scenes ----------
 def s_open(u,d,t,c):
@@ -294,8 +263,6 @@ def s_funnel(u,d,t,c):
         lab+=[T('71 people, one lung disease',W/2,330,46,SOFT,A(u,rt+2)),T('early result: promising',W/2,215,50,MINT,A(u,er,.5,nx)),T('next: a bigger test, not a cure',W/2,215,50,GLD,A(u,nx+.6))]
     lab+=heads(u,c,('So what happens','what happens to an AI’s idea?'),('Imagine a','imagine a funnel'),('At the top','thousands of ideas'),('Then tests on','tests on cells'),('Most ideas','most ideas stop here',58,ROSE),('Then more','tests for safety'),('Then trials','trials with people'),('Even among','even then, most fail',58,ROSE),('From start','from idea to medicine'),('AI can make','AI widens the top, and sorts it better',56,MINT),('It cannot skip','it cannot skip the rest',62,GLD),('In twenty twenty-five','2025: a drug designed with AI’s help',56),('The early','an early trial'),('The next step','what comes next?'),('It was a bigger','a finding is a lead, until tested',58,GLD))
     return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def pencil(pos,s=1.,ang=0.):
-    return place(np.concatenate([cap([0,.9,0],[0,4.6,0],.3,rgb('ffb53a'),.12),cap([0,4.7,0],[0,4.9,0],.31,rgb('c9d2e8'),.2),cap([0,5.1,0],[0,5.4,0],.3,rgb('ff7a90'),.15)]+[cap([0,.75-.15*i,0],[0,.65-.15*i,0],.26-.05*i,rgb('f0d0a0') if i<4 else rgb('2a2a3a'),.1) for i in range(5)]),pos,s,rot('z',ang))
 def s_recap(u,d,t,c):
     P=[dust(t)];lab=[];n=c('Now a made-up');b=c('Still, something');fi=c('For the first');so=c('So the next');q=c('If we can find')
     if u<n:

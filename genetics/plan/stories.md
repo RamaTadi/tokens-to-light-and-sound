@@ -48,3 +48,15 @@ Most pages were read only as summaries or search results. Open each before relea
 - Mitochondrial DNA, 37 genes: read, https://medlineplus.gov/genetics/chromosome/mitochondrial-dna (that it comes from the mother is textbook knowledge, not stated there)
 - McClintock, Nobel 1983 unshared: read, https://www.nobelprize.org/prizes/medicine/1983/press-release/ and https://profiles.nlm.nih.gov/spotlight/ll/feature/biographical
 - About 45% of our DNA comes from jumping pieces, only 80 to 100 active L1 copies: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC2884099
+
+### Episode 5
+- Muscle: boy of about 5, 2004, about twice the muscle, both myostatin copies changed, mother (former professional athlete) one copy, heart effects unknown: read, https://sciencedaily.com/releases/2004/06/040624094836.htm
+- Dense bones: 21 relatives aged 3 to 93, no broken bones, "sink like a stone": read, https://www.the-scientist.com/the-worlds-densest-bones-47155
+- Sickle cell letter change GAG to GTG, protects against severe malaria: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC4512610 and https://www.cdc.gov/malaria/about/biology/sickle_cell.html
+- Huntington repeats (10 to 35 usual, 36 to 39 may or may not, 40 or more almost always): read, https://medlineplus.gov/genetics/gene/htt
+- Venezuela, 18,149 people, yearly from 1979, marker 1983, gene 1993: read, https://www.cuimc.columbia.edu/node/684
+- Henrietta Lacks, 1951, no consent, settlement in 2023: read, https://www.pbs.org/newshour/nation/family-of-henrietta-lacks-whose-cells-were-taken-for-medical-advancement-settles-with-company-that-profited
+- Several gene changes per cancer, 5 to 10 percent inherited: read, https://www.cancer.org/cancer/understanding-cancer/genes-and-cancer/gene-changes.html
+- Jeffreys 1984, first case 1985: read, https://le.ac.uk/dna-fingerprinting/chronology ; suspect cleared, then the swapped sample: read, https://www.nlm.nih.gov/visibleproofs/galleries/cases/jeffreys.html ; life sentence 22 January 1988: read, https://en.wikipedia.org/wiki/Colin_Pitchfork ; 5,000 men asked: read, UK Forensic Science Service case study f-18 (National Archives)
+- Melias, 13 November 1987: read, Guinness page above. Andrews, November 1987: read, https://www.ishinews.com/how-a-magazine-ad-helped-convict-a-rapist/ . The exact day for Andrews was not confirmed, and one news page gives 1988, so the script says only "the same month".
+- 20 places compared today (the US standard): listed, https://nist.gov/news-events/news/2018/07/nist-builds-statistical-foundation-next-generation-forensic-dna-profiling

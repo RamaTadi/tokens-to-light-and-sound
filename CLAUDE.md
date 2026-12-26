@@ -10,8 +10,8 @@ Public repo: keep personal details, work material and private links out. Commit 
 
 ## Status (genetics)
 - Episode 1 re-rendered with review fixes (9 min 35 s), delivered for a final check.
-- Episodes 2-4: script and scenes written, stills checked; not rendered.
-- Episodes 5-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
+- Episodes 2-5: script and scenes written, stills checked; not rendered.
+- Episodes 6-7: planned in `genetics/plan/scenes.md`; narration and scenes not written yet.
 - Later: merge all episodes into one film with chapter title cards.
 
 ## Look rules (from review)

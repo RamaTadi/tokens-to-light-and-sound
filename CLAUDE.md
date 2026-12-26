@@ -27,3 +27,10 @@ To check a change cheaply, run `python episode.py stills <scene>` in the episode
 
 ## Delivery
 The video is a one-day workflow artifact named `video`; fetch it with `gh run download <run-id> -n video` (needs `*.blob.core.windows.net` allowed in network settings). Claude sessions may not create or delete releases, directly or through a workflow.
+
+## Working agreements
+- Write episodes 2-7 (narration and scenes) and check still frames; hold full renders until episode 1 is reviewed.
+- Each episode ends on a question the next one answers, plus a "headline decoder" card. Book analogy throughout.
+- Generic silhouettes for people, no victim names or crime detail, Franklin's photo drawn as a labelled illustration.
+- True-story facts and sources: `genetics/plan/stories.md`.
+- To render: edit `render-request.txt` (episode folder, optional scene names, change line 3 to retrigger) and push.

@@ -151,7 +151,7 @@ def _grid(xy,shape,z,col,gloss,em=.02):
 
 @lru_cache(None)
 def skin_patch():
-    xy,shape,edge,cell,shade,_=_sheet(30,20,.06,.85,3)
+    xy,shape,edge,cell,shade,_=_sheet(42,30,.06,.85,3)
     p3=np.c_[xy,xy[:,0]*0]
     crease=np.exp(-(edge/.13)**2);fine=_noise(p3,7);broad=_noise(p3,.45)
     z=.07*np.minimum(edge,.6)-.11*crease+.035*fine+.35*broad

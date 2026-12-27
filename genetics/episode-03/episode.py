@@ -4,8 +4,6 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 from kit import *
 NTS={(l,f):nt_simple(l,f,0) for l in 'ATCGU' for f in (0,1)}
 EX=[rgb(h) for h in ('3fe0c8','ffd25e','ff7ac0','7ab8ff')];EXT=[(90,240,215),(255,214,110),(255,150,200),(150,200,255)]
-def kitchen(pos,s=1.,ang=-.3):
-    return place(np.concatenate([slab((0,-.9,0),(4.6,.3,2),rgb('caa27a')),slab((0,-1.9,0),(4.2,1.7,1.7),rgb('6b7fae')),slab((-1.1,-.45,.2),(.9,.6,.9),rgb('d7dce8'),gloss=.5),slab((1.2,-.62,.2),(1.3,.25,.9),rgb('9fd8a0'))]),pos,s,rot('y',ang))
 @lru_cache(None)
 def page():
     """a loose photocopied sheet"""
@@ -19,17 +17,17 @@ def s_open(u,d,t,c):
     P=[dust(t)];lab=[];lib=c('But the master');kit_=c('And the kitchen');ph=K(u,c('You would photocopy'),1.6);fol=c('Today we')
     k=K(u,kit_,1.6);x=lerp(0,-5.2,k)
     P+=[place(nucleus(),(x,0,0),lerp(2.0,1.75,k),rot('y',u*.07)),place(open_book(hl=(1,3,8)),(x,0,3.9),lerp(.62,.52,k))]
-    if k>0:P.append(kitchen((6.4+(1-k)*9,.4,0),1.15))
+    if k>0:P.append(kitchen_at((6.2+(1-k)*9,.0,0),1.12,u,rot('y',-.22)))
     if ph>0:
-        g=K(u,c('That is exactly'),3.0);q=lerp(v3(x,0,4.4),v3(5.9,2.0,1.5),g)+v3(0,np.sin(g*np.pi)*2.0,0)
+        g=K(u,c('That is exactly'),3.0);q=lerp(v3(x,0,4.4),v3(1.9,1.8,1.5),g)+v3(0,np.sin(g*np.pi)*2.0,0)
         P+=[glow(q,2.2,MRNA,.35*ph),place(page(),q,.62*ph,rot('y',np.sin(u*1.4)*.35)@rot('z',.12*np.sin(u)))]
-    lab+=tag('the library',scr(x,0,0)[0],885,A(u,lib),36,color=LILAC)+[L('the kitchen',850,kit_+.6,u,44,GLD,scr(6.4,0)[0],fol)]
+    lab+=tag('the library',scr(x,0,0)[0],885,A(u,lib),36,color=LILAC)+[L('the kitchen',868,kit_+.6,u,44,GLD,scr(6.2,0)[0])]
     lab+=heads(u,c,('Somewhere in','an order comes in'),('The recipe is','the recipe: one page of the master book'),('But the master','the book never leaves the library'),('And the kitchen','proteins are made outside'),('If you had','so… what would you do?'),('You would photocopy','photocopy the page',68,MINT),('Today we','THE READER',100))+[L('Episode 3',205,fol+.6,u,44,SOFT)]
     return out(np.concatenate(P),[np.sin(u*.12)*.8,.3,19],ap=1.6,lab=lab,bloom=.2)
 TSEQ='GCATGCCGTAAGCTTGACGA'
 def s_copyout(u,d,t,c):
     P=[dust(t)];n=len(TSEQ);xs=(np.arange(n)-(n-1)/2)*1.05;t0=c('It settles');t1=c('Behind the reader')
-    s0=K(u,t0-.3,1.6);px=lerp(-8.3,9.2,np.clip((u-t0-1.6)/(t1+1.5-t0-1.6),0,1));gone=K(u,t1+2,2)
+    s0=K(u,t0-.3,1.6);px=lerp(-8.3,8.7,np.clip((u-t0-1.6)/(t1+1.5-t0-1.6),0,1));gone=K(u,t1+2,2)
     opened=lambda x:ease((2.9-abs(x-px))/1.1)*s0*(1-gone);top=[];bot=[];m=[]
     start=1
     for i,l in enumerate(TSEQ):
@@ -126,12 +124,14 @@ def s_amino(u,d,t,c):
         eye=[np.sin(u*.2)*1,.2,18.5]
     else:
         P.append(dust(t));b=c('When you digest');k=K(u,b+2.2,1.8);m=K(u,b+4.6,2.4);r=np.random.default_rng(7);n=20
-        A0=FOLDS[2][:20]*1.7+[-5.5,0,0];sc=(r.random((n,3))-.5)*[17,7,3];o_=r.permutation(n);ln=np.stack([(o_-9.5)*.78,np.sin(o_*.9)*.8,np.cos(o_*.9)*.8],1)
+        FX=v3(-6,0,6);A0=np.array([[FX[i%3],.2,.2] for i in range(n)])+(r.random((n,3))-.5)*[1.7,.8,.5];sc=(r.random((n,3))-.5)*[17,7,3];o_=r.permutation(n);ln=np.stack([(o_-9.5)*.78,np.sin(o_*.9)*.8,np.cos(o_*.9)*.8],1)
         pt=lerp(lerp(A0,sc,k),ln,m)
-        for i in range(n):P.append(abead(pt[i],i,.95))
-        if k<.3:P.append(cap(pt[:-1],pt[1:],.12,BACK,.05))
+        for j,q in enumerate(('beans','fish','egg')):
+            g=K(u,f0+.2+.35*j,.7)*(1-K(u,b+2.0+.15*j,.9))
+            if g>0:P.append(place(food(q),(FX[j],.2,0),1.55*g,rot('y',.35*np.sin(u*.8+j))@rot('x',-.15)))
+        for i in range(n):P.append(abead(pt[i],i,.95*K(u,b+1.9+.15*(i%3),.6)+.001))
         if m>.8:q=pt[np.argsort(o_)];P.append(cap(q[:-1],q[1:],.12,BACK,.05))
-        for i,s in enumerate(('beans','fish','egg')):lab+=tag(s,700+i*260,820,A(u,b+.5+i*.4,.4,b+4.4),40)
+        for i,s in enumerate(('beans','fish','egg')):lab+=tag(s,(465,960,1455)[i],800,A(u,f0+.5+i*.35,.4,b+2.0),40)
         eye=[np.sin(u*.2)*1,.2,18.5]
     lab+=heads(u,c,('Now the message','out through a pore, to the kitchen'),('What is the','what does the kitchen build with?'),('Remember that','a chain of small beads'),('Those beads','AMINO ACIDS  =  the beads',76,GLD),('There are twenty','20 standard kinds',68),('Some are big','big and small'),('Some love','some love water, some hide from it',56,SKY),('Some carry','some carry a tiny charge',58,ROSE),('Many of them','many come from your food'),('When you digest','old beads, new order',62,MINT))
     return out(np.concatenate(P),eye,ap=1.6,lab=lab,bg=TEAL)
@@ -165,8 +165,8 @@ def tube_glass(x,y,z,liquid,em=.2):
 def s_nirenberg(u,d,t,c):
     P=[dust(t,(1,.8,.5))];lab=[];idea=c('Make a nonsense');tubes=c('There are twenty');hit=c('At about three');nm=c('The bead is called');dic=c('By nineteen')
     P+=[slab((2.6,-3.2,-.5),(14.5,.3,3),rgb('8a5f3c')),slab((2.6,-4.6,-1.2),(13.8,2.6,.3),rgb('5a3f2c'))]
-    if u<tubes:P+=[person(-8.6,'man','8fd0ff',1.4,-4.3)]
-    P+=[person(-6.0,'man','ffd38a',1.4,-4.3)]
+    if u<tubes:P+=[person(-8.7,'man','8fd0ff',1.4,-4.0,skin='fair',hair='dark',style='short',fit='jacket',pose='talk',turn=.25)]
+    P+=[person(-6.1,'man','ffd38a',1.4,-4.0,.3,skin='fair',hair='brown',style='side',fit='coat',pose='point' if idea<u<tubes or u>hit else 'hold',turn=.4)]
     if u>=idea and u<tubes:
         k=K(u,idea,1.0);n=16;dr=K(u,c('Drop it'),2.2);x=(np.arange(n)-7.5)*.72;ln=np.stack([x+2.8,np.full(n,1.8)+np.sin(x+u)*.2,np.zeros(n)],1);inn=np.stack([np.full(n,2.8),np.linspace(1.0,-1.6,n),np.zeros(n)],1);q=lerp(ln,inn,dr)
         P.append(tube(q,.12,MRNA,.4))
@@ -183,14 +183,23 @@ def s_nirenberg(u,d,t,c):
     a=A(u,hit,.6,dic-.6)
     if a>0:
         X,Y=1700,250;lab+=[disc(X,Y,92,(236,232,218,255),a,(90,70,50,255),8),seg(X,Y,X+50,Y,(40,34,30,255),11,a),seg(X,Y,X,Y-70,(40,34,30,255),8,a),T('27 May 1961',X,390,38,GLD,a)]
-    lab+=[L('Marshall Nirenberg',scr(-8.6,1.9)[1]-10,c('Marshall Nirenberg'),u,34,SKY,300,tubes),L('Heinrich Matthaei',250,c('Marshall Nirenberg')+1.6,u,34,GLD,470,tubes),L('Heinrich Matthaei',385,tubes+.3,u,34,GLD,scr(-6,0)[0],dic)]
+    lab+=[L('Marshall Nirenberg',scr(-8.6,1.9)[1]-50,c('Marshall Nirenberg'),u,34,SKY,300,tubes),L('Heinrich Matthaei',250,c('Marshall Nirenberg')+1.6,u,34,GLD,470,tubes),L('Heinrich Matthaei',340,tubes+.3,u,34,GLD,scr(-6,0)[0],dic)]
     lab+=[L('UUU  =  phenylalanine',230,c('UUU means')-.1,u,64,GLD,1100,dic)]
     lab+=heads(u,c,('How did anyone','who cracked the code?'),('It is May','May 1961, near Washington'),('Marshall Nirenberg',''),('Make a nonsense','a message with only one letter',58),('Then see which','which bead gets used?'),('There are twenty','20 beads to test, one by one'),('At about three','about 3 in the morning',62,GLD),('The bead is called','phenylalanine',66,GLD),('The first word','the first word, cracked',66),('By nineteen','1966: the whole dictionary',64),('And nearly every','nearly all life shares this code',62,MINT),x=1010)
     if u>=dic:
         for i in range(64):lab.append(box(620+(i%16)*66,250+(i//16)*66,56,56,tuple(int(255*v**(1/1.6)) for v in AMINO['FLSYCWPHQRIMTNKVADEG*'.index(CODE['UCAG'[i//16]+'UCAG'[i%16//4]+'UCAG'[i%4]])%10])+(255,),A(u,dic+i*.03),8))
     return out(np.concatenate(P),[np.sin(u*.08)*.8,.2,19],ap=1.2,bg=ROOM,lab=lab,fog=.01)
-def plug(pos,s=1.,ang=0.):
-    return place(np.concatenate([slab((0,0,0),(1.9,1.9,1.1),rgb('e8ecf4'),gloss=.4),cap([-.42,-.95,0],[-.42,-1.75,0],.13,rgb('d8b45a'),.1),cap([.42,-.95,0],[.42,-1.75,0],.13,rgb('d8b45a'),.1),slab((-.35,.35,.56),(.16,.5,.06),rgb('20242e')),slab((.35,.35,.56),(.16,.5,.06),rgb('20242e'))]),pos,s,rot('y',ang))
+@lru_cache(None)
+def _adaptor(col,dev):
+    """travel plug seen from the side: two metal pins on the left; dev adds a cable instead of holes"""
+    q=rgb(col);g=rgb('d8b45a');box_=lambda c,h,r:((lambda p:(lambda a:np.linalg.norm(np.maximum(a,0),axis=1)+np.minimum(a.max(1),0)-r)(np.abs(p-np.array(c,np.float32))-np.array(h,np.float32))),np.array(c)-np.array(h)-r,np.array(c)+np.array(h)+r)
+    o=[shapes.mesh([(box_((0,0,0),(.75,.75,.6),.25),q,.01),(box_((-.85,0,0),(.06,.95,.8),.08),q*.8,.05)]+([(shapes.cone((.9,0,0),(1.6,0,0),.42,.2),q,.15)] if dev else [(box_((1.0,0,0),(.02,.62,.5),.06),q*.8,.02)]),.045,.06,None,.35)]
+    for z in ((-.35,.35) if not dev else (-.25,.25)):o.append(cap([-.9,0,z],[-1.95,0,z],.13,g,.15))
+    return np.concatenate(o)
+@lru_cache(None)
+def _socket():
+    w=rgb('7d8fc0')*.7;o=[slab((-.6,0,0),(1.2,9.5,7.5),w),slab((.06,0,0),(.12,3.0,2.8),rgb('f2f4fa')*.8,gloss=.5),slab((.13,0,0),(.05,2.2,2.0),rgb('c9d0e4')*.7)]
+    return np.concatenate(o+[cap([.05,0,z],[.14,0,z],.17,rgb('0c0f1a'),.0) for z in (-.52,.52)])
 def s_trna(u,d,t,c):
     P=[dust(t)];lab=[];a0=c('Small adaptors');e1=c('One end has');e2=c('The other end');tp=c('Think of them');pr=c('And the pairing')
     if u<tp or u>=pr:
@@ -210,9 +219,10 @@ def s_trna(u,d,t,c):
         eye=[np.sin(u*.2)*1.2,.4,18.5]
     else:
         k=K(u,c('One side fits'),1.4);k2=K(u,c('The other side fits'),1.2)
-        P+=[slab((0,-3.6,0),(6,1.6,2),rgb('5c6b96'))]+[slab((sx*.42*1.5,-2.79,.0),(.34,.04,.34),rgb('10131c')) for sx in (-1,1)]
-        P+=[plug((0,lerp(1.4,-1.35,k),0),1.5,np.sin(u*.5)*.25*(1-k)),place(np.concatenate([slab((0,.6,0),(1.3,1.1,.9),rgb('ff8f5a')),tube(np.stack([np.sin(np.linspace(0,5,30))*.3,1.1+np.linspace(0,4,30),np.zeros(30)],1),.12,rgb('ff8f5a'))]),(0,lerp(6.5,.0,k2)+.2,0),1.1)]
-        eye=[np.sin(u*.2)*2,1.2,17]
+        x=lerp(1.5,-3.9,k);xd=lerp(9,1.15,k2)-(0 if k2<1 else 0);a=np.linspace(0,1,40);P+=[place(_socket(),(-7.2,0,0),1.),place(_adaptor('f2ead8',False),(x,0,0),1.45)]
+        px=x+1.45*1.0+1.25*1.95-lerp(0,.1,k2) if k2>=1 else lerp(9,x+1.45+1.25*.95,k2);P+=[place(_adaptor('ff8f5a',True),(px,0,0),1.25),tube(np.stack([lerp(px+1.9,7.2,a),-1.6*np.sin(a*np.pi)+1.4*a**2,0*a],1),.13,rgb('ff8f5a')*.8,.1)]
+        P+=[slab((7.6,2.3,0),(1.9,3.5,.25),rgb('20263c'),rot('y',-.35),gloss=.6),slab((7.6,2.3,.16),(1.65,3.1,.06),lerp(rgb('26345c'),rgb('8affc0'),A(u,c('The other side fits')+1.2)),rot('y',-.35),em=.5)] if k2>.02 else []
+        eye=[6.5+np.sin(u*.3)*.6,2.2,15.5]
     lab+=heads(u,c,('There is still','a gap'),('A codon does','a word looks nothing like a bead'),('So who','who does the matching?'),('Small adaptors','small adaptors',66,GLD),('One end has','one end: three letters',60,SKY),('The other end','other end: the right bead',60,GLD),('They are called','TRANSFER RNA  (tRNA)',80,GLD),('Think of them','like a travel plug'),('One side fits','one side fits the wall'),('The other side fits','the other fits your device'),('And the pairing','A with U,  C with G',66),y=90)
     return out(np.concatenate(P),eye,ap=1.3,lab=lab)
 RSEQ='GGCAAUGGCUUUUGAAACUCCUUAAGCA';RST=4
@@ -230,8 +240,8 @@ def s_ribosome(u,d,t,c):
         cx=X(RST+1+3*i)
         if i==e:k=ease(f/.4);p=v3(cx+(1-k)*6,1.55+(1-k)*2.5,1.2+(1-k)*2)
         else:
-            k=ease((f-.62)/.36);p=v3(cx-k*6,1.55-k*6,1.2+k*3)
-        if u>=t0:P.append(trna(p,[RP[l] for l in cod[i]],None,1.45,gap=.655,stem=.75))
+            k=ease((f-.62)/.36);p=v3(cx-k*9,1.55-k*.6,1.2+k*1.5)
+        if u>=t0:P.append(trna(p,[RP[l] for l in cod[i]],None,1.45*(1-.75*k if i<e else 1),gap=.655,stem=.75))
     if u>=t0:
         m=int(e+(1 if f>.5 else 0));hx=X(RST+1+3*(min(e,n-1) if f>.5 or e>=n else e-1))
         for q in range(m):

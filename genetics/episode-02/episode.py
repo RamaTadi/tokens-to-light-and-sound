@@ -8,12 +8,12 @@ import kit
 def eye_cell():
     q=rgb('6fb6e8');o=[(shapes.cone((0,-1.1,0),(0,.2,0),.42,.55),q,.01),(shapes.ell((0,-1.7,0),(.85,.95,.8)),q,.3),(shapes.cone((0,-2.4,0),(0,-3.6,0),.24,.16),q,.2),(shapes.ell((0,-3.8,0),(.55,.28,.45)),q,.2),(shapes.cone((0,.2,0),(0,.75,0),.3,.22),q,.15)]
     disc_=np.concatenate([shapes.mesh([(shapes.ell((0,1.0+i*.2,0),(.72,.075,.62)),rgb('9fd8ff')*(.8+.4*(i%2)),.01)],.05,.12,None,.3) for i in range(16)])
-    return np.concatenate([shapes.mesh(o,.06,.06,None,.25),disc_])
+    return np.concatenate([shapes.mesh(o+[(shapes.ell((0,-1.7,.55),(.46,.5,.42)),rgb('8a5cf0'),.05),(shapes.ell((.08,-1.62,.93),(.13,.13,.1)),rgb('5a2fc0'),.03)],.05,.08,None,.35),disc_])
 @lru_cache(None)
 def liver_cell():
-    r=np.random.default_rng(4);q=rgb('d9785a')
-    body=shapes.mesh([(shapes.ell((0,0,0),(2.1,1.9,1.2)),q,.01)]+[(shapes.ell((1.35*np.cos(a),1.25*np.sin(a),0),(.95,.9,1.0)),q*(.9+.2*r.random()),.3) for a in np.arange(6)*np.pi/3],.08,.05,None,.25)
-    a=r.random((26,2))*[6.28,1];p=np.stack([np.cos(a[:,0])*(.8+a[:,1]),np.sin(a[:,0])*(.8+a[:,1]),np.full(26,1.0)],1);return np.concatenate([body,sph(p,.17,rgb('ffc27a'),.3)])
+    r=np.random.default_rng(4);q=rgb('d9785a');a=np.arange(6)*np.pi/3+.2
+    body=shapes.mesh([(shapes.ell((0,0,0),(2.0,1.85,1.0)),q,.01)]+[(shapes.ell((1.45*np.cos(x),1.35*np.sin(x),0),(.85,.8,.85)),q*(.92+.12*(i%2)),.35) for i,x in enumerate(a)]+[(shapes.ell((-.35,.15,.62),(.78,.74,.62)),rgb('8a5cf0'),.05),(shapes.ell((-.2,.25,1.12),(.2,.2,.16)),rgb('5a2fc0'),.03)],.06,.07,None,.35)
+    t=np.array([(1.25,.75),(1.55,.1),(1.1,-.75),(.35,-1.35),(-.6,-1.3),(-1.45,-.75),(-1.65,.3),(-.95,1.3),(.3,1.4),(1.0,.0)]);return np.concatenate([body,sph(np.c_[t,1.02-.12*np.hypot(*t.T)],.2,rgb('ffcf8a'),.2)])
 def window(pos,r=.62):return np.concatenate([glow(np.array(pos)+[0,0,.6],r*2.1,rgb('8855ff'),.5),place(open_book(),np.array(pos)+[0,0,1.6],r*.36)])
 def gline(u,y=0,x0=-13,x1=13,wob=.25,n=90,z=0):
     x=np.linspace(x0,x1,n);return np.stack([x,y+np.sin(x*.55+u*.3)*wob,z+np.cos(x*.45)*wob],1)
@@ -27,6 +27,9 @@ def s_open(u,d,t,c):
     P=[dust(t)]
     for s,mk in ((-1,eye_cell()),(1,liver_cell())):
         x=s*lerp(5.0,6.6,k);P.append(place(mk,(x,lerp(-6,.45,a),-1),.9*lerp(1,.78,k),rot('y',np.sin(u*.4)*.35)))
+    for s,mk,key in ((-1,eyeball(),'One lives in your eye'),(1,liver(),'One lives in your liver')):
+        q=K(u,c(key),.9)*(1-k)
+        if q>0:P.append(place(mk,(s*(8.7 if s<0 else 8.6),2.2 if s<0 else 3.5,-1),(1.25 if s<0 else .68)*q,rot('y',-s*.35+.12*np.sin(u))))
     if k>0:
         for s in (-1,1):P.append(place(open_book(hl=((s>0),2+3*(s>0),5+3*(s>0)) if m>.5 else None),(s*2.1*k+s*6*(1-k),lerp(.3,.1,k),1.5+k),.6*k,rot('y',-s*.18)))
     lab=[L('eye cell',880,c('One lives in your eye'),u,46,SKY,lerp(540,440,k),c('This is')),L('liver cell',880,c('One lives in your liver'),u,46,(255,180,140),lerp(1380,1480,k),c('This is'))]
@@ -103,7 +106,7 @@ def s_packing(u,d,t,c):
     shelf=A(u,c('But it is a book'),.6)
     if shelf>0:
         P=[dust(t)]
-        for i in range(13):P.append(place(closed_book(('7a4bd0','2f7fc4','c4507f','3a9a78','c48a2f')[i%5],.62),((i-6)*(.68)-4.7,0,0),1.05,rot('y',np.pi/2)))
+        for i in range(13):P.append(place(closed_book(('7a4bd0','2f7fc4','c4507f','3a9a78','c48a2f')[i%5],.62),((i-6)*(.68)-4.7,-1.72+1.6*(1.06-.05*(i*7%5)),0),1.06-.05*(i*7%5),rot('y',np.pi/2)))
         o=K(u,c('So this is'),1.5)
         P+=[slab((-4.7,-1.85,0),(11,.25,3),rgb('7b5a3c')),slab((5.8,-1.85,0),(9,.25,3),rgb('7b5a3c'))]
         for i in range(4):P.append(place(closed_book(('2f7fc4','c4507f')[i%2],.62),((2.2,3.0,8.8,9.6)[i],0,0),1.05,rot('y',np.pi/2)))
@@ -150,8 +153,7 @@ def s_dimmer(u,d,t,c):
     if e<=u<l:P.append(place(eye_cell(),(-7.3,.6,0),1.05,rot('y',u*.3)))
     if l<=u<m:P.append(place(liver_cell(),(-7.3,.4,0),1.1,rot('y',np.sin(u*.4)*.4)))
     if m<=u<al+.2 or al<=u<x0:
-        w=.22*np.sin(u*2.2);
-        for j in range(7):P.append(tube(line3((-7.3-2.6+w,1.6-j*.45,np.sin(j*1.3)*.5),(-7.3+2.6-w,1.6-j*.45,np.sin(j*1.3)*.5),30),.24+.03*w,rgb('e0506a')*(.8+.1*(j%3)),.12))
+        w=1+.07*np.sin(u*2.2);M=np.diag([w,1/w,1]);[P.append(place(muscle_cell(),(-7.3,1.9-q*1.6,0),.95,M)) for q in range(3)]
     if u<x0+.6:
         px=960 if u<e-.2 else 1230
         lab.append(box(px,520,1120,620,(12,16,40,215),b,28,(90,120,210,255)))
@@ -159,8 +161,7 @@ def s_dimmer(u,d,t,c):
     else:
         for j,(mk,x,cl_) in enumerate(((eye_cell(),-6,0),(liver_cell(),0,1),(None,6,2))):
             if mk is not None:P.append(place(mk,(x,.95,0),.6,rot('y',np.sin(u*.4)*.4)))
-            else:
-                for i in range(6):P.append(tube(line3((x-1.7,2.0-i*.42,0),(x+1.7,2.0-i*.42,0),20),.22,rgb('e0506a')*(.8+.1*(i%3)),.12))
+            else:P+=[place(muscle_cell(),(x,1.9-i*1.0,0),.6) for i in range(3)]
             vs=sets[j][1]
             for i in range(4):
                 xx=960+x*78+(i-1.5)*58;lab+=[box(xx,790,40,120,(30,38,76,255),1,8),box(xx,790+60-60*vs[i],40,max(6,120*vs[i]),names[i][1]+(255,),1,8)]
@@ -197,13 +198,16 @@ def s_marks(u,d,t,c):
     lab+=heads(u,c,('How does a cell','how does a cell remember?'),('Partly, with','with bookmarks',64),('A cell can clip','small chemical tags on the DNA'),('A common one','METHYL GROUP',72,PINK),('Near a heading','often means: leave this page closed',56,PINK),('It can also','tags on the spools: “keep this shelf open”',54,MINT),('Notice what','what has changed?'),('The letters','not the letters',68),('When the cell','many tags are copied too'),('This layer','EPIGENETICS',88,GLD),('So, notes','notes on top of the text',64,GLD))
     return out(np.concatenate(P),eye,ap=1.6,lab=lab)
 # schematic outline of the Netherlands (illustration, not survey data)
-NL=np.array([(51.37,3.37),(51.6,3.45),(51.85,3.95),(52.1,4.25),(52.45,4.55),(52.95,4.73),(52.9,5.05),(52.65,5.15),(52.4,5.05),(52.35,5.35),(52.5,5.75),(52.75,5.7),(52.88,5.4),(53.2,5.42),(53.4,6.1),(53.45,6.85),(53.2,7.2),(52.85,7.05),(52.6,6.75),(52.4,7.0),(52.1,6.75),(51.95,6.7),(51.85,6.1),(51.5,6.2),(51.2,6.07),(50.95,6.05),(50.77,5.9),(50.78,5.68),(51.15,5.75),(51.28,5.25),(51.45,5.0),(51.45,4.65),(51.4,4.3),(51.25,3.8)])
-def geo(p,cx=600,cy=520,s=225):p=np.atleast_2d(p);return np.stack([cx+(p[:,1]-5.3)*s*.62,cy-(p[:,0]-52.1)*s],1)
+NL=np.array([(51.37,3.37),(51.42,3.53),(51.45,3.46),(51.55,3.43),(51.60,3.52),(51.61,3.68),(51.68,3.67),(51.74,3.74),(51.74,3.93),(51.82,3.85),(51.85,4.00),(51.90,4.02),(51.98,4.10),(52.11,4.26),(52.25,4.42),(52.37,4.52),(52.46,4.56),(52.62,4.61),(52.80,4.66),(52.96,4.73),(52.94,4.92),(52.95,5.06),(53.07,5.33),(53.17,5.41),(53.25,5.52),(53.32,5.75),(53.40,5.95),(53.41,6.20),(53.42,6.50),(53.46,6.75),(53.44,6.87),(53.33,6.95),(53.24,7.07),(53.24,7.20),(53.00,7.21),(52.83,7.06),(52.65,7.05),(52.64,6.75),(52.55,6.70),(52.47,6.72),(52.43,6.95),(52.37,7.06),(52.24,7.06),(52.23,6.90),(52.11,6.73),(52.04,6.83),(51.96,6.80),(51.90,6.70),(51.90,6.40),(51.84,6.32),(51.86,6.15),(51.76,5.97),(51.70,6.04),(51.56,6.10),(51.50,6.21),(51.36,6.22),(51.24,6.07),(51.17,6.10),(51.05,5.95),(50.98,6.02),(50.92,6.04),(50.85,6.06),(50.75,6.02),(50.76,5.70),(50.80,5.65),(50.96,5.74),(51.15,5.82),(51.18,5.65),(51.26,5.50),(51.28,5.24),(51.41,5.08),(51.43,4.93),(51.50,4.85),(51.43,4.76),(51.49,4.65),(51.43,4.53),(51.47,4.40),(51.36,4.37),(51.36,4.23),(51.24,4.18),(51.28,3.95),(51.21,3.86),(51.25,3.55)])
+IJ=np.array([(52.93,5.08),(53.05,5.33),(52.95,5.41),(52.87,5.38),(52.84,5.57),(52.84,5.70),(52.72,5.72),(52.60,5.78),(52.52,5.83),(52.40,5.68),(52.33,5.45),(52.31,5.22),(52.35,5.08),(52.43,5.05),(52.52,5.07),(52.64,5.07),(52.69,5.27),(52.76,5.24),(52.77,5.10)])
+ISLES=[np.array(q) for q in ([(53.00,4.74),(53.05,4.72),(53.18,4.86),(53.13,4.90),(53.02,4.82)],[(53.23,4.88),(53.28,4.98),(53.31,5.08),(53.27,5.03)],[(53.36,5.17),(53.42,5.32),(53.44,5.55),(53.39,5.42)],[(53.43,5.62),(53.47,5.78),(53.46,5.95),(53.43,5.80)],[(53.47,6.10),(53.50,6.22),(53.50,6.33),(53.47,6.22)])]
+WEST=np.array([(51.82,3.85),(51.85,4.00),(51.90,4.02),(51.98,4.10),(52.11,4.26),(52.25,4.42),(52.37,4.52),(52.46,4.56),(52.62,4.61),(52.80,4.66),(52.96,4.73),(52.94,4.92),(52.93,5.05),(52.77,5.10),(52.76,5.24),(52.69,5.27),(52.64,5.07),(52.52,5.07),(52.43,5.05),(52.35,5.08),(52.31,5.22),(52.22,5.35),(52.08,5.45),(51.96,5.35),(51.92,5.02),(51.82,4.90),(51.72,4.65),(51.70,4.30)])
+def geo(p,cx=620,cy=515,s=232):p=np.atleast_2d(p);return np.stack([cx+(p[:,1]-5.3)*s*.62,cy-(p[:,0]-52.1)*s],1)
 def s_famine(u,d,t,c):
     P=[glow(np.random.default_rng(3).random((160,3))*[26,20,6]-[13,10+0,2]-[0,(u*.7)%1.,0],.09,WHITE,.7)];lab=[];r=c('Official rations');w=c('Some women');y=c('About sixty');a=A(u,.4,.8,w-.4)
     if a>0:
-        west=np.array([(51.85,3.95),(52.1,4.25),(52.45,4.55),(52.95,4.73),(52.9,5.05),(52.65,5.15),(52.4,5.05),(52.1,5.1),(51.85,4.9)]);bl=A(u,c('In the western'),.8)*a
-        lab+=[poly(geo(NL),(58,72,116,235),a,(150,175,235,255),3),poly(geo(west),(226,96,96,215),bl,(255,170,160,255),3),T('western Netherlands',600,890,38,ROSE,bl)]
+        bl=A(u,c('In the western'),.8)*a
+        lab+=[poly(geo(NL),(58,72,116,235),a,(150,175,235,255),3),poly(geo(WEST),(226,96,96,225),bl,(255,170,160,255),3),poly(geo(IJ),(24,36,70,255),a,(150,175,235,255),3)]+[poly(geo(q),(58,72,116,235),a,(150,175,235,255),2) for q in ISLES]+[T('North Sea',330,330,34,(140,165,225),a),T('Belgium',470,868,30,(140,165,225),a),T('Germany',985,640,30,(140,165,225),a),T('Amsterdam',690,452,26,WHT,a),disc(*geo((52.37,4.90))[0],7,(255,255,255,255),a),T('the west',335,505,36,ROSE,bl)]
         k=np.clip((u-r)/3.4,0,1)
         for i in range(12):
             on=i>=int(round(8*k));x,yy=1240+(i%4)*150,360+(i//4)*150;fa=a*A(u,c('In the western')+.6,.8)
@@ -212,10 +216,10 @@ def s_famine(u,d,t,c):
     if u>=w:
         k=K(u,y,1.4);z=lerp(-1.5,0,k)
         if u<y:
-            P+=[person(-3.6,'woman','8fb8ff',1.4,-3.4),person(0,'woman','ff9fc0',1.4,-3.4),person(3.6,'woman','ffd38a',1.4,-3.4)]
+            P+=[person(-3.8,'woman','8fb8ff',1.35,-3.0,skin='fair',hair='brown',style='bun',fit='dress',build='expecting',pose='clasp'),person(0,'woman','ff9fc0',1.35,-3.0,skin='light',hair='blond',style='bob',fit='dress',build='expecting',pose='hip'),person(3.8,'woman','ffd38a',1.35,-3.0,skin='fair',hair='dark',style='long',fit='dress',build='expecting',pose='rest')]
             b=c('And because');lab+=[box(960,200,1280,70,(30,38,76,255),A(u,b),12)]+[box(960+(-.18+.18)*1280,200,300,70,(214,92,92,255),A(u,b),12),T('famine',960,200,36,WHT,A(u,b)),T('1944',420,200,40,SOFT,A(u,b)),T('1945',1500,200,40,SOFT,A(u,b))]
         else:
-            P+=[person(-7.6,'man','ff9f8a',1.4,-3.4),person(-3.6,'woman','8fd0ff',1.4,-3.4)];s=c('At one gene');o=c('Other studies')
+            P+=[person(-7.6,'man','ff9f8a',1.4,-3.0,skin='fair',hair='grey',style='side',fit='jumper',pose='rest'),person(-3.6,'woman','8fd0ff',1.4,-3.0,skin='fair',hair='grey',style='bob',fit='shirt',pose='clasp')];s=c('At one gene');o=c('Other studies')
             lab+=[T('conceived in the famine',340,225,32,ROSE,A(u,y+.4,.5)),T('not exposed',664,225,32,SKY,A(u,y+.9,.5))]
             for i,(nm,v,col) in enumerate((('exposed',.488,(255,150,130)),('sibling',.515,(140,205,255)))):
                 x=1230+i*330;aa=A(u,s+.3+i*.4,.6,o-.4);h=v*820*K(u,s+.3+i*.4,1.4);lab+=[box(x,740-h/2,170,h,col+(255,),aa,10),T(nm,x,785,36,col,aa),T(('48.8%','51.5%')[i],x,740-h-34,38,WHT,aa)]
@@ -249,7 +253,7 @@ def s_caution(u,d,t,c):
 def s_recap(u,d,t,c):
     P=[dust(t)];lab=[];n=c('Now a made-up');v=c('But we have')
     if u<n:
-        P.append(duplex(line3((10.3,-8,-2),(10.3,8,-2)),.9,u*.5))
+        P.append(duplex(line3((9.4,-3.6,-1),(9.4,4.0,-1)),.85,u*.5))
         lab=glossary(u,[(c('A gene is'),'gene','a recipe'),(c('Histones are'),'histones','the spools'),(c('Histones are')+1.8,'chromatin','thread + spools, packaged'),(c('A promoter'),'promoter','the heading: start here'),(c('An enhancer is'),'enhancer','a sticky note: make more'),(c('Gene expression'),'gene expression','how strongly a recipe is used'),(c('Epigenetics is'),'epigenetics','bookmarks on top of the text')],170,100)
     elif u<v:
         lab=news(u,n,'Stress switches off a gene in mice',270)+decode(u,[(c('Switches off means'),'switches off','the recipe is used less'),(c('The letters did'),'the letters','not changed'),(c('And in mice'),'in mice','not shown in people yet')],510)
@@ -257,8 +261,8 @@ def s_recap(u,d,t,c):
         k=K(u,c('The kitchen'),2);q=c('So how does')
         P+=[place(nucleus(),(lerp(0,-5.2,k),0,0),1.75,rot('y',u*.06))]
         P.append(place(open_book(hl=(1,3,8)),(lerp(0,-5.2,k),0,3.9),.5))
-        if k>0:P+=[place(np.concatenate([slab((0,-.9,0),(4.6,.3,2),rgb('caa27a')),slab((0,-1.9,0),(4.2,1.7,1.7),rgb('6b7fae')),slab((-1.1,-.45,.2),(.9,.6,.9),rgb('d7dce8'),gloss=.5),slab((1.2,-.62,.2),(1.3,.25,.9),rgb('9fd8a0'))]),(6.2+(1-k)*8,.6,0),1.15,rot('y',-.3))]
-        lab=[L('the kitchen',830,c('The kitchen')+.6,u,44,GLD,1470),*tag('the library',lerp(960,530,k),870,A(u,c('The master book')),36,color=LILAC)]+heads(u,c,('But we have',''),('The master book','the master book never leaves',60),('The kitchen','proteins are made outside',60),('So how does','how does a recipe get out?',68),('Next time','NEXT: THE READER',76,LILAC))
+        if k>0:P+=[kitchen_at((5.6+(1-k)*9,.35,0),1.12,u,rot('y',-.22))]
+        lab=[L('the kitchen',845,c('The kitchen')+.6,u,44,GLD,1440),*tag('the library',lerp(960,530,k),870,A(u,c('The master book')),36,color=LILAC)]+heads(u,c,('But we have',''),('The master book','the master book never leaves',60),('The kitchen','proteins are made outside',60),('So how does','how does a recipe get out?',68),('Next time','NEXT: THE READER',76,LILAC))
     return out(np.concatenate(P),[0,.2,17.5],ap=1.4,lab=lab)
 S=dict(open=s_open,gene=s_gene,islands=s_islands,spools=s_spools,packing=s_packing,promoter=s_promoter,enhancer=s_enhancer,dimmer=s_dimmer,marks=s_marks,famine=s_famine,caution=s_caution,recap=s_recap)
 if __name__=='__main__':main(S)

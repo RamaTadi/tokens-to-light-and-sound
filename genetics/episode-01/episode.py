@@ -2,7 +2,8 @@ import os,sys,re,json,subprocess,time,numpy as np
 from PIL import Image,ImageDraw
 from film import *
 from film import TL
-import shapes
+import shapes,people,kit
+from functools import lru_cache
 BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'))
 def A(u,t0,fade=.6,t1=1e9):return float(ease((u-t0)/fade)*(1-ease((u-t1)/fade)))
 def L(text,y,t0,u,size=60,color=(255,255,255),x=W/2,t1=1e9):return (text,(x,y),size,color,A(u,t0,.6,t1-.6))
@@ -167,52 +168,51 @@ def s_pair(u,d,t,c):
         lab=[L('Erwin Chargaff’s clue',90,c[12],u,60),L('amount of A = amount of T',190,c[13]+.5,u,44,(150,235,200),x=560),L('amount of C = amount of G',190,c[13]+2.5,u,44,(150,200,255),x=1360),L('but why?',300,c[14],u,56)]
         eye=[0,0,17]
     return out(np.concatenate(parts),eye,ap=1.8,lab=lab)
-def atoms_x(prog,cx,cy):
-    """illustrated X-shaped diffraction pattern"""
-    r=np.random.default_rng(11);o=[]
-    for s1 in (-1,1):
-        for s2 in (-1,1):
-            for j in range(1,6):
-                if j==4:continue
-                p=np.array([s1*j*.42,s2*j*.46,0])
-                q=p+(r.random((26,3))-.5)*[.55,.22,.1];o.append(q)
-    for s2 in (-1,1):o.append((r.random((140,3))-.5)*[1.6,.45,.1]+[0,s2*3.0,0])
-    q=np.concatenate(o);r.shuffle(q);q=q[:max(1,int(len(q)*prog))]+[cx,cy,0]
-    return sph(q,.085,rgb('1a1410'),0)
+@lru_cache(None)
+def _film():
+    """flat sheet of film with an illustrated X-shaped diffraction pattern, radius 3.3"""
+    r=np.linspace(0,3.3,150)[:,None];a=np.linspace(0,2*np.pi,420)[None];x=r*np.cos(a);y=r*np.sin(a);dark=.5*np.exp(-(r/.55)**2)+0*x
+    for sx in (-1,1):
+        for sy in (-1,1):
+            for j in (1,2,3,5):
+                px,py=sx*j*.40,sy*j*.47;dark=np.maximum(dark,(1.05-.09*j)*np.exp(-((x-px)/(.17+.03*j))**2-((y-py)/.105)**2))
+    for sy in (-1,1):dark=np.maximum(dark,.95*np.exp(-((np.hypot(x,y)-2.86)/.16)**2-((np.arctan2(sy*y,x)-np.pi/2)/.3)**2))
+    q=rgb('efe2c2')*.95;col=q*(1-dark.clip(0,1))[...,None]+rgb('1c1512')*dark.clip(0,1)[...,None]
+    return kit.surf(np.stack([x,y,0*x],-1),col,.22,.03),dark
+def film_plate(cx,cy,prog=1.,s=1.,z=-.4):
+    """the pattern appears from the middle outwards"""
+    P=_film()[0].copy();d=np.hypot(P[:,1],P[:,2]);k=np.clip((prog*4.6-d)/1.2,0,1)[:,None];P[:,8:11]=rgb('efe2c2')*.95*(1-k)+P[:,8:11]*k;P=kit.place(P,(cx,cy,z),s)
+    a=np.arange(72)/72*6.283;rim=np.stack([np.cos(a)*3.38*s+cx,np.sin(a)*3.38*s+cy,a*0+z],1);return np.concatenate([P,cap(rim,np.roll(rim,-1,0),.11*s,rgb('b98a4e'),.12)])
+WHO=dict(franklin=dict(skin='fair',hair='dark',style='bob'),gosling=dict(skin='light',hair='brown',style='side',fit='jumper'),watson=dict(skin='fair',hair='brown',style='curly',fit='shirt'),crick=dict(skin='light',hair='red',style='side',fit='jacket'),wilkins=dict(skin='fair',hair='black',style='short',fit='jacket'))
+def who(name,x,tint,pose='rest',s=1.45,z=0.,**o):return people.person((x,-3.55*s/1.45,z),'woman' if name=='franklin' else 'man',tint,s,pose=pose,**{**WHO[name],**o})
 def s_race(u,d,t,c):
     parts=[dust(t,(1,.8,.5))];lab=[];FR='ff8fc0';GO='7fc4ff'
-    def plate(cx,cy,prog):
-        a=np.arange(48)/48*6.283;rim=np.stack([np.cos(a)*3.3+cx,np.sin(a)*3.7+cy,a*0-.3],1)
-        o=[cap(rim,np.roll(rim,-1,0),.12,rgb('ffe2b0'),.5),sph(np.array([[cx,cy,-3.6]]),3.45,rgb('e8d9b8'),.35),atoms_x(prog,cx,cy)]
-        o[1][:,3]=-3.9;return o
     if u<c[2]:
         parts.append(xf(HX,rot('z',.3)@rot('y',u*.3),(0,0,-3)));lab=[L('early 1950s: what shape is DNA?',110,.3,u,64)]
     elif u<c[5]:
-        parts+=[shapes.person((-7,-3.8,0),'woman',FR,1.45),sph([-3.5,-.8,0],.55,rgb('cfd6e6'),.2),cap([-4.6,-.8,0],[-3.9,-.8,0],.3,rgb('8890a0')),cap([.2,-2.6,0],[.2,1.0,0],.09,rgb('6fd8ff'),.8)]
+        parts+=[who('franklin',-7,FR,'point',fit='coat',turn=.3),sph([-3.5,-.8,0],.55,rgb('cfd6e6'),.2),cap([-4.6,-.8,0],[-3.9,-.8,0],.3,rgb('8890a0')),cap([.2,-2.6,0],[.2,1.0,0],.09,rgb('6fd8ff'),.8)]
         for j in range(14):
             f=(u*.6+j/14)%1;parts.append(sph([-3+f*3.2,-.8,0],.09,rgb('fff2a0'),1.4))
             ph=j*.45;parts.append(sph([.2+f*5.2,-.8+np.sin(ph*2)*f*2.6,0],.08,rgb('fff2a0'),1.4))
-        parts.append(xf(np.concatenate([sph(np.array([[0,0,-1.0]]),2.2,rgb('d8c8a8'),.25),atoms_x(1,0,0)*1]),np.eye(3),(6.4,-.6,0)))
-        parts[-1][parts[-1][:,7]<.2,1:3]=(parts[-1][parts[-1][:,7]<.2,1:3]-[6.4,-.6])*.55+[6.4,-.6]
-        parts[-1][parts[-1][:,7]<.2,4:7]=parts[-1][parts[-1][:,7]<.2,1:4]
+        parts.append(film_plate(6.6,-.6,(u-c[3])/5,.66))
         lab=[L('Rosalind Franklin',120,c[2],u,52,(255,170,200),x=420),L('X-rays',320,c[3],u,40,x=700),L('DNA fibre',820,c[3],u,40,x=960),L('scatter pattern',800,c[3]+2,u,40,x=1520)]
     elif u<c[10]:
-        parts+=plate(1.8,.2,ease((u-c[5]-1)/6))+[shapes.person((-7.6,-3.8,0),'woman',FR,1.45),shapes.person((-4.8,-3.8,-1),'man','c8b4ff',1.32)]
-        lab=[L('1952',80,c[5],u,70),L('Franklin',330,c[5]+.5,u,40,(255,170,200),x=330),L('Raymond Gosling',200,c[5]+1.5,u,40,(210,190,255),x=520),L('“Photo 51”  (illustration)',80+90,c[6],u,48,x=1230),L('an X like this points to a helix',920,c[8],u,48,x=1230)]
+        parts+=[film_plate(3.2,-.1,ease((u-c[5]-1)/6)),who('franklin',-8.0,FR,'rest',fit='coat',turn=.3),who('gosling',-4.4,'c8b4ff','talk',turn=.3)]
+        lab=[L('1952',80,c[5],u,70),L('Franklin',250,c[5]+.5,u,40,(255,170,200),x=300),L('Raymond Gosling',250,c[5]+1.5,u,40,(210,190,255),x=600),L('“Photo 51”  (illustration)',150,c[6],u,46,x=1224),L('an X like this points to a helix',880,c[8],u,44,x=1224)]
     elif u<c[13]:
         col=u>=c[12];kf=ease((u-c[12])/1.5)
         for j in range(3):
             a=np.linspace(0,11,90)+j*2.094+u*.5;P=np.stack([np.cos(a)*1.7+1,(a-u*.5-j*2.094)/11*8-4,np.sin(a)*1.7],1)
             if col:P=P+np.stack([np.sin(np.arange(90)*.7+j*3)*kf*2.5,-kf**2*(5+np.sin(np.arange(90)*2.1)*3),a*0],1)
             parts.append(sph(P,.24,rgb(['ff5a72','ffc23d','3ea6ff'][j]),.25))
-        parts+=[shapes.person((-7,-3.8,0),'man',GO,1.45),shapes.person((-4.6,-3.8,0),'man','8fe0c0',1.45)]
-        lab=[L('James Watson',220,c[10],u,40,(160,210,255),x=330),L('Francis Crick',300,c[10]+1,u,40,(150,235,200),x=620),L('late 1951: a three-strand model',90,c[11],u,56),L('wrong',200,c[12],u,70,(255,120,130))]
+        parts+=[who('watson',-7.4,GO,'talk',turn=.25),who('crick',-4.2,'8fe0c0','clasp',turn=.2)]
+        lab=[L('James Watson',240,c[10],u,40,(160,210,255),x=350),L('Francis Crick',185,c[10]+1,u,40,(150,235,200),x=620),L('late 1951: a three-strand model',90,c[11],u,56),L('wrong',200,c[12],u,70,(255,120,130))]
     elif u<c[16]:
-        parts+=plate(3.6,.2,1)+[shapes.person((-7.6,-3.8,0),'woman',FR,1.45)]
-        g=ease((u-c[13]-1.5)/3);parts+=[shapes.person((-3.6,-3.8,0),'man','ffd38a',1.45),shapes.person((-1.0,-3.8,0),'man',GO,1.45)]
-        parts.append(glow([lerp(-2.6,2.2,g),.3,1],1.0,rgb('fff0c0'),.9 if g<1 else .2))
-        lab=[L('early 1953',80,c[13],u,70),L('Franklin was not told',200,c[14]-2,u,44,(255,150,190),x=420),L('Wilkins',330,c[13]+1,u,40,(255,215,140),x=720),L('Watson',270,c[13]+2,u,40,(160,210,255),x=930),
-             L('+ a report with some of her measurements',990-800,c[14],u,44,x=1250)]
+        parts+=[film_plate(5.6,-.1,1),who('franklin',-8.6,FR,'rest',fit='coat',turn=-.35)]
+        g=ease((u-c[13]-1.5)/3);parts+=[who('wilkins',-3.4,'ffd38a','talk',turn=.3),who('watson',-.3,GO,'hip',turn=.35)]
+        parts.append(glow([lerp(-2.2,2.8,g),.3,1],1.0,rgb('fff0c0'),.9 if g<1 else .2))
+        lab=[L('early 1953',80,c[13],u,70),L('Franklin was not told',250,c[14]-2,u,40,(255,150,190),x=265),L('Wilkins',250,c[13]+1,u,40,(255,215,140),x=680),L('Watson',250,c[13]+2,u,40,(160,210,255),x=935),
+             L('+ a report with some of her measurements',150,c[14],u,40,x=1400)]
     elif u<c[18]:
         for i,l in enumerate('ACTG'):
             flip=ease((u-c[18]+3.5)/1.2);parts.append(xf(PM[l],rot('y',(1-flip)*1.1)@rot('z',(1-flip)*.5),((-6.9,-2.1,2.1,6.9)[i],np.sin(t+i)*.2,0)))
@@ -273,7 +273,14 @@ def s_copy(u,d,t,c):
     lab=[L('unzip',80,c[3],u,64,t1=c[4]),L('each strand is a guide',80,c[4],u,56,t1=c[5]),L('A brings T,  C brings G',80,c[5],u,56,t1=c[7]),L('one old strand (orange) + one new (white)',80,c[8],u,48,t1=c[9]),L('replication',80,c[9],u,84,t1=c[11]),
          L('extraordinarily careful: errors are checked',80,c[11],u,52,t1=c[12]),L('a wrong letter is caught and fixed',80,c[12],u,54,t1=c[13]),L('once in a while, one slips through',80,c[13],u,54,(255,150,150))]
     return out(np.concatenate(parts),[np.sin(u*.12-1)*2.5,.6,19],ap=1.8,lab=lab)
-SPOOL=None
+MB=np.array([248,242,198,190,182,171,159,145,138,134,135,133,114,107,102,90,83,80,59,64,47,51,156]);MUM=('f06fb4','d9579c');DAD=('5cb8f5','3f97da')
+def chrom(p,par,pos,s=1.,M=np.eye(3)):
+    """chapter p (0 to 22) as a copied chromosome, drawn to relative length; the father's 23rd is a Y"""
+    mb=57 if (p==22 and par) else MB[p];h=round(.2+.8*mb/248,2);n=max(3,int(9*h));return kit.xchrom(pos,tuple((DAD if par else MUM)[k%2] for k in range(n)),s,M,h)
+def crowd(pars,r,s,u,n=23):
+    """a loose handful of chromosomes inside a ball"""
+    d=fib(n*len(pars))*r*np.array([1,1,.5]);d=d*(.45+.55*((np.arange(len(d))*7%5)/4))[:,None]
+    return np.concatenate([chrom((i//len(pars))%23,pars[i%len(pars)],q,s,rot('z',i*2.4+.1*np.sin(u+i))) for i,q in enumerate(d)])
 def s_chrom(u,d,t,c):
     parts=[dust(t)];lab=[]
     if u<c[7]:
@@ -294,55 +301,52 @@ def s_chrom(u,d,t,c):
         for p in range(23):
             row=0 if p<8 else (1 if p<16 else 2);cnt=[8,8,7][row];i=p-[0,8,16][row]
             k=ease((u-c[7]-p*.06)/1.6);to=np.array([(i-(cnt-1)/2)*2.05,[2.5,-.05,-2.35][row],0])
-            g=CH[2*p+1][0];parts.append(xf(g,rot('y',np.sin(u*.8+p)*.4),lerp(CH[2*p][1],to,k)))
+            parts.append(chrom(p,0 if p==22 else p%2,lerp(np.array([0,12.,0]),to,k),.72,rot('y',np.sin(u*.8+p)*.4)))
         lab=[L('human chromosomes: 23 chapters',75,c[8],u,52),L('some long, some short',925,c[9],u,40,(180,200,240))]
         eye=[np.sin(u*.2)*2,0,19]
     else:
-        g=CH[1][0];k=ease((u-c[12])/1.5)
-        half=g[g[:,1]<0];other=g[g[:,1]>=0]
-        parts+=[xf(half,np.eye(3)*3,(0,0,0)),xf(other,np.eye(3)*3,(lerp(3.5,0,k),0,0))]
-        parts[-1][:,7]*=2.6;parts[-2][:,7]*=2.6
-        if u>=c[13]:
-            fk=ease((u-c[13])/3)
-            for j,w in enumerate(LOOSE):
-                P=w*[1.4,1,1]+[0,0,0];parts.append(cap(P[:-1],P[1:],.07,rgb('3ea6ff'),.3))
-            if fk>.5:parts=[parts[0]]+parts[3:]
-        lab=[L('the famous X shape',100,c[11],u,62,t1=c[12]),L('just copied, squeezed tight, still joined',100,c[12],u,52,t1=c[13]),L('after copying',220,c[12],u,42,(170,190,230),t1=c[13]),L('most of the time: spread out loosely',100,c[13],u,56)]
+        k=ease((u-c[12])/1.5);fk=ease((u-c[13])/3)
+        if fk<1:q=2.0*(1-fk)+.001;cl=tuple(DAD[i%2] for i in range(9));parts+=[kit.chromatid((0,-.3,0),cl,-1,q),kit.chromatid((lerp(2.6,0,k),-.3,0),cl,1,q)]
+        if u>=c[13]:parts+=[memb([0,-.3,0],4.1*fk+.01,rgb('9a6bff'),.3,[[4,4,4]])]+[kit.tube(w*fk*.8+[0,-.3,0],.075,rgb(DAD[j%2] if j%3 else MUM[0]),.35) for j,w in enumerate(LOOSE)]
+        lab=[L('the famous X shape',100,c[11],u,62,t1=c[12]),L('just copied, squeezed tight, still joined',100,c[12],u,52,t1=c[13]),L('most of the time: spread out loosely',100,c[13],u,56)]
         eye=[np.sin(u*.3)*2,0,17]
     return out(np.concatenate(parts),eye,ap=2.0,lab=lab)
-LOOSE=walk(6,90,5.0,.35)
-def shelf(u,par,y,k):
+def _loose():
     o=[]
-    for p in range(23):
-        g=CH[2*p+par][0];x=(p-11)*.82
-        o.append(xf(g,np.eye(3)*.8,(x,y+(1-k)*(6 if y>0 else -6),0)))
-        o[-1][:,7]*=.85
+    for w in walk(6,90,5.0,.35):
+        g=np.hanning(13);g/=g.sum();q=np.stack([np.convolve(np.pad(w[:,k],6,'edge'),g,'valid') for k in range(3)],1);r=np.linalg.norm(q,axis=1,keepdims=True);o.append(q/np.maximum(1,r/4.6)**1.0)
     return o
+LOOSE=_loose()
+def shelf(u,par,y,k):
+    return [chrom(p,par,((p-11)*1.14,y+(1-k)*(6 if y>0 else -6),0),.5,rot('y',.25*np.sin(u*.7+p))) for p in range(23)]
 def s_genome(u,d,t,c):
     parts=[dust(t)];lab=[]
     if u<c[14]:
         k1=ease((u-c[4])/1.8);k2=ease((u-c[5])/1.8);merge=ease((u-c[11]+.0)/1.0)*0
         parts+=(shelf(u,0,2.1,k1) if u>=c[4] else [])+(shelf(u,1,-1.9,k2) if u>=c[5] else [])
-        if u<c[4]:parts+=[memb([0,0,0],3.2,rgb('9a6bff'),.4*(1-ease((u-c[4]+1)/1)),[[4,4,4]])]
+        if u<c[3]:parts+=[memb([0,0,0],4.3,rgb('9a6bff'),.32,[[4,4,4]]),crowd((0,1),3.7,.42,u)]
+        elif u<c[4]:
+            q=1-ease((u-c[4]+.5)/.5);a=np.linspace(0,1,60);tl=np.stack([7.3+a*6,.35*np.sin(a*11-u*7)*a**.5,0*a],1)
+            parts+=[memb([-4.6,0,0],3.7*q+.01,rgb('ffb0c8'),.34,[[2,3,1]]),crowd((0,),2.7*q+.01,.42*q+.01,u),memb([5.6,0,0],1.9*q+.01,rgb('7fc4ff'),.36,[[5,1,2]]),crowd((1,),1.3*q+.01,.2*q+.005,u),kit.tube(tl,.13*q+.005,rgb('7fc4ff'),.3)];parts[-4]=xf(parts[-4],np.eye(3),(-4.6,0,0));parts[-2]=xf(parts[-2],np.eye(3),(5.6,0,0))
         if c[9]<=u<c[11]:
             r=np.random.default_rng(2)
-            for p in r.integers(0,23,9):
+            for p in r.choice(22,8,False):
                 for y in (2.1,-1.9):
-                    if y<0:parts.append(glow([(p-11)*.82,y+.3,1],.7,rgb('fff0a0'),.5+.4*np.sin(u*6+p)))
+                    if y<0:parts.append(glow([(p-11)*1.14,y+.3,1],.5,rgb('fff0a0'),.4+.3*np.sin(u*4+p)))
         if c[11]<=u<c[14]:
-            for y in (2.1,-1.9):parts.append(glow([11*.82,y,1],2.0,rgb('fff0a0'),.6))
+            for y in (2.1,-1.9):parts.append(glow([11*1.14,y,-1],1.6,rgb('fff0a0'),.35))
         lab=[L('two sets of chapters, not one',80,c[2],u,58,t1=c[4]),L('23 from your mother’s egg',80,c[4],u,48,(255,140,190)),L('23 from your father’s sperm',960-20,c[5],u,48,(120,190,255),t1=c[14]),
-             L('46 chromosomes',540,c[6],u,64,t1=c[7]),L('two editions of the same book',540,c[7],u,56,t1=c[9]),L('here and there, a different spelling',540,c[9],u,52,t1=c[11]),L('the 23rd pair: sex chromosomes (XX or XY)',540,c[11],u,48)]
+             L('46 chromosomes',540,c[6],u,64,t1=c[7]),L('two editions of the same book',540,c[7],u,56,t1=c[9]),L('here and there, a different spelling',540,c[9],u,52,t1=c[11]),L('the 23rd pair: sex chromosomes (XX or XY)',540,c[11],u,48,x=900),L('X',540-3.95*68,c[11]+.6,u,48,(255,214,110),x=960+12.54*68),L('Y',540+3.3*68,c[11]+1.2,u,48,(255,214,110),x=960+12.54*68)]
         eye=[np.sin(u*.1)*1.5,0,23]
     else:
         k=ease((u-c[14])/2)
-        for i,g in enumerate(CH):
-            a=i*2.39996+u*.15;rr=lerp(10,3.6,k)*np.sqrt((i+.5)/46)*1.4
-            parts.append(xf(g[0],rot('z',a)@rot('y',u*.3+i),(np.cos(a)*rr,np.sin(a)*rr*.62,np.sin(a*3))))
+        for p in range(23):
+            row=0 if p<8 else (1 if p<16 else 2);cnt=[8,8,7][row];q=p-[0,8,16][row];X=(q-(cnt-1)/2)*2.35;Y=[2.3,-.35,-2.7][row]
+            for par in (0,1):kk=ease((u-c[14]-p*.05)/1.4);parts.append(chrom(p,par,lerp(np.array([X*2.2,Y*2.6,-6]),np.array([X+(par-.5)*1.12,Y,0]),kk),.52,rot('y',.3*np.sin(u*.8+p+par))))
         lab=[L('your GENOME: the complete text',100,c[15],u,70,t1=c[16]+1.6),L('one edition ≈ 3,000,000,000 letters',100,c[16]+1.5,u,62,t1=c[17]),L('two editions ≈ 6,000,000,000 per cell',100,c[17],u,62,t1=c[18]),L('plus a small booklet outside the library (episode 4)',100,c[18],u,48)]
         eye=[0,0,17]
         if u>=c[18]:
-            a=np.linspace(0,6.283,70);P=np.stack([np.cos(a)*1.0+7,np.sin(a)*1.0-2.8,a*0+1],1);parts.append(cap(P[:-1],P[1:],.14,rgb('ffb03d'),.7))
+            a=np.linspace(0,6.283,70);P=np.stack([np.cos(a)*.55+8.6,np.sin(a)*.55-2.9,a*0+1],1);parts.append(cap(P[:-1],P[1:],.1,rgb('ffb03d'),.7))
     return out(np.concatenate(parts),eye,ap=1.2,lab=lab)
 CARDS=[('cell','a tiny living workshop'),('proteins','machines and materials'),('nucleus','the library'),('DNA','paper and ink, one long molecule'),('bases','letters: A T C G  (A–T, C–G)'),('double helix','the twisted ladder'),('replication','copying it'),('chromosome','one chapter'),('genome','the whole book')]
 def s_recap(u,d,t,c):
@@ -351,10 +355,10 @@ def s_recap(u,d,t,c):
         times=[c[1],c[2],c[3],c[4],c[5],c[7],c[8],c[9],c[10]]
         for i,((a,b),t0) in enumerate(zip(CARDS,times)):
             y=130+i*92;lab+=[L(a,y,t0,u,46,(150,220,255),x=480),L(b,y,t0+.4,u,40,x=1180)]
-        parts.append(xf(HX,rot('y',u*.35),(11.5,0,-7)))
+        parts.append(xf(HX,rot('y',u*.35),(12.5,0,-7)))
         eye=[0,0,19]
     elif u<c[20]:
-        parts.append(xf(HX,rot('z',-1.55)@rot('y',u*.3)*.36,(0,-4.3,-2)));parts[-1][:,7]*=.36
+        parts.append(xf(HX,rot('z',-1.55)@rot('y',u*.3)*.26,(0,-4.05,-2)));parts[-1][:,7]*=.26
         lab=[L('headline decoder  (made-up example)',150,c[11],u,40,(255,210,120)),L('“Scientists read the genome of a rare frog”',300,c[13],u,62),
              L('genome = the whole book',480,c[15],u,50,(150,220,255),x=620),L('read = find the order of letters',480,c[16],u,50,(150,235,200),x=1360),L('reading is not the same as understanding',640,c[17],u,52),L('that gap is where AI comes in',740,c[19],u,52,(200,180,255))]
         eye=[0,0,19]

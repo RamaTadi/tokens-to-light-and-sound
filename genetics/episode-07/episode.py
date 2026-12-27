@@ -39,14 +39,21 @@ def cas9(pos,s=1.,guide=''):
         for a,l in zip(x,guide):o+=[sph([a+pos[0],pos[1],pos[2]],.44,BASE[l]*.8,.35),glyph([a+pos[0],pos[1],pos[2]+.55],.4,l)]
     return np.concatenate(o)
 @lru_cache(None)
-def _baby():
-    sk=rgb('8a5a40');wr=rgb('9fc4ee');return shapes.mesh([(shapes.ell((-1.25,.25,0),(.62,.58,.55)),sk,.02),(shapes.ell((.25,.05,0),(1.45,.68,.6)),wr*.6,.08),(shapes.ell((1.2,.0,0),(.7,.5,.5)),wr*.55,.2),(shapes.ell((-.5,.12,.05),(.55,.62,.6)),wr*.75,.15)],.05,.06,None,.12)
-def cot(pos,s=1.):
-    w=rgb('d8deee')*.8;o=[slab((0,-.75,0),(4.4,.35,1.9),rgb('f2f4ff')*.8,em=.05),slab((0,-1.1,0),(4.7,.2,2.1),w)]
-    for sx in (-1,1):
-        o.append(slab((sx*2.4,-.6,0),(.14,1.5,2.1),w))
-        for z in (-.9,.9):o.append(cap([sx*2.2,-1.2,z],[sx*2.2,-2.9,z],.08,w,.05))
-    return place(np.concatenate(o+[place(_baby(),(0,.0,.1))]),pos,s,rot('x',.22))
+def _cot():
+    """hospital cot seen from above: mattress, sheet, pillow, padded rim and a clear front"""
+    wd=rgb('c98f5a')*.8
+    def pad(p_):
+        q_=np.abs(p_-np.array([.2,0,-.47],np.float32))-np.array([2.55,1.45,.02],np.float32);return np.linalg.norm(np.maximum(q_,0),axis=1)+np.minimum(q_.max(1),0)-.2
+    fold=lambda p_,n_,c_:c_*(1+.12*(shapes._noise(p_*[1.,2.2,1],1.6)-.5))[:,None]
+    q=shapes.mesh([((pad,np.array([-2.6,-1.7,-.7]),np.array([3.,1.7,-.2])),rgb('e8eefc')*.7,.01)],.05,.05,fold,.04)
+    p=shapes.mesh([(shapes.ell((-1.2,0,-.17),(.78,.95,.2)),rgb('ffffff')*.8,.01)],.04,.06,None,.05);o=[q,p,slab((.2,0,-.8),(5.9,3.7,.3),wd*.8)]
+    R=[(-2.75,-1.85),(3.15,-1.85),(3.15,1.85),(-2.75,1.85)]
+    for i in range(4):
+        a_,b_=np.array(R[i]),np.array(R[(i+1)%4]);top=.75;o.append(cap([*a_,top],[*b_,top],.13,wd,.06));o.append(cap([*a_,-.75],[*b_,-.75],.12,wd,.06));o.append(cap([*a_,-1.0],[*a_,top+.12],.16,wd*1.1,.06));n=9 if i%2==0 else 6
+        for k in range(1,n):x=lerp(a_,b_,k/n);o.append(cap([*x,-.75],[*x,top],.055,wd*1.15,.06))
+    return np.concatenate(o)
+def cot(pos,s=1.,breath=0.):
+    B=people.baby().copy();x=B[:,1];z=B[:,3];B[:,3]=z+.035*breath*np.exp(-((x-.35)/.7)**2)*(z>.1);return place(np.concatenate([_cot(),B]),pos,s,rot('x',-.5)@rot('z',-.42))
 @lru_cache(None)
 def _liver():
     q=rgb('9a3a2e');return shapes.mesh([(shapes.ell((-.7,0,0),(1.6,1.05,.7)),q,.02),(shapes.ell((1.0,.25,0),(1.3,.6,.5)),q*1.1,.4)],.06,.08,None,.35)
@@ -180,7 +187,7 @@ def s_victoria(u,d,t,c):
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=RED if u<su else BLUE)
 def s_baby(u,d,t,c):
     P=[dust(t)];lab=[];bb=c('A baby in');tm=c('A team built');sd=c('They sent');yr=c('A year later');dc=c('His doctors');cu=c('They do not');one=c('It was one child');bu=c('But it showed')
-    if u<tm:P.append(cot((0,.5,0),1.55));lab+=[T('Philadelphia, 2025',W/2,895,44,SOFT,A(u,bb+.4))]
+    if u<tm:P.append(cot((.5,.35,0),lerp(1.4,1.52,K(u,bb,6)),np.sin(u*2.2)));lab+=[T('Philadelphia, 2025',330,800,44,SOFT,A(u,bb+.4))]
     elif u<sd:
         k=K(u,tm+3.4,.8);s=SEQ7[:10]+('A' if k<.5 else 'G')+SEQ7[11:];P.append(ladder(s,.6,bad=10 if k<.5 else None,lit=(10,) if k>.5 else ()));P.append(pencil((.15,lerp(6,2.7,K(u,tm+1.6,1.4)),1.2),.55,-1.2))
         for i in range(6):a=A(u,tm+.5*i);lab+=[box(560+i*160,800,130,100,(240,232,214,255),a,12),T(str(i+1),560+i*160,800,54,(28,24,30),a,'ExtraBold',True)]
@@ -190,7 +197,8 @@ def s_baby(u,d,t,c):
         for i in range(9):q=((u-sd)*.3-i*.11);q=q%1 if q>0 else 0;P.append(lipo((lerp(-10.5,3.0+.5*np.sin(i),q),.8*np.sin(i*2.1)*(1-.6*q),1.7),.55*min(1,(1-q)*7)+.005))
         P.append(glow([3.4,-.1,2.0],2.4,GRN,.4*A(u,sd+3)));lab+=[T('liver',scr(3.4,0)[0],820,46,SOFT,1),T('tiny fat capsules',scr(-6.2,0)[0],820,42,GLD,1)]
     else:
-        x=lerp(-3.4,-1.2,K(u,yr,4));P+=[person(x,'man','9fc4ee',.72+.02*np.sin(u*5)*(u<dc),-3.2),person(4.2,'woman','ff9fc0',1.35,-3.2),person(7.6,'man','ffd38a',1.35,-3.2)];lab+=[T('watched for years to come',W/2,895,44,SOFT,A(u,dc+1.2,.5,one)),T('one child, one letter',W/2,895,48,GLD,A(u,one))]
+        k=np.clip((u-yr)/4.5,0,1);x=lerp(-6.4,.6,k);pw=f'walk{int(u*8.5)%8}' if k<1 else 'rest'
+        P+=[floor(-3.55,col='5a3c28'),person(x,'toddler','8fd0ff',.62,-3.18,.6,skin='light',hair='brown',pose=pw,yaw=1.0*(1-K(u,yr+4.2,.8)),turn=-.3 if k<1 else 0),person(4.0,'woman','ff9fc0',1.35,-2.72,skin='light',hair='brown',style='long',fit='dress',pose='clasp',turn=-.35,yaw=-.35),person(7.2,'man','ffd38a',1.35,-2.72,skin='fair',hair='dark',style='short',fit='jumper',pose='rest',turn=-.4,yaw=-.3)];lab+=[T('watched for years to come',W/2,895,44,SOFT,A(u,dc+1.2,.5,one)),T('one child, one letter',W/2,895,48,GLD,A(u,one))]
     lab+=heads(u,c,('In twenty twenty-five','another first'),('A baby in','a rare typo lets poison build up'),('A team built','an editor for his exact letter',58,GLD),('They sent','sent to his liver, in capsules'),('A year later','a year later: walking, and talking',58,MINT),('His doctors','his doctors are careful'),('They do not','they do not call it a cure',58,ROSE),('It was one','a beginning'),('But it showed','a tool made for a single person',60,GLD),y=90)
     return out(np.concatenate(P),[np.sin(u*.1)*.4,.2,19],ap=1.1,lab=lab,bg=ROOM if u<tm or u>=yr else BLUE)
 def s_jesse(u,d,t,c):

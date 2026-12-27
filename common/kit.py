@@ -6,7 +6,7 @@ from functools import lru_cache
 from PIL import Image,ImageDraw
 from film import *
 from film import TL
-import film,shapes
+import film,shapes,people
 BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'));TEAL=(rgb('03090b'),rgb('0f3a44'));RED=(rgb('0c0306'),rgb('431724'))
 GOLD=rgb('ffd25e');MRNA=rgb('3fe0c8');SPOOLC=rgb('8c5bff');MACH=rgb('b48cff');RIBO=rgb('e0894a');MARK=rgb('ff5fd0')
 AMINO=[rgb(h) for h in ('ff5fa8','ffb03d','38e08a','3ea6ff','9a6bff','ff7a4f','e6e06a','4fd8e0','d58cff','8fe05a')]
@@ -205,7 +205,9 @@ def mrna(P,r=.13,em=.35,letters=None,size=.3,lift=.42,col=MRNA):
         for i,l in zip(k,letters):
             if l!=' ':o+=[cap(q[i],q[i]+[0,lift*.8,0],r*.8,BASE[l],.3),sph(q[i]+[0,lift,0],size*.82,BASE[l]*.75,.2),glyph(q[i]+[0,lift,size*.9],size,l)]
     return np.concatenate(o)
-def person(x,kind,tint,s=1.45,y=-3.8,z=0.):return shapes.person((x,y,z),kind,tint,s)
+ELDER=dict(hair='grey')
+def person(x,kind,tint,s=1.45,y=-3.8,z=0.,**o):return people.person((x,y,z),kind,tint,s,**o)
+def floor(y,w=30.,dp=9.,col='26305c',z=-1.):return slab((0,y-.12,z),(w,.24,dp),rgb(col),em=.04,gloss=.05)
 def scr(x,y,z=0.,dist=19.,ty=0.,fov=38):
     """screen position of a point for a camera on the z axis"""
     k=(H/2)/np.tan(np.radians(fov)/2)/(dist-z);return W/2+x*k,H/2-(y-ty)*k
@@ -219,12 +221,21 @@ def scissors(pos,ang=0.,opening=.35,s=1.):
 def nucleus():
     """the library on its own: envelope, pores and thread, about 2 units in radius"""
     m=(np.linalg.norm(NUC[:,1:4],axis=1)<2.3)&(NUC[:,7]<3)&(NUC[:,7]>.034);return NUC[m]
-def trna(pos,code,bead=None,s=1.,col='f2c98a',gap=.62,stem=1.35):
+@lru_cache(None)
+def _clover(gap,stem,col):
+    """cloverleaf: one folded strand with paired stems, two side loops and a wide lower loop for the three letters"""
+    loop=lambda cx,cy,r,a0,a1,n=14:[(cx+r*np.cos(a),cy+r*np.sin(a)) for a in np.linspace(a0,a1,n)]
+    w=.17;L_=[(-w,stem),(-w,.62),(-.3,.5),(-.62,.5)]+loop(-1.02,.32,.36,.55,2*np.pi-.55)+[(-.62,.14),(-.3,.14),(-w,.0),(-w,-.45),(-gap*.95,-.72),(-gap*1.08,-.95),(-gap,-1.06),(-gap*.5,-1.08)]
+    P=np.array(L_+[(-x,y) for x,y in L_[::-1]]);P[-1,1]-=.28;P,_=resample(np.c_[P,0*P[:,0]],.04);g=np.hanning(9);g/=g.sum();P=np.stack([np.convolve(np.pad(P[:,k],4,'edge'),g,'valid') for k in range(3)],1);c_=rgb(col);o=[tube(P,.115,c_,.14)]
+    for y in np.arange(.75,stem-.3,.24):o.append(cap([-w,y,0],[w,y,0],.06,c_*.6,.1))
+    for y in (-.12,-.34):o.append(cap([-w,y,0],[w,y,0],.06,c_*.6,.1))
+    for sx in (-1,1):
+        for x in (.36,.54):o.append(cap([sx*x,.14,0],[sx*x,.5,0],.06,c_*.6,.1))
+    return np.concatenate(o)
+def trna(pos,code,bead=None,s=1.,col='f2b96a',gap=.62,stem=1.35):
     """adaptor: three letters below, a bead on top"""
-    c_=rgb(col);a=np.linspace(-np.pi*.85,np.pi*.85,20);o=[]
-    for sx in (-1,1):o.append(tube(np.stack([sx*(.62+.36*np.cos(a)),.25+.3*np.sin(a),a*0],1),.1,c_,.15))
-    o+=[tube(line3((-.13,-.95,0),(-.13,stem,0),6),.1,c_,.15),tube(line3((.13,-.95,0),(.13,stem-.25,0),6),.1,c_,.15),cap([-gap,-1.0,0],[gap,-1.0,0],.12,c_,.15)]
-    if bead is not None:o.append(sph([-.13,stem+.4,0],.42,bead,.25))
+    o=[_clover(gap,stem,col)]
+    if bead is not None:o.append(sph([-.17,stem+.4,0],.42,bead,.25))
     P=np.concatenate(o)
     for i,l in enumerate(code):P=np.concatenate([P,sph([(i-1)*gap,-1.3,0],.28,BASE[l]*.75,.2),glyph([(i-1)*gap,-1.3,.32],.3,l)])
     return place(P,pos,s)
@@ -232,11 +243,20 @@ CODE=dict(zip([a+b+c for a in 'UCAG' for b in 'UCAG' for c in 'UCAG'],'FFLLSSSSY
 RP=dict(A='U',U='A',C='G',G='C')
 @lru_cache(None)
 def ribosome():
-    q=rgb('c9763f');r=np.random.default_rng(5);big=[(shapes.ell((0,1.7,0),(2.6,2.0,1.3)),q,.01)];small=[(shapes.ell((0,-1.75,0),(2.5,.95,1.1)),rgb('a8829c'),.01)]
-    for i in range(16):
-        a=i/16*2*np.pi;big.append((shapes.ell((2.1*np.cos(a),1.7+1.5*np.sin(a),.2*np.sin(3*a)),(.75,.7,.9)),q*(.85+.3*r.random()),.25))
-    for i in range(9):small.append((shapes.ell((-2.1+i*.52,-1.8+.25*np.sin(i*1.7),.1),(.55,.6,.9)),rgb('a8829c')*(.85+.3*r.random()),.2))
-    return np.concatenate([shapes.mesh(big,.085,.05,None,.2),shapes.mesh(small,.085,.05,None,.2)])
+    """two halves that clasp the message: a large one with a hollow where the adaptors sit, and a small one below"""
+    q=rgb('d8604a');z=rgb('e8a83e');r=np.random.default_rng(5);big=[(shapes.ell((0,1.55,0),(2.45,2.0,1.3)),q,.01),(shapes.ell((-1.75,2.75,0),(.7,.75,.7)),q*1.1,.3),(shapes.ell((.1,3.55,0),(.75,.55,.7)),q*1.05,.3),(shapes.ell((2.0,2.75,.1),(.5,.95,.5)),q*1.15,.3),(shapes.ell((2.45,3.55,.1),(.36,.4,.36)),q*1.15,.2)]
+    small=[(shapes.ell((0,-1.55,0),(2.35,.85,1.15)),z,.01),(shapes.ell((-2.1,-1.25,.0),(.75,.62,.8)),z,.3),(shapes.ell((1.9,-1.75,0),(.8,.6,.8)),z,.3)]
+    for i in range(18):
+        a=i/18*2*np.pi;big.append((shapes.ell((2.15*np.cos(a),1.6+1.7*np.sin(a),.25*np.sin(3*a)),(.55,.5,.75)),q*(.82+.36*r.random()),.2))
+    for i in range(8):small.append((shapes.ell((-2.0+i*.57,-1.95+.15*np.sin(i*1.7),.35),(.45,.42,.65)),z*(.85+.3*r.random()),.2))
+    d=lambda p:np.linalg.norm((p-np.array([0,.55,1.35]))/np.array([1.72,1.62,1.15]),axis=1)
+    def carve(p,n,col):k=np.clip((1.12-d(p))/.12,0,1)[:,None];return (col*(1-k)+rgb('6a2430')*k)*(.9+.2*shapes._noise(p,3.5))[:,None]
+    f0=big[0][0];hollow=shapes.ell((0,.55,1.35),(1.72,1.62,1.15));M=shapes.mesh([((lambda p,fs=[b[0][0] for b in big],ks=[b[2] for b in big]:np.maximum(_blend(p,fs,ks),-hollow[0](p)),np.min([b[0][1] for b in big],0),np.max([b[0][2] for b in big],0)),q,.01)],.07,.06,carve,.25)
+    return np.concatenate([M,shapes.mesh(small,.07,.06,None,.25)])
+def _blend(p,fs,ks):
+    d=None
+    for f,k in zip(fs,ks):e=f(p);d=e if d is None else shapes.smin(d,e,k)
+    return d
 @lru_cache(None)
 def pocket(gap=.95,col='5aa8ff'):
     """rounded protein with a pocket opening upwards; gap is the half-angle of the mouth"""
@@ -352,6 +372,60 @@ def _shelf(n):
     return np.concatenate(o)
 def pencil(pos,s=1.,ang=0.):
     return place(np.concatenate([cap([0,.9,0],[0,4.6,0],.3,rgb('ffb53a'),.12),cap([0,4.7,0],[0,4.9,0],.31,rgb('c9d2e8'),.2),cap([0,5.1,0],[0,5.4,0],.3,rgb('ff7a90'),.15)]+[cap([0,.75-.15*i,0],[0,.65-.15*i,0],.26-.05*i,rgb('f0d0a0') if i<4 else rgb('2a2a3a'),.1) for i in range(5)]),pos,s,rot('z',ang))
+@lru_cache(None)
+def kitchen():
+    """small kitchen seen from the front, about 5.4 wide: tiled wall, shelf of jars, cupboards, sink, stove with a steaming pot"""
+    w=rgb('e9d9bd')*.75;wd=rgb('b5794a')*.85;st=rgb('c9d2e0')*.8;c=rgb('4f8f8c')*.8;o=[slab((0,.6,-1.1),(5.6,5.2,.12),w*.55)]
+    for i in range(9):
+        for j in range(4):o.append(slab((-2.44+i*.61,-.35+j*.42,-1.02),(.57,.38,.05),rgb('f3ead8')*(.62+.06*((i*3+j*5)%4)),gloss=.4))
+    o+=[slab((0,-.78,-.1),(5.6,.18,2.0),wd,gloss=.3),slab((0,-1.85,-.15),(5.4,2.0,1.75),c*.8),slab((0,-2.92,-.2),(5.2,.2,1.6),c*.3)]
+    for x in (-2.02,-.68,2.02):o+=[slab((x,-1.82,.74),(1.24,1.76,.06),c*1.15,gloss=.25),cap([x+.42,-1.35,.82],[x+.42,-1.75,.82],.045,st,.1)]
+    o+=[slab((.68,-1.82,.75),(1.28,1.8,.08),st*.55,gloss=.5),slab((.68,-1.95,.81),(.98,.98,.04),rgb('ff9a3d')*.6,em=.45),slab((.68,-1.18,.82),(1.1,.09,.08),st)]
+    o+=[sph([[.68+(k-1.5)*.26,-.98,.86] for k in range(4)],.065,rgb('2a2d3a'),.1),slab((.68,-.67,0),(1.3,.05,1.5),rgb('20232e'),gloss=.6)]
+    pot=shapes.mesh([(shapes.hem(shapes.cone((.68,-.3,0),(.68,.2,0),.46,.47),-.62),rgb('d8483f'),.01),(shapes.ell((.68,.2,0),(.5,.1,.5)),st,.01),(shapes.ell((.68,.34,0),(.09,.08,.09)),rgb('2a2d3a'),.01)],.035,.06,None,.4)
+    o+=[pot,cap([.12,.02,0],[1.24,.02,0],.055,rgb('2a2d3a'),.05)]
+    o+=[slab((-1.35,-.68,.1),(1.5,.05,1.1),st,gloss=.6),slab((-1.35,-.655,.1),(1.25,.03,.85),st*.3),tube([[-1.35,-.6,-.6],[-1.35,.05,-.6],[-1.35,.2,-.45],[-1.35,.2,-.15],[-1.35,.05,-.05]],.06,st,.12)]
+    o+=[slab((0,1.5,-.7),(5.0,.13,.75),wd)]
+    for k,(x,q) in enumerate(zip((-2.1,-1.5,-.9,-.2,.5,1.2,1.9),('ffb03d','ff5fa8','38e08a','3ea6ff','9a6bff','ffd25e','ff7a4f'))):h=(.7,.55,.8,.6,.75,.5,.7)[k];o+=[cap([x,1.75,-.7],[x,1.55+h-.18,-.7],.2,rgb(q)*.8,.12),slab((x,1.62+h,-.7),(.32,.12,.32),wd*1.2)]
+    return np.concatenate(o)
+def steam(pos,u,s=1.):
+    """puffs rising from the pot"""
+    p=np.array(pos,float);return np.concatenate([glow(p+v3(.18*np.sin(q*7+i),q*1.6,.2)*s,(.18+.4*q)*s,rgb('dfe8ff'),.3*np.sin(np.pi*q)) for i in range(5) for q in [(u*.35+i/5)%1]])
+def kitchen_at(pos,s,u,M=I3):return np.concatenate([place(kitchen(),pos,s,M),steam(np.array(pos)+M@v3(.68,.5,.1)*s,u,s)])
+@lru_cache(None)
+def food(kind):
+    """fish, egg or beans, about 2.6 wide"""
+    if kind=='fish':
+        b=rgb('5fa8d8')
+        def paint(p,n,col):
+            k=np.clip(.5-p[:,1]*3,0,1)[:,None];col=col*(1-k)+rgb('e8eef5')*.85*k;sc=(np.sin(p[:,0]*22+np.sin(p[:,1]*22)*1.6)>.55)*(p[:,0]<.55)*(p[:,0]>-.95);return col*(1-.18*sc)[:,None]*(1-.35*np.exp(-((p[:,0]-.62-.5*p[:,1]**2)/.03)**2))[:,None]
+        m=shapes.mesh([(shapes.ell((0,0,0),(1.25,.58,.32)),b,.01),(shapes.ell((-1.45,.3,0),(.38,.2,.07)),b*.9,.12),(shapes.ell((-1.45,-.3,0),(.38,.2,.07)),b*.9,.12),(shapes.ell((-.1,.6,0),(.5,.2,.06)),b*.9,.1),(shapes.ell((.1,-.5,.12),(.25,.16,.06)),b*.9,.08)],.035,.07,paint,.6)
+        return np.concatenate([m,sph([.85,.14,.24],.1,WHITE,.3),sph([.88,.14,.32],.055,v3(.01,.01,.02),.0)])
+    if kind=='egg':
+        return np.concatenate([shapes.mesh([(shapes.ell((0,0,0),(1.2,.95,.14)),rgb('fbf7ee')*.95,.01),(shapes.ell((.75,.35,0),(.55,.5,.12)),rgb('fbf7ee')*.95,.2),(shapes.ell((-.7,-.4,0),(.6,.45,.12)),rgb('fbf7ee')*.95,.2)],.035,.12,None,.35),shapes.mesh([(shapes.ell((.05,.02,.12),(.45,.45,.3)),rgb('ffb01f'),.01)],.035,.2,None,.7)])
+    o=[]
+    for x,y,a in ((-.75,.25,.4),(.1,.5,-.5),(.8,.05,.9),(-.3,-.45,-.2),(.55,-.6,.3)):o.append(place(shapes.mesh([(shapes.cone((-.24,0,0),(0,.12,0),.25,.27),rgb('a83a34'),.01),(shapes.cone((0,.12,0),(.26,0,0),.27,.25),rgb('a83a34'),.1),(shapes.ell((0,-.14,.12),(.1,.05,.1)),rgb('f0d8c0'),.03)],.03,.07,None,.7),(x,y,0),1.15,rot('z',a)))
+    return np.concatenate(o)
+@lru_cache(None)
+def liver():
+    """organ with a large and a small lobe, a notch between them, and the gall bladder below"""
+    q=rgb('a8402f')
+    def paint(p,n,col):return col*(1-.25*np.exp(-((p[:,0]-.42-.12*p[:,1])/.05)**2)*(n[:,2]>0)*(p[:,1]<.75))[:,None]*(.94+.12*shapes._noise(p,3))[:,None]*(1-.3*np.clip(-n[:,1],0,1))[:,None]
+    return shapes.mesh([(shapes.ell((-.75,.1,0),(1.35,1.0,.62)),q,.01),(shapes.ell((-1.15,-.4,0),(.85,.8,.5)),q,.3),(shapes.ell((.85,.42,0),(1.15,.55,.42)),q*1.12,.16),(shapes.ell((1.65,.6,0),(.55,.3,.28)),q*1.12,.2),(shapes.ell((-.25,-.85,.25),(.2,.36,.2)),rgb('7fae4a'),.05)],.045,.08,paint,.45)
+@lru_cache(None)
+def eyeball():
+    """eye turned a little to one side, 1 unit in radius"""
+    def paint(p,n,col):
+        d=np.arccos(np.clip(n@v3(0,0,1),-1,1));q=np.arctan2(n[:,1],n[:,0]);ir=rgb('3f8fc4')*(.75+.35*np.sin(q*26)*.5+.25*(d>.3))[:,None]
+        k=np.clip((.52-d)/.04,0,1)[:,None];col=col*(1-k)+ir*k;k=np.clip((.2-d)/.03,0,1)[:,None];col=col*(1-k)+.005*k;k=np.exp(-((d-.53)/.05)**2)[:,None]*.6;return col*(1-k)+rgb('1d3a5a')*k
+    return np.concatenate([shapes.mesh([(shapes.ell((0,0,0),(1,1,1)),rgb('f6f1ee')*.9,.01)],.045,.08,paint,.7),sph([.28,.32,.9],.09,WHITE,1.0),cap([0,0,-.9],[-.1,-.1,-1.7],.24,rgb('e8a08a'),.05)])
+@lru_cache(None)
+def muscle_cell():
+    """long striped fibre with several nuclei"""
+    q=rgb('e0506a')
+    def paint(p,n,col):return col*(.78+.32*(np.sin(p[:,0]*13)>0))[:,None]
+    f=shapes.mesh([(shapes.cone((-2.6,0,0),(2.6,0,0),.62,.62),q,.01),(shapes.cone((-3.1,0,0),(3.1,0,0),.34,.34),q*.9,.3)],.045,.07,paint,.3)
+    return np.concatenate([f]+[place(shapes.mesh([(shapes.ell((0,0,0),(.32,.17,.16)),rgb('8a5cf0'),.01)],.04,.15,None,.4),(x,y,z)) for x,y,z in ((-1.7,.3,.5),(-.1,-.2,.58),(1.5,.25,.52))])
 # ---------- drawing a frame ----------
 _txt={}
 def timg(text,size,color,weight='Bold',flat=False,limit=1780):

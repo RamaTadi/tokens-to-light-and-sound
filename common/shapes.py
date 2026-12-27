@@ -25,8 +25,8 @@ def hem(shape,y0):
 def smin(a,b,k):
     h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
 
-def mesh(parts,h,em=.04,paint=None,gloss=.18):
-    """parts: list of (shape, colour, blend). Returns renderer records, three per triangle."""
+def mesh(parts,h,em=.04,paint=None,gloss=.18,edge=None):
+    """parts: list of (shape, colour, blend); edge: width over which neighbouring colours mix. Returns renderer records, three per triangle."""
     lo=np.min([s[1] for s,_,_ in parts],0)-4*h;hi=np.max([s[2] for s,_,_ in parts],0)+4*h
     ax=[np.arange(lo[i],hi[i]+h,h,dtype=np.float32) for i in range(3)]
     G=np.stack(np.meshgrid(*ax,indexing='ij'),-1).reshape(-1,3)
@@ -41,7 +41,7 @@ def mesh(parts,h,em=.04,paint=None,gloss=.18):
     nrm=np.stack([sdf(verts+v(*o)*e)-sdf(verts-v(*o)*e) for o in ((1,0,0),(0,1,0),(0,0,1))],1)
     nrm/=np.linalg.norm(nrm,axis=1,keepdims=True)+1e-9
     ds=np.stack([s[0](verts) for s,_,_ in parts],1)
-    w=np.exp(-np.maximum(ds-ds.min(1,keepdims=True),0)/(h*.6));w/=w.sum(1,keepdims=True)
+    w=np.exp(-np.maximum(ds-ds.min(1,keepdims=True),0)/(edge or h*.6));w/=w.sum(1,keepdims=True)
     col=w@np.array([c for _,c,_ in parts])
     if paint is not None: col=paint(verts,nrm,col)
     idx=faces.reshape(-1);P=np.zeros((len(idx),13),np.float32)
@@ -95,50 +95,15 @@ def hand():
         return col
     return mesh(parts,.055,.05,paint,.16)
 
-# ---------- people: backlit documentary silhouettes, adult proportions ----------
-@lru_cache(None)
-def _person(kind,tint):
-    body,hair,skin=rgb('3b3548'),rgb('17100e'),rgb('8a5f4c');tint=rgb(tint);w=kind=='woman'
-    sh=.47 if w else .57
-    P=[(ell((0,3.72,0),(.235,.31,.265)),skin,.01),(ell((0,3.6,.06),(.17,.2,.2)),skin,.08),(cone((0,3.55,0),(0,3.18,0),.115,.135),skin,.07),
-       (cone((-sh+.17,2.98,0),(sh-.17,2.98,0),.19,.19),body,.2),
-       (cone((0,2.88,0),(0,2.15,0),.38 if w else .45,.25 if w else .32),body,.16),(cone((0,2.2,0),(0,1.72,0),.25 if w else .32,.35 if w else .31),body,.14)]
-    for sx in (-1,1):
-        P+=[(cone((sx*(sh-.08),2.98,0),(sx*(sh+.1),2.25,-.03),.145,.105),body,.11),(cone((sx*(sh+.1),2.25,-.03),(sx*(sh+.13),1.6,.07),.105,.075),body,.04),
-            (ell((sx*(sh+.135),1.43,.09),(.065,.15,.055)),skin,.03)]
-    if w:
-        P+=[(hem(cone((0,1.8,0),(0,.55,0),.33,.43),.66),body,.14)]
-        for sx in (-1,1):
-            P+=[(cone((sx*.16,.75,0),(sx*.15,.1,0),.12,.095),skin,.02),(cone((sx*.15,.1,0),(sx*.16,-.48,0),.095,.06),skin,.03),(cone((sx*.16,-.54,0),(sx*.18,-.57,.2),.08,.06),hair,.03)]
-        P+=[(ell((0,3.86,-.05),(.31,.24,.32)),hair,.02),(ell((0,3.66,-.16),(.30,.33,.22)),hair,.08),(ell((.1,3.94,.13),(.2,.1,.17)),hair,.05)]
-        for sx in (-1,1): P+=[(ell((sx*.25,3.66,-.02),(.11,.25,.2)),hair,.07),(ell((sx*.27,3.47,-.03),(.12,.11,.18)),hair,.07)]
-    else:
-        for sx in (-1,1):
-            P+=[(cone((sx*.18,1.75,0),(sx*.21,.62,0),.2,.13),body,.05),(cone((sx*.21,.62,0),(sx*.23,-.46,0),.13,.095),body,.02),
-                (cone((sx*.23,-.53,0),(sx*.26,-.56,.26),.11,.085),hair,.03)]
-        P+=[(ell((0,3.91,-.04),(.265,.18,.29)),hair,.02),(ell((0,3.73,-.13),(.255,.27,.2)),hair,.05),(ell((.06,3.99,.1),(.2,.09,.17)),hair,.05)]
-    def paint(p,n,col):
-        x,y,z=p[:,0],p[:,1],p[:,2];front=(n[:,2]>.2)&(z>0)
-        # soft collar opening and lapels
-        d=(y-2.45)*.24-np.abs(x);m=np.clip(d/.02+.5,0,1)*front*(y<3.12)
-        col=col*(1-m[:,None])+rgb('b9b2c4')*m[:,None]
-        col=col*(1-.45*np.exp(-((d+.03)/.022)**2)*front*(y>2.45)*(y<3.1))[:,None]
-        rim=np.clip(1-np.abs(n[:,2]),0,1)**2.2*(.35+.65*np.clip(n[:,0]*.8+n[:,1]*.5+.4,0,1))
-        return col*(.93+.14*_noise(p,9))[:,None]+tint*(rim*1.35)[:,None]
-    return mesh(P,.026,.02,paint,.05)
-
-def person(base,kind,tint,s=1.0):
-    P=_person(kind,tint).copy();P[:,1:4]=P[:,1:4]*s+np.array(base,np.float32);return P
-
 # ---------- skin surface and the flat dead cells on top of it ----------
-def _sheet(w,hgt,step,spacing,seed):
+def _sheet(w,hgt,step,spacing,seed,wob=1.):
     from scipy.spatial import cKDTree
     rng=np.random.default_rng(seed)
     gx,gy=np.meshgrid(np.arange(-w/2,w/2,spacing),np.arange(-hgt/2,hgt/2,spacing*.87));gx[::2]+=spacing/2
-    pts=np.stack([gx.ravel(),gy.ravel()],1)+rng.normal(0,spacing*.17,(gx.size,2))
+    pts=np.stack([gx.ravel(),gy.ravel()],1)+rng.normal(0,spacing*.17*(.5+.5*wob),(gx.size,2))
     x,y=np.meshgrid(np.arange(-w/2,w/2,step),np.arange(-hgt/2,hgt/2,step));xy=np.stack([x.ravel(),y.ravel()],1).astype(np.float32)
     warp=np.stack([_noise(np.c_[xy,xy[:,0]*0],2.3),_noise(np.c_[xy,xy[:,0]*0+5],2.3)],1)-.5
-    d,i=cKDTree(pts).query(xy+warp*spacing*.2,2)
+    d,i=cKDTree(pts).query(xy+warp*spacing*.2*wob,2)
     return xy,x.shape,d[:,1]-d[:,0],i[:,0],rng.random(len(pts)),pts
 
 def _grid(xy,shape,z,col,gloss,em=.02):
@@ -162,13 +127,13 @@ def skin_patch():
 
 @lru_cache(None)
 def _flakes():
-    xy,shape,edge,cell,shade,pts=_sheet(34,22,.075,2.3,11)
+    xy,shape,edge,cell,shade,pts=_sheet(34,22,.06,2.3,11,.35)
     p3=np.c_[xy,xy[:,0]*0]
-    z=.42*np.clip(edge/.28,0,1)**.5+.09*_noise(p3,3.5)+.55*shade[cell]
-    col=rgb('e3b294')[None]*(.72+.45*shade[cell]+.18*_noise(p3,5))[:,None]
-    col*=(.62+.38*np.clip(edge/.3,0,1))[:,None]
-    R,tri=_grid(xy,shape,z,col,.06)
-    c=cell[tri];keep=(c[:,0]==c[:,1])&(c[:,1]==c[:,2])&(edge[tri].min(1)>.05)
+    z=.3*(1-(1-np.clip(edge/.7,0,1))**2)+.04*_noise(p3,1.2)+.22*shade[cell]
+    col=rgb('f3b897')[None]*(.9+.14*shade[cell]+.04*_noise(p3,3))[:,None]
+    g=np.exp(-(edge/.16)**2)[:,None];col=col*(1-g)+rgb('b86a58')*g
+    R,tri=_grid(xy,shape,z,col,.12,.07)
+    c=cell[tri];keep=(c[:,0]==c[:,1])&(c[:,1]==c[:,2])
     tri=tri[keep];ids=cell[tri[:,0]]
     return R[tri.ravel()],np.repeat(ids,3),pts,shade
 
@@ -178,4 +143,6 @@ def dead_cells(peel=0.0,z0=2.6):
     if peel>0:
         k=np.clip(peel*1.6-shade[ids]*.6,0,1);c=pts[ids]
         R[:,1:3]+=c*(k**2*1.7)[:,None];R[:,3]+=k**2*14
+    if peel<=.02:  # skin colour behind the hairline gaps, until the cells lift apart
+        q=np.array([[-17,-11,z0-.05],[17,-11,z0-.05],[17,11,z0-.05],[-17,-11,z0-.05],[17,11,z0-.05],[-17,11,z0-.05]]);B=np.zeros((6,13),np.float32);B[:,0]=5;B[:,1:4]=q;B[:,6]=1;B[:,8:11]=rgb('b86a58');B[:,11]=.05;R=np.concatenate([R,B])
     return R

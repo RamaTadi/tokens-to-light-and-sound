@@ -236,8 +236,10 @@ def s_agents(u,d,t,c):
         if k>0:P.append(ribbon(6,(0,-.6,.6),.62*k,u*.6,rgb('5fe0b0')));lab+=[T('a design for a small protein',W/2,880,46,MINT,A(u,dz+.8))]
     else:
         P+=[person(-7.6,'woman','8fb8ff',1.3,-3.0),person(7.6,'man','ffd38a',1.3,-3.0)];d_=fib(26);P+=[memb([0,-.4,0],1.9,rgb('ffb84a'),.45,[[7,1,2]]),cap(d_*1.86+[0,-.4,0],d_*2.4+[0,-.4,0],.12,rgb('ff8a3a'),.2),sph(d_*2.45+[0,-.4,0],.25,rgb('ff6a4a'),.3)]
-        k=K(u,mk+1.2,2.2);P.append(ribbon(6,lerp(v3(0,5.5,1),v3(.25,2.65,1),k),.42,u*.6 if k<1 else 0,rgb('5fe0b0')));
-        if k>.95:P.append(glow([.25,2.65,.4],1.3,GRN,.5))
+        k=K(u,mk+1.2,2.2);
+        for sx in (-1,1):
+            z=v3(2.15*sx,1.75,1);P.append(ribbon(6,lerp(v3(5.0*sx,2.9,1),z,k),.42*K(u,mk+.4,.8)+.001,u*.6*(1-k)+sx,rgb('5fe0b0')))
+            if k>.95:P.append(glow(z-[0,0,.6],1.3,GRN,.5))
         lab+=[T('set the goal',scr(-7.6,0)[0],875,44,GLD,A(u,bn+.8)),T('did the test',scr(7.6,0)[0],875,44,GLD,A(u,bn+1.4)),T('made and tested in a real laboratory',W/2,890,42,MINT,A(u,mk+1.5,.5,bn))]
     lab+=heads(u,c,('The newest','AI AGENTS',92,GLD),('An agent is','not only answers'),('It is given','a goal, a plan, tools, checks'),('There are huge','huge public libraries'),('An agent can search','searching day and night'),('In one project','a team of agents, each with a role',56),('They designed','they designed small proteins'),('Then people','then people tested them',60,MINT),('But notice','who set the goal? who did the test?',56),('People did','people did',70,GLD))
     return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab,bg=ROOM if hu<=u<st else BLUE)

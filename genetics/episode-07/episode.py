@@ -138,7 +138,7 @@ def s_delivery(u,d,t,c):
     elif u<se:
         P+=[person(-6.6,'man','ffd38a',1.35,-3.3),dish((4.6,-.3,0),24,1.05,3)];k=(u-tk)/2.6
         for i in range(8):
-            q=(k*1-i*.06);q=q-np.floor(q) if u>tk else -1
+            q=(k*1-i*.06);q=q-np.floor(q) if q>0 else -1
             if q<0:continue
             back=((k-i*.06)%2)>1;p0,p1=v3(-6.0,.6,1),v3(4.6,-.3,1);p=lerp(p1,p0,q) if back else lerp(p0,p1,q);p=p+[0,(2.4 if not back else -2.2)*np.sin(np.pi*q),0];P.append(sph(p,.24,GRN if back else rgb('ffd9b0'),.6))
         a=np.linspace(.15,np.pi-.15,40);lab+=[T('out',scr(-1.0,0)[0],scr(0,3.2)[1],42,SOFT,A(u,tk)),T('edited, checked',scr(4.6,0)[0],820,42,MINT,A(u,tk+2)),T('back in',scr(-1.0,0)[0],scr(0,-2.9)[1],42,MINT,A(u,tk+2.8))]

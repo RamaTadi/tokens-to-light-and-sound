@@ -21,6 +21,10 @@ What each idea is made of, so that it looks the same in every episode:
 | Protein spools | turned spools wound with thread | `SPOOL` in Episode 1 |
 | History | a small laboratory with wooden floor and bench | `sets.lab`, `bench`, `easel` |
 | Baby's room | painted cot, knitted blanket, braided rug | `sets.nursery` |
+| Natural selection (planned) | a turned wooden sieve; beads fall through | see `genetics/plan/darwin.md` |
+| Family tree of life (planned) | branching yarn with a small lamp at each tip, no top species | same |
+| Moths, finches, mice, bear (planned) | needle-felted wool with stitched edges, black bead eyes, true proportions | same |
+| Old voyages (planned) | a walnut ship's cabin with lantern and porthole | same |
 | Diagram shots | the parts hang in front of quilted felt | automatic, see below |
 
 Numbers that make it work:

@@ -12,6 +12,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 - All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
 - After that review everything was redrawn in code. From four competing styles the owner chose **Keeper's Miniature**: a handmade world of felt, yarn, clay and painted wood (2026-12-27).
 - In the new style so far: the light and the quilted felt backdrop in all seven episodes; the main scenes of Episode 1 (thread, cell, proteins, nucleus, library, laboratory, spools); the baby's room in Episode 7. Still to redraw as full places: the other scenes of Episodes 2 to 7, where people often have no floor yet. Episode 1 has been re-rendered in the new style; the delivered videos of Episodes 2 to 7 and the film still show the old drawings.
+- Planned: a chapter on Darwin and natural selection between Episodes 5 and 6 (`genetics/plan/darwin.md`), not coded yet. It lists the small edits needed in Episodes 3, 5, 6, 7 and the film.
 - Re-render only when asked, one episode at a time.
 - One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
 

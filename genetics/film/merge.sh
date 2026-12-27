@@ -1,7 +1,7 @@
 #!/bin/bash
 # Join the finished episodes into one film, with a title card and a chapter marker before each one.
 # Usage, in this folder with ./rend compiled: bash merge.sh <folder with episode-01.mp4 ...> <output folder>
-# Writes film.mp4 (episodes copied without loss) and film-720p.mp4 (smaller). Joining by copy only works because the
+# Writes film.mp4 (picture copied without loss; sound at 112k keeps the file under the project folder's limit of about 500 MB) and film-720p.mp4 (smaller). Joining by copy only works because the
 # cards use the same encoder settings as the episodes; check that with the extradata hash if those settings change.
 set -e
 IN=$(realpath "$1"); OUT=$(realpath "$2"); FF="ffmpeg -v error -y"
@@ -18,5 +18,5 @@ while read -r TITLE; do
   END=$((T+$(ms $CARD)+$(ms "$EP")))
   printf '[CHAPTER]\nTIMEBASE=1/1000\nSTART=%s\nEND=%s\ntitle=%s. %s\n' $T $END $N "$TITLE" >> marks.txt; T=$END; N=$((N+1))
 done < titles.txt
-$FF -f concat -safe 0 -i list.txt -i marks.txt -map 0:v -map 0:a -map_metadata 1 -map_chapters 1 -c copy -movflags +faststart "$OUT/film.mp4"
+$FF -f concat -safe 0 -i list.txt -i marks.txt -map 0:v -map 0:a -map_metadata 1 -map_chapters 1 -c:v copy -c:a aac -b:a 112k -movflags +faststart "$OUT/film.mp4"
 $FF -i "$OUT/film.mp4" -map 0:v -map 0:a -vf scale=-2:720:flags=lanczos -c:v libx264 -preset medium -crf 24 -pix_fmt yuv420p -c:a aac -b:a 80k -movflags +faststart "$OUT/film-720p.mp4"

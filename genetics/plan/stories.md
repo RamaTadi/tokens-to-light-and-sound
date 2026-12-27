@@ -23,6 +23,9 @@ Most pages were read only as summaries or search results. Open each before relea
 
 ### Episode 1
 - About 30 trillion cells: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC10523466 (about 36 trillion in the model man, 28 trillion in the model woman; red cells and platelets are most of them).
+- About 2 metres of DNA per cell (published estimates 1.5 to 3): read, https://bmcresnotes.biomedcentral.com/articles/10.1186/s13104-019-4137-z/tables/1
+- About 3 billion letters in one copy, 6 billion in most cells: read, https://www.genome.gov/genetics-glossary/Genome and https://www.thetech.org/ask-a-geneticist/articles/2017/two-genomes-cell/
+- Photo 51: Franklin with Gosling, May 1952; Wilkins had a copy and showed it to Watson in January 1953, Franklin was not aware: read, https://www.kcl.ac.uk/the-story-behind-photograph-51
 
 ### Episode 2
 - Under 2% of DNA codes for protein, about 20,000 genes: read, https://www.genome.gov/dna-day/15-ways/genomes-at-work
@@ -58,8 +61,8 @@ Most pages were read only as summaries or search results. Open each before relea
 - Henrietta Lacks, 1951, no consent, settlement in 2023: read, https://www.pbs.org/newshour/nation/family-of-henrietta-lacks-whose-cells-were-taken-for-medical-advancement-settles-with-company-that-profited
 - Several gene changes per cancer, 5 to 10 percent inherited: read, https://www.cancer.org/cancer/understanding-cancer/genes-and-cancer/gene-changes.html
 - Jeffreys 1984, first case 1985: read, https://le.ac.uk/dna-fingerprinting/chronology ; suspect cleared, then the swapped sample: read, https://www.nlm.nih.gov/visibleproofs/galleries/cases/jeffreys.html ; life sentence 22 January 1988: read, https://en.wikipedia.org/wiki/Colin_Pitchfork ; 5,000 men asked: read, UK Forensic Science Service case study f-18 (National Archives)
-- Melias, 13 November 1987: read, Guinness page above. Andrews, November 1987: read, https://www.ishinews.com/how-a-magazine-ad-helped-convict-a-rapist/ . The exact day for Andrews was not confirmed, and one news page gives 1988, so the script says only "the same month".
-- 20 places compared today (the US standard): listed, https://nist.gov/news-events/news/2018/07/nist-builds-statistical-foundation-next-generation-forensic-dna-profiling
+- Melias, 13 November 1987: read, Guinness page above. Andrews, November 1987: read, https://www.ishinews.com/how-a-magazine-ad-helped-convict-a-rapist/ . Other pages give 1988 for Andrews (https://www.csmonitor.com/1988/0412/agene.html), so the script says only "at around the same time".
+- 20 places compared today (the US standard since January 2017): read, https://le.fbi.gov/science-and-lab/biometrics-and-fingerprints/codis
 
 ### Episode 6
 - Human Genome Project 1990 to 2003, about $3 billion, 92% in 2003, completed in 2022, about 70% from one volunteer and the rest from 19 others: read, https://www.genome.gov/human-genome-project/completion-faq
@@ -69,24 +72,23 @@ Most pages were read only as summaries or search results. Open each before relea
 - Nobel 2024, half to Baker, half to Hassabis and Jumper: read, https://www.nobelprize.org/prizes/chemistry/2024/summary/
 - Evo 2, 9.3 trillion letters, 128,000 genomes: read, https://arcinstitute.org/news/evo2
 - AlphaMissense, 71 million changes, 89% sorted (57% likely harmless, 32% likely harmful), 0.1% confirmed by people, not for direct clinical use: read, https://deepmind.google/blog/a-catalogue-of-genetic-mutations-to-help-pinpoint-the-cause-of-diseases/
-- Stanford team of AI agents and nanobodies: read (news page, not the paper), https://med.stanford.edu/news/all-news/2025/07/virtual-scientist.html
+- Stanford team of AI agents and nanobodies: read, https://med.stanford.edu/news/all-news/2025/07/virtual-scientist.html ; the authors' preprint reports two standout designs with weak to moderate binding to newer variants, so the script says "looked promising": read, https://www.biorxiv.org/content/10.1101/2024.11.11.623004.full.pdf (published in Nature, 2025)
 - 90% of candidates fail in human trials, 10 to 15 years: read, https://asbmb.org/asbmb-today/opinions/031222/90-of-drugs-fail-clinical-trials
 - AI-designed lung drug, 71 patients, early trial, small groups: read, https://www.eurekalert.org/news-releases/1086096 (a company-linked release; the paper is listed at https://pubmed.ncbi.nlm.nih.gov/40461817/)
-- The four-animal letter table, the 87% on the screen and the guess bars are made-up illustrations. That some groups are missing from genetic data is common knowledge in the field, no source opened.
+- The four-animal letter table, the 87% on the screen and the guess bars are made-up illustrations.
+- Some groups are missing from genetic data, which limits its use for them: read, https://www.genome.gov/news/news-release/Genomic-databases-weakened-by-lack-of-non-European-populations
 
 ### Episode 7
 - CRISPR from bacteria, 2012, Nobel 2020: read, https://nobelprize.org/prizes/chemistry/2020/popular-information
 - Casgevy: 29 of 31 people a year free of severe crises, approved December 2023: read, https://aabb.org/news-resources/news/article/2023/12/08/fda-approves-two-gene-therapies-for-sickle-cell-disease ; it lowers the BCL11A switch, and strong chemotherapy (busulfan) comes first: read, https://www.fda.gov/media/173415/download (an earlier count there is 29 of 30)
-- Victoria Gray, first sickle cell patient treated with CRISPR, still well after two years: read, https://www.npr.org/transcripts/1067400512 (the 2019 date is from article titles; that page was not opened)
+- Victoria Gray, first sickle cell patient treated with CRISPR, still well after two years: read, https://www.npr.org/transcripts/1067400512 ; treated on 2 July 2019: read, https://www.npr.org/sections/health-shots/2023/12/25/1219342935/sickle-cell-patients-journey-leads-to-landmark-approval-of-gene-editing-treatmen
 - Baby in Philadelphia, 2025, about six months to make, three doses to the liver: read, https://chop.edu/news/worlds-first-patient-treated-personalized-crispr-gene-editing-therapy-childrens-hospital ; walking and talking a year on, "isn't a cure": read, https://www.chop.edu/news/one-year-anniversary-worlds-first-personalized-crispr-gene-therapy-child-rare-genetic-disease
 - Jesse Gelsinger, 18, died four days after the September 1999 injection: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC81135 ; what investigators found: read, https://sciencehistory.org/stories/magazine/the-death-of-jesse-gelsinger-20-years-later/
 - He Jiankui, twins announced November 2018, three years in prison: read, https://www.npr.org/2019/12/30/792340177/chinese-researcher-who-created-gene-edited-babies-sentenced-to-3-years-in-prison
 - DNA screening study, computers only, repaired before publication on 2 October 2025: read, https://news.microsoft.com/signal/articles/researchers-find-and-help-fix-a-hidden-biosecurity-threat ; a small share still missed: read, https://www.npr.org/2025/10/02/nx-s1-5558145/ai-artificial-intelligence-dangerous-proteins-biosecurity
-- "Weeks in hospital" and "very expensive" for Casgevy, and that screening is not required everywhere: common knowledge, no source opened.
+- Casgevy: about 4 to 6 weeks in hospital: read, https://pi.vrtx.com/files/patientpackageinsert_exagamglogene_autotemcel.pdf ; $2.2 million per patient: read, the NPR page above.
+- DNA screening is voluntary in the United States, and not every company does it: read, https://www.the-scientist.com/it-s-not-safe-to-leave-biosecurity-to-the-honor-system-74799
 - The DNA letters shown are made up; no real sequence or method appears.
 
 ### Still to verify before release
-- Episode 1: DNA length and genome size, Franklin's photograph wording.
-- Episode 5: the exact day of the Andrews conviction (not spoken), and the count of 20 places compared today.
-- Episode 6: the research paper behind the Stanford AI agents, and that some groups are missing from genetic data.
-- Episode 7: Victoria Gray's 2019 treatment date, hospital stay and price of Casgevy, and where DNA screening is required.
+Nothing is open. Lines marked "textbook knowledge" or "listed" were not checked against a source.

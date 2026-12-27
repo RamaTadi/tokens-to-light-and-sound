@@ -298,11 +298,11 @@ def s_enderby(u,d,t,c):
     lab+=heads(u,c,('Then the police','then the police called'),('Near Leicester','two crimes, three years apart'),('A local teen','a teenager had confessed to one'),('The police wanted','did he do both?'),('Jeffreys comp','compare the patterns'),('The same person','the same person did both'),('And it was not','and it was not him',66,MINT),('The first person','the first to be cleared: an innocent',58,MINT),('So the police','thousands of men gave samples'),('Then someone','one sample was given in another name',54),('That man was','Colin Pitchfork'),('His pattern','his pattern matched',62,GLD),('A pattern can','it can point to a person…',60),('It can also','…and it can set one free',64,MINT),y=90)
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=DARK)
 def s_courts(u,d,t,c):
-    P=[dust(t)];lab=[];en=c('In November');fl=c('In the same');sn=c('Since then');tw=c('Today it');ch=c('And the answer');ma=c('A match says');do=c('It does not say');re=c('So remember');pe=c('But people')
+    P=[dust(t)];lab=[];en=c('In November');fl=c('At around the same');sn=c('Since then');tw=c('Today it');ch=c('And the answer');ma=c('A match says');do=c('It does not say');re=c('So remember');pe=c('But people')
     if u<sn:
         f=lambda t0:np.exp(-(((u-t0)-1.2)/.25)**2);P+=[gavel((-7.0,-.9,0),1.25*K(u,en,.8)+.01,f(en)),gavel((6.0,-.9,0),1.25*K(u,fl,.8)+.01,f(fl))]
         if u<en:lab+=[box(W/2,500,640,250,(14,20,48,225),A(u,.3,.6,en-.2),18,(255,214,110,255),3),T('January 1988',W/2,460,60,WHT,A(u,.3,.6,en-.2)),T('the first?' if u<c('It was not') else 'not quite the first',W/2,545,48,GLD,A(u,.3,.6,en-.2))]
-        lab+=[box(W/2,330,420,190,(240,232,214,255),A(u,en),12),box(W/2,262,420,54,(200,60,60,255),A(u,en),10),T('NOVEMBER',W/2,262,38,WHT,A(u,en),'ExtraBold',True),T('1987',W/2,350,84,(28,24,30),A(u,en),'ExtraBold',True),T('England',scr(-6.8,0)[0],815,50,GLD,A(u,en+.6)),T('Florida',scr(6.0,0)[0],815,50,GLD,A(u,fl+.6))]
+        lab+=[box(W/2,330,420,190,(240,232,214,255),A(u,en,.5,fl-.1),12),box(W/2,262,420,54,(200,60,60,255),A(u,en,.5,fl-.1),10),T('NOVEMBER',W/2,262,38,WHT,A(u,en,.5,fl-.1),'ExtraBold',True),T('1987',W/2,350,84,(28,24,30),A(u,en,.5,fl-.1),'ExtraBold',True),T('England',scr(-6.8,0)[0],815,50,GLD,A(u,en+.6)),T('Florida',scr(6.0,0)[0],815,50,GLD,A(u,fl+.6))]
     elif u<ch:
         r=np.random.default_rng(3);k=K(u,tw,2.5)
         for i in range(23):
@@ -313,7 +313,7 @@ def s_courts(u,d,t,c):
         b=BAR[8];lab+=lane(560,260,700,b,1,'sample',(120,255,210))+lane(1360,260,700,b,1,'person',(120,255,210))+[seg(690,260+440*v,1230,260+440*v,(120,240,170,190),4,A(u,ch),12) for v in b]+[box(W/2,480,430,120,(14,20,48,250),A(u,ma),16,(255,214,110,255),3),T('how unlikely?',W/2,480,50,GLD,A(u,ma)),T('how did it get there? DNA cannot say',W/2,870,46,ROSE,A(u,do))]
     else:
         P+=[person(-5.4,'woman','8fb8ff',1.3,-3.0),person(5.4,'man','ffd38a',1.3,-3.0),place(helixH(5.4,0,0,r=.6,spin=u*.6),(0,.4,0),1,rot('z',np.pi/2))];lab+=[T('handle it carefully',scr(-5.4,0)[0],880,42,SOFT,A(u,pe)),T('explain it honestly',scr(5.4,0)[0],880,42,SOFT,A(u,pe+.8))]
-    lab+=heads(u,c,('You may hear','the first conviction with DNA?'),('It was not','not quite'),('In November','Robert Melias, England'),('In the same','…and Tommie Lee Andrews, Florida',58),('Since then','the method has changed'),('Today it','short repeats at about 20 places'),('And the answer','always a chance, not a certainty',58,GLD),('A match says','a match says how unlikely another fit is',52),('It does not say','it does not say how it got there',56),('So remember','DNA evidence is strong…',60,GLD),('But people','…in careful hands',60),y=90)
+    lab+=heads(u,c,('You may hear','the first conviction with DNA?'),('It was not','not quite'),('In November','Robert Melias, England'),('At around the same','…and Tommie Lee Andrews, Florida',58),('Since then','the method has changed'),('Today it','short repeats at about 20 places'),('And the answer','always a chance, not a certainty',58,GLD),('A match says','a match says how unlikely another fit is',52),('It does not say','it does not say how it got there',56),('So remember','DNA evidence is strong…',60,GLD),('But people','…in careful hands',60),y=90)
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=DARK if u<sn else BLUE)
 def wall(n):
     o=[];r=np.random.default_rng(17)

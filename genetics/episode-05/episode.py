@@ -195,7 +195,7 @@ def s_huntington(u,d,t,c):
 def s_virus(u,d,t,c):
     P=[dust(t)];lab=[];v=c('A virus is a tiny');nr=c('It has no reader');sl=c('But if it slips');rd=c('They read it');mr=c('More capsules');pg=c('A virus is a page');vx=c('And some vaccines');dl=c('They deliver')
     if u<v:
-        P.append(place(open_book(),(0,-.1,0),2.1));k=K(u,c('Some are smuggled'),2.0);rows=[slab(((i%2)*.1-.05,1.0-i*.22,.04),(1.3-.25*(i%3),.06,.02),BASE['ATCG'[i%4]],em=.5) for i in range(10)];P.append(place(np.concatenate([slab((0,0,0),(1.9,2.6,.05),rgb('ffd9b8'),em=.12)]+rows),(lerp(11,2.6,k),.1,1.5+1.5*(1-k)),1.75*.8,rot('z',.5*(1-k)+.06)))
+        P.append(place(open_book(),(0,-.1,0),2.1));k=K(u,c('Some are smuggled'),2.0);rows=[slab(((i%2)*.1-.05,1.0-i*.22,.04),(1.3-.25*(i%3),.06,.02),BASE['ATCG'[i%4]],em=.5) for i in range(10)];P.append(place(np.concatenate([slab((0,0,0),(1.9,2.6,.05),rgb('ffd9b8'),em=.12)]+rows),(lerp(15,2.6,k),.1,1.5+1.5*(1-k)),1.75*.8,rot('z',.5*(1-k)+.06)))
     elif u<sl:
         P.append(capsule((0,.25,0),2.7*K(u,v,1.0)+.01,rot('y',u*.35),1,.36));lab+=[T('a short recipe',scr(6.6,1.2)[0],scr(0,1.2)[1],44,MINT,A(u,v+1.4)),seg(scr(1.4,.6)[0],scr(0,.6)[1],scr(4.7,1.2)[0],scr(0,1.2)[1],(63,224,200,255),4,A(u,v+1.4)),T('no reader inside',W/2,900,44,ROSE,A(u,nr))]
     elif u<vx:

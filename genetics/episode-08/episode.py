@@ -151,7 +151,7 @@ def s_find(u,d,t,c):
         lab+=[T('a saved snippet of the virus',scr(1.6,0)[0],895,42,GLD,A(u,vi+3.2)),T('bacterium',scr(6.4,0)[0],250,42,SOFT,A(u,ba))]
     elif u<gu-.3:
         P+=[person(-5.8,'woman','ffb98a',1.42,FL,.6,**W1),person(5.8,'woman','8fb8ff',1.42,FL,.6,**W2),rooms.stand(0,-2.3,.6,1.6),place(_cas(),(0,.35,.6),.62*K(u,tw+1,1)+.01),glow([0,.3,-1.5],3.,GOLD,.2)]
-        lab+=[T('Emmanuelle Charpentier',scr(-5.8,0)[0],890,40,GLD,A(u,tw+.8)),T('Jennifer Doudna',scr(5.8,0)[0],890,40,GLD,A(u,tw+1.6))]
+        lab+=[T('Emmanuelle Charpentier',scr(-5.8,0)[0],225,38,GLD,A(u,tw+.8)),T('Jennifer Doudna',scr(5.8,0)[0],225,38,GLD,A(u,tw+1.6))]
     elif u<nb:
         i0=8;k=K(u,sl+.2,3.2);xg=lerp(-8.6,lx(i0),ease(k)) if u>sl else -8.6;s=K(u,ct+.3,.5);g=1.5*K(u,ct+.8,1.0);on=k>.97;lk=K(u,sl+3.1,.8)
         P.append(ladder(SEQ7,-1.6,lit=range(5,12) if on else (),at=9,gap=g,split=1.9*lk*np.exp(-(np.maximum(np.abs(np.arange(len(SEQ7))-8)-3.2,0)/.8)**2)))
@@ -163,7 +163,7 @@ def s_find(u,d,t,c):
         if u>fi:lab+=[box(W/2,935,900,66,(240,244,255,255),A(u,fi,.4,ct),37),T('find:  CATGGCA',W/2,935,44,(40,50,90),A(u,fi+.2,.4,ct),'Bold',True)]
     else:
         a=np.linspace(0,2*np.pi,60);r=np.linspace(0,1.7,8)[:,None];g=rgb('e8b33a');P+=[person(-5.8,'woman','ffb98a',1.42,FL,.6,**W1),person(5.8,'woman','8fb8ff',1.42,FL,.6,**W2),medal((0,.6,.2),u,1.05)]
-        X,Y=rooms.px((0,.6,.4),eye_(u),(0,.1,0));lab+=[T('2020',X,Y,70,(90,58,10),1,'ExtraBold',True),T('Emmanuelle Charpentier',scr(-5.8,0)[0],890,40,GLD,1),T('Jennifer Doudna',scr(5.8,0)[0],890,40,GLD,1)]
+        X,Y=rooms.px((0,.6,.4),eye_(u),(0,.1,0));lab+=[T('2020',X,Y,70,(90,58,10),1,'ExtraBold',True),T('Emmanuelle Charpentier',scr(-5.8,0)[0],225,38,GLD,1),T('Jennifer Doudna',scr(5.8,0)[0],225,38,GLD,1)]
     lab+=heads(u,c,('The tool was','not invented from nothing'),('It was found','it was found in bacteria'),('When a virus','a snippet, like a photo of a burglar',56),('If the virus','recognised, and cut up',60,MINT),('In twenty twelve','2012: from defence to tool'),('It is called CRISPR','CRISPR',96,GLD),('One is a','1. a guide'),('The other is','2. molecular scissors'),('The guide slides','slide, until the words match'),('Find, like','FIND',84,GLD),('Then the scissors','…and CUT',84,ROSE),('In twenty twenty, the','a shared Nobel Prize',60,GLD),y=90)
     if tw<=u<gu-.3 or u>=nb:return inroom(P,rooms.study(u,'day' if u<nb else 'night','6f8a9a' if u<nb else '7a4a5a','3a4a5a' if u<nb else '4a2a3a'),u,lab)
     return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab,bg=WARM if u<tw else BLUE)
@@ -217,7 +217,7 @@ def s_victoria(u,d,t,c):
     if u<su:
         P=[rooms.table(3.6,8.4,-2.0,1.6,'8a5a36',2.4)]
         for k_,x in ((0.,4.8),(1.,7.0)):P+=[place(rooms.stand(0,.9,0,.6,0.),(x,-2.0,1.6),1.),rbc((x,-.35,1.7),k_,.85,rot('z',.25*np.sin(u*.6+x))@rot('x',.9 if k_<.5 else -.2))]
-        lab+=[T('healthy',scr(4.8,0,1.7)[0],805,36,MINT,A(u,.6)),T('sickle',scr(7.0,0,1.7)[0],805,36,ROSE,A(u,1.2))]
+        lab+=[T('healthy',scr(4.8,0,1.7)[0],805,40,MINT,A(u,.6)),T('sickle',scr(7.0,0,1.7)[0]+8,805,40,ROSE,A(u,1.2))]
         if u>vg-.3:P.append(person(-.6,'woman','c9a8ff',1.45,FL,1.,pose='clasp',**VG));lab+=[T('Victoria Gray',scr(-.6,0)[0],200,48,GLD,A(u,vg+.3,.5,tn-.1)),T('Victoria Gray, 2019',scr(-.6,0)[0],200,48,GLD,A(u,tn+.4))]
     elif u<ap:
         on1=not(sb+.9<u<co+.4);rows=((-1,'baby recipe',on1,370),(1,'adult recipe, with the typo',u>sb+.9,650))
@@ -255,7 +255,7 @@ def s_baby(u,d,t,c):
         P.append(glow([3.8,-.1,2.0],2.4,GRN,.4*A(u,sd+3)));lab+=[T('liver',scr(4.2,0)[0],820,46,SOFT,1),T('tiny fat capsules',scr(-6.2,0)[0],820,42,GLD,1)]
     else:
         k=np.clip((u-yr)/4.5,0,1);x=lerp(-6.4,.6,k);pw=f'walk{int(u*8.5)%8}' if k<1 else 'rest'
-        P=[rooms.rug(-5.,5.4,1.2,4.4,FL+.03,'4a7a8a'),person(x,'toddler','8fd0ff',.66,FL,1.8,skin='light',hair='brown',pose=pw,yaw=1.0*(1-K(u,yr+4.2,.8)),turn=-.3 if k<1 else 0),person(3.4,'woman','ff9fc0',1.42,FL,.6,skin='light',hair='brown',style='long',fit='dress',pose='clasp',turn=-.35,yaw=-.35),person(6.4,'man','ffd38a',1.42,FL,.4,skin='fair',hair='dark',style='short',fit='jumper',pose='rest',turn=-.4,yaw=-.3)];lab+=[T('watched for years to come',W/2,895,44,SOFT,A(u,dc+1.2,.5,one)),T('one child, one letter',W/2,895,48,GLD,A(u,one))]
+        P=[rooms.rug(-5.,5.4,1.2,4.4,FL+.03,'4a7a8a'),person(x,'toddler','8fd0ff',.66,FL,1.8,skin='light',hair='brown',pose=pw,yaw=1.0*(1-K(u,yr+4.2,.8)),turn=-.3 if k<1 else 0),person(3.4,'woman','ff9fc0',1.42,FL,.6,skin='light',hair='brown',style='long',fit='dress',pose='clasp',turn=-.35,yaw=-.35),person(6.4,'man','ffd38a',1.42,FL,.4,skin='fair',hair='dark',style='short',fit='jumper',pose='rest',turn=-.4,yaw=-.3)];lab+=[T('watched for years to come',W/2,205,44,SOFT,A(u,dc+1.2,.5,one)),T('one child, one letter',W/2,205,48,GLD,A(u,one))]
     lab+=heads(u,c,('In twenty twenty-five','another first'),('A baby in','a rare illness, from typos he was born with'),('A team built','an editor for one of his two typos',58,GLD),('They sent','sent to his liver, in capsules'),('A year later','a year later: walking, and talking',58,MINT),('His doctors','his doctors are careful'),('They do not','they do not call it a cure',58,ROSE),('It was one','a beginning'),('But it showed','a tool made for a single person',60,GLD),y=90)
     if u>=yr:return inroom(P,rooms.study(u,'day','c9a06a','7a5a4a',-1.),u,lab)
     return out(np.concatenate(P),[np.sin(u*.1)*.4,.2,19],ap=1.1,lab=lab,bg=ROOM if u<tm or u>=yr else BLUE)
@@ -389,6 +389,7 @@ def s_recap(u,d,t,c):
         return out(np.concatenate([Q,lamp((-6,2,6),rgb('ffc58a')*2.,9.),lamp((6,2,6),rgb('ffc58a')*2.2,9.)]),eye,tg,fov=42,focus=eye[2]-1.3,ap=2.4,bg=(rgb('05040a'),rgb('140f1e'),light),bloom=.14,fog=.004,lab=L_)
     lab+=heads(u,c,('Let us go','back to where we started'),('One letter.','one letter',62),('Three letters make','three letters: a word',62),('The words make','words make a recipe',62),('Bookmarks decide','bookmarks decide which are read'),('A reader copies','a reader, beads, a shape'),('The book is copied','copied, and sometimes changed'),('Most changes','most changes do nothing'),('Some hurt','some hurt, a few help'),('Now we have','machines that read, tools that write',58),('But a book','a book is not a life',64,GLD),('The same letters','a different world, a different story',58,GLD),('Nearly every kind','the book is in nearly every kind of cell',58,GLD),('You will never','you will never read it all'),('But the next time','…but you can read the news',66,MINT))
     room,light=sets.library(u,False,False)
+    if i==4:lab+=[T('message',330,625,38,(120,240,235),A(w,.3)),T('cook',735,300,38,(255,190,150),A(w,.8)),T('beads, folded',1290,300,38,GLD,A(w,3.2))]
     if i<9:P=[P[0]]+[place(q,(0,.75,1.8),.62) for q in P[1:]]
     return rooms.frame(P+[room,lamp((-5,3,7),rgb('ffd0a0')*2.,11.),lamp((5,3,7),rgb('ffd0a0')*1.8,11.)]+([lamp((-3.5,1.5,6.),rgb('ffe0b8')*2.4,8.),lamp((3.5,1.5,6.),rgb('ffe0b8')*2.4,8.)] if i>=9 else []),(NONE,light),[np.sin(u*.1)*.5,.6,17],[0,.3,0],ap=1.8,bloom=.2,lab=lab)
 S=dict(open=s_open,find=s_find,mend=s_mend,delivery=s_delivery,victoria=s_victoria,baby=s_baby,jesse=s_jesse,germline=s_germline,shelves=s_shelves,safety=s_safety,decoder=s_decoder,recap=s_recap)

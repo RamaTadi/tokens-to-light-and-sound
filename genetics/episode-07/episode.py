@@ -158,7 +158,7 @@ def s_reference(u,d,t,c):
         for i in range(n):
             if i/n<K(u,c('It ran'),4.0) and (i not in gaps or u>lg+.1*(i%8)):lab.append(box(210+(i+.5)*15,y,13,104,HEXB['ATCG'[r.integers(4)]]+(255,) if i not in gaps else (255,240,190,255),1,3))
             else:r.integers(4)
-        lab+=[T('1990',230,y+110,46,SOFT,A(u,c('It ran'))),T('2003',W/2,y+110,46,SOFT,A(u,c('It ran')+2.6)),T('2022',1690,y+110,46,GLD,A(u,lg)),T('about $3 billion',W/2,y-120,50,GLD,A(u,c('It ran')+3.6,.5,ev-.3)),T('about 8% still missing',W/2,y-120,50,ROSE,A(u,ev,.5,lg)),T('complete',W/2,y-120,50,MINT,A(u,lg+.8))]
+        lab+=[T('three billion letters, one by one',W/2,y,46,SOFT,A(u,.4,.5,c('It ran')-.1)),T('1990',230,y+110,46,SOFT,A(u,c('It ran'))),T('2003',W/2,y+110,46,SOFT,A(u,c('It ran')+2.6)),T('2022',1690,y+110,46,GLD,A(u,lg)),T('about $3 billion',W/2,y-120,50,GLD,A(u,c('It ran')+3.6,.5,ev-.3)),T('about 8% still missing',W/2,y-120,50,ROSE,A(u,ev,.5,lg)),T('complete',W/2,y-120,50,MINT,A(u,lg+.8))]
     elif u<st:
         r=np.random.default_rng(6);w=62;x0=W/2-11.5*w;hot=(5,13,18);seqs=[]
         lab+=[T('reference',210,330,40,SOFT,A(u,nw)),T('a person',210,560,40,PINK,A(u,nw+.6))]

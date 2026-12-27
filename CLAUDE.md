@@ -11,7 +11,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 ## Status (genetics)
 - All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
 - Re-render only when asked, one episode at a time.
-- Later: merge all episodes into one film with chapter title cards.
+- One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
 
 ## Look rules (from review)
 - People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People are backlit, faceless figures.

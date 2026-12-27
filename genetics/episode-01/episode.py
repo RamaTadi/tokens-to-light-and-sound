@@ -130,8 +130,8 @@ def s_dna(u,d,t,c):
     lab=[L('paper: the sugar–phosphate rail',150,c[6],u,52,(255,190,130),t1=c[8]),L('ink: the bases',150,c[8],u,60,(160,255,200),t1=c[10]),L('four letters',150,c[10],u,64,t1=c[13]),L('the letters of the book',150,c[13],u,58,t1=c[14]),
          L('computers manage with just two:  0 1 1 0 1 0 0 1',150,c[14],u,50,t1=c[15]),L('what matters is the ORDER',150,c[15],u,64)]
     if c[15]<=u:
-        for j in range(60):
-            xx=((j*.55-u*1.2)%20)-10;parts.append(glyph([xx,-3.0,0],.34,'ATCG'[(j*7+j//5)%4],BASE['ATCG'[(j*7+j//5)%4]]*1.3))
+        for j in range(40):
+            xx=((j*.55-u*1.2)%22)-11;parts.append(glyph([xx,-3.0,0],.34,'ATCG'[(j*7+j//5)%4],BASE['ATCG'[(j*7+j//5)%4]]*1.3))
     return out(np.concatenate(parts),[np.sin(u*.12)*2,0,lerp(17,15,ease((u-c[4])/(d-c[4])))],ap=2.0,lab=lab)
 def s_pair(u,d,t,c):
     parts=[dust(t)];lab=[]
@@ -214,8 +214,8 @@ def s_race(u,d,t,c):
         lab=[L('early 1953',80,c[13],u,70),L('Franklin was not told',200,c[14]-2,u,44,(255,150,190),x=420),L('Wilkins',330,c[13]+1,u,40,(255,215,140),x=720),L('Watson',270,c[13]+2,u,40,(160,210,255),x=930),
              L('+ a report with some of her measurements',990-800,c[14],u,44,x=1250)]
     elif u<c[18]:
-        for i,l in enumerate('ATCG'):
-            flip=ease((u-c[18]+3.5)/1.2);parts.append(xf(PM[l],rot('y',(1-flip)*1.1)@rot('z',(1-flip)*.5),((i-1.5)*4.4,np.sin(t+i)*.2,0)))
+        for i,l in enumerate('ACTG'):
+            flip=ease((u-c[18]+3.5)/1.2);parts.append(xf(PM[l],rot('y',(1-flip)*1.1)@rot('z',(1-flip)*.5),((-6.9,-2.1,2.1,6.9)[i],np.sin(t+i)*.2,0)))
         lab=[L('more clues',80,c[16],u,62),L('Chargaff’s matching amounts',300,c[16],u,48,x=520),L('corrected base shapes',300,c[18]-3.5,u,48,x=1400)]
     else:
         k=ease((u-c[18]-.4)/2.0)
@@ -241,7 +241,7 @@ def s_helix(u,d,t,c):
         return out(np.concatenate(parts),eye,[0,y,0],focus=6.5,ap=3.4,lab=[L('the double helix',100,c[2],u,80,t1=c[3]),L('two strands, winding around each other',100,c[3],u,50,t1=c[4]),L('rails outside',100,c[4],u,60,t1=c[5]),L('letters inside, paired all the way',100,c[5],u,54)])
     else:
         parts.append(xf(HX,rot('y',u*.3),(-4.2,0,0)));eye=[0,0,22]
-        cards=[('25 April 1953',200,c[6],c[8],78),('Watson and Crick publish the model',310,c[6]+.6,c[8],44),('papers from Wilkins’s group and from Franklin and Gosling',390,c[7],c[8],36),('in the same journal issue',440,c[7]+.6,c[8],36),
+        cards=[('25 April 1953',200,c[6],c[8],78),('Watson and Crick publish the model',310,c[6]+.6,c[8],44),('papers from Wilkins’s group, and Franklin and Gosling',390,c[7],c[8],34),('in the same journal issue',440,c[7]+.6,c[8],36),
                ('1962 Nobel Prize',200,c[8],1e9,72),('Watson · Crick · Wilkins',310,c[8]+1,1e9,48),('Rosalind Franklin  1920–1958',520,c[9],1e9,52),('her work is now recognised as central',600,c[10],1e9,40),('the shape hints at how to copy itself',800,c[11]+1,1e9,44)]
         lab=[L(a,y,t0,u,s,x=1300,t1=t1) for a,y,t0,t1,s in cards]
     return out(np.concatenate(parts),eye,ap=2.0,lab=lab)
@@ -288,7 +288,7 @@ def s_chrom(u,d,t,c):
                 for ph,colr in ((0,rgb('ff6fc0')),(1,rgb('5fd0ff'))):
                     Wp=np.stack([xx+ph*.13,np.cos(aa)*.66,np.sin(aa)*.66],1)+cc;parts.append(cap(Wp[:-1],Wp[1:],.06,colr,.35))
                 if i<N-1:parts.append(cap(cc+[.3,.66,0],pos[i+1]+[-.3,.66,0],.06,rgb('5fd0ff'),.35))
-        lab=[L('2 metres of thread. No knots?',110,.3,u,58,t1=c[1]),L('wind it',110,c[1],u,72,t1=c[2]),L('around protein spools',110,c[2],u,60,t1=c[3]),L('spools fold into loops',110,c[3],u,60,t1=c[4]),L('separate lengths, each packed: a chromosome',110,c[6],u,52)]
+        lab=[L('2 metres of thread. No knots?',110,.3,u,58,t1=c[1]),L('wind it',110,c[1],u,72,t1=c[2]+.8),L('around protein spools',110,c[2]+.7,u,60,t1=c[3]),L('spools fold into loops',110,c[3],u,60,t1=c[4]),L('separate lengths, each packed: a chromosome',110,c[6],u,52)]
         eye=[0,1,lerp(20,16,ease(u/c[7]))]
     elif u<c[11]:
         for p in range(23):
@@ -339,7 +339,7 @@ def s_genome(u,d,t,c):
         for i,g in enumerate(CH):
             a=i*2.39996+u*.15;rr=lerp(10,3.6,k)*np.sqrt((i+.5)/46)*1.4
             parts.append(xf(g[0],rot('z',a)@rot('y',u*.3+i),(np.cos(a)*rr,np.sin(a)*rr*.62,np.sin(a*3))))
-        lab=[L('your GENOME: the complete text',100,c[15],u,70,t1=c[16]),L('one edition ≈ 3,000,000,000 letters',100,c[16],u,62,t1=c[17]),L('two editions ≈ 6,000,000,000 per cell',100,c[17],u,62,t1=c[18]),L('plus a small booklet outside the library (episode 4)',100,c[18],u,48)]
+        lab=[L('your GENOME: the complete text',100,c[15],u,70,t1=c[16]+1.6),L('one edition ≈ 3,000,000,000 letters',100,c[16]+1.5,u,62,t1=c[17]),L('two editions ≈ 6,000,000,000 per cell',100,c[17],u,62,t1=c[18]),L('plus a small booklet outside the library (episode 4)',100,c[18],u,48)]
         eye=[0,0,17]
         if u>=c[18]:
             a=np.linspace(0,6.283,70);P=np.stack([np.cos(a)*1.0+7,np.sin(a)*1.0-2.8,a*0+1],1);parts.append(cap(P[:-1],P[1:],.14,rgb('ffb03d'),.7))
@@ -354,15 +354,15 @@ def s_recap(u,d,t,c):
         parts.append(xf(HX,rot('y',u*.35),(11.5,0,-7)))
         eye=[0,0,19]
     elif u<c[20]:
-        parts.append(xf(HX,rot('z',1.45)@rot('y',u*.2) if False else rot('z',-1.55)@rot('y',u*.3),(0,-6.6,-10)))
+        parts.append(xf(HX,rot('z',-1.55)@rot('y',u*.3)*.36,(0,-4.3,-2)));parts[-1][:,7]*=.36
         lab=[L('headline decoder  (made-up example)',150,c[11],u,40,(255,210,120)),L('“Scientists read the genome of a rare frog”',300,c[13],u,62),
              L('genome = the whole book',480,c[15],u,50,(150,220,255),x=620),L('read = find the order of letters',480,c[16],u,50,(150,235,200),x=1360),L('reading is not the same as understanding',640,c[17],u,52),L('that gap is where AI comes in',740,c[19],u,52,(200,180,255))]
         eye=[0,0,19]
     else:
         for side,x,col in ((-1,-4.6,rgb('6fc8ff')),(1,4.6,rgb('ff9a70'))):
-            parts+=[xf(memb([0,0,0],2.9,col,.4,[[side+3,2,1]]),np.eye(3),(x,.2,0)),xf(HX[:],rot('y',u*.4)*.28,(x,.2,0))]
-            parts[-1][:,7]*=.28
-        lab=[L('eye cell',920-60,c[21],u,48,(150,210,255),x=520),L('liver cell',920-60,c[21],u,48,(255,180,140),x=1400),L('the very same book',540,c[23],u,44,t1=c[24]),L('so why is your eye not a liver?',100,c[24],u,64,t1=c[25]),L('it depends which pages get read',100,c[25],u,58,t1=c[26]),L('NEXT: recipes and bookmarks',100,c[26],u,68,(200,180,255))]
+            parts+=[xf(memb([0,0,0],2.9,col,.4,[[side+3,2,1]]),np.eye(3),(x,.2,0)),xf(HX[:],rot('y',u*.4)*.22,(x,.2,0))]
+            parts[-1][:,7]*=.22
+        lab=[L('eye cell',900,c[21],u,48,(150,210,255),x=520),L('liver cell',900,c[21],u,48,(255,180,140),x=1400),L('the very same book',540,c[23],u,44,t1=c[24]),L('so why is your eye not a liver?',100,c[24],u,64,t1=c[25]),L('it depends which pages get read',100,c[25],u,58,t1=c[26]),L('NEXT: recipes and bookmarks',100,c[26],u,68,(200,180,255))]
         eye=[0,0,lerp(17,15,ease((u-c[20])/(d-c[20])))]
     return out(np.concatenate(parts),eye,ap=1.6,lab=lab)
 S=dict(open=s_open,cell=s_cell,protein=s_protein,nucleus=s_nucleus,dna=s_dna,pair=s_pair,race=s_race,helix=s_helix,copy=s_copy,chrom=s_chrom,genome=s_genome,recap=s_recap)

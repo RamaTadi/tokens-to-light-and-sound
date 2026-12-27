@@ -6,18 +6,18 @@ AA='FLSYCWPHQRIMTNKVADEG*';MUM='ff5fa8';DAD='3ea6ff';VIO='9a5cf0';WHI='f2efff'
 def s_open(u,d,t,c):
     P=[dust(t)];lab=[];a='THE FAT CAT ATE THE RED HEN'.split();b='THE FAT CAT ATE THE RED PEN'.split();q='THF ATC ATA TET HER EDH EN'.split()
     k1=c('Now change one');k2=c('Now remove');k3=c('Your book');k4=c('Today we ask');R_=(255,150,150,255)
-    al=A(u,.3,.6,k3-.3)
+    al=A(u,.3,.5,k3-.3)
     if u<k1:lab+=tiles(a,470,72,al)
     elif u<k2:lab+=tiles(b if u>k1+.8 else a,470,72,al,{(6,0):R_} if u>k1+.8 else None)
     else:
         lab+=tiles(a,330,60,al*.55,{(0,2):R_});lab+=tiles(q,560,72,al*A(u,k2+1.2),None,W/2)
     if u>k1:lab.append(L('dinner has changed',680,c('Still a sentence'),u,46,GLD,W/2,k2))
-    if k2<u<k3:lab.append(L('nonsense',730,c('Everything after'),u,60,ROSE))
-    if u>=k3-.4:
-        g=K(u,k3-.4,1.2);s='ATGGCTTTTGAAACT'
+    if k2<u<k3:lab.append(L('nonsense',730,c('Everything after'),u,60,ROSE,W/2,k3-.1))
+    if u>=k3-.1:
+        g=K(u,k3-.1,1.2);s='ATGGCTTTTGAAACT'
         for i,l in enumerate(s):
-            x=(i-7)*1.05+(i//3-2)*.55;P+=[sph([x,.2-(1-g)*7,0],.5,BASE[l]*.8,.2),glyph([x,.2-(1-g)*7,.6],.5,l)]
-        P.append(helixH(24,-3.0,-4,r=.8,spin=u*.4))
+            x=(i-7)*1.05+(i//3-2)*.55;P+=[sph([x,.2+(1-g)*7,0],.5,BASE[l]*.8,.2),glyph([x,.2+(1-g)*7,.6],.5,l)]
+        P.append(helixH(24,-3.0-(1-g)*6,-4,r=.8,spin=u*.4))
     lab+=heads(u,c,('Take a sentence','words of three letters'),('Now change one','change one letter'),('Now remove','remove one letter, keep reading in threes',54),('Your book','your book is read in threes too',58),('So a typo','nothing… or everything',60),('Today we ask','TYPOS AND FAMILY',100))+[L('Episode 4',205,k4+.6,u,44,SOFT)]
     return out(np.concatenate(P),[np.sin(u*.12)*.8,.2,19],ap=1.4,lab=lab)
 def codons(s,y,u=0,hot=None,dx=1.02,gap=.6,shift=0,hotc='ff4a5a',names=True):
@@ -92,7 +92,7 @@ def s_repair(u,d,t,c):
             j=i-bad[0];q=xf(NT5[l,1],rot('z',(.45 if j else -.45)*hurt),(xs[i]+(-.1 if j else .1)*hurt,1.45+.35*hurt,.0));q=q.copy()
             if hurt>.1 and gone<1:q[q[:,0]<4,8:11]=lerp(q[q[:,0]<4,8:11],np.array(rgb('5a2630')),.75*hurt)
             if gone<1:
-                q[:,2]+=gone*6;q[:,3]+=gone*3;P.append(q);P.append(glow([xs[i],1.2+gone*6,.6],1.2,rgb('ff4a3a'),.6*hurt*(1-gone)))
+                P.append(xf(q,I3,(0,gone*6,gone*3)));P.append(glow([xs[i],1.2+gone*6,.6+gone*3],1.2,rgb('ff4a3a'),.6*hurt*(1-gone)))
             k=new[j]
             if k>0:P.append(xf(NT5[l,1],rot('z',(1-k)*2),(xs[i]+(1-k)*2,1.45+(1-k)*4,(1-k)*4)));P.append(glow([xs[i],1.0,.6],1.1,rgb('5ff09a'),.7*k*(1-K(u,dn,1.5))))
             top.append([xs[i],1.45+.35*hurt*(1-gone),0] if (gone<.05 or k>.9) else None)
@@ -283,7 +283,7 @@ def s_jumping(u,d,t,c):
         k=K(u,c('She looked'),1.8);P+=[person(-6.6,'woman','ffd9a0',1.45,-3.7),place(cob(True),(2.6,.2,0),lerp(.8,1.25,k),rot('z',.25)@rot('x',u*.35))]
         lab+=[L('Barbara McClintock',190,c('In the nineteen forties'),u,42,GLD,scr(-6.4,0)[0])]
     elif u<yr:
-        v=u-jp;ph=(v%4.2)/4.2;spots=(.2,.72,.45,.85);i=int(v/4.2)%4;a,b=spots[i],spots[(i+1)%4];path=gline(0,-1.0,-13,13,.2);k=ease((ph-.35)/.45);xa,xb=lerp(-13,13,a),lerp(-13,13,b)
+        v=u-jp;ph=(v%3.4)/3.4;spots=(.18,.49,.85,.3);i=int(v/3.4)%4;a,b=spots[i],spots[(i+1)%4];path=gline(0,-1.0,-13,13,.2);k=ease((ph-.35)/.45);xa,xb=lerp(-13,13,a),lerp(-13,13,b)
         off=k>.98 or k<.02;x=xa if k<.02 else xb;gn=(.38,.6);gx=lerp(-13,13,.49);on=not(off and abs(x-gx)<3.0)
         P.append(duplex(path,.6,0,hl=[(gn[0],gn[1],GOLD if on else rgb('5a607a'),.5 if on else .34)]));
         q=lerp(v3(xa,-1,0),v3(xb,-1,0),k)+v3(0,np.sin(k*np.pi)*3.6,1.0*np.sin(k*np.pi));P.append(xf(helixH(3.0,0,.1,r=.64,spin=u,hl=[(0,1,MARK,.9)]),rot('z',np.sin(k*np.pi*2)*.5),q));P.append(glow(q,2.0,MARK,.35))

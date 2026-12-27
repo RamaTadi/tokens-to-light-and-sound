@@ -40,7 +40,7 @@ def s_open(u,d,t,c):
         x=s*lerp(5.0,6.6,k);P.append(rooms.stand(x,(lerp(-6,.45,a)-4.0*.9*lerp(1,.78,k)) if s<0 else lerp(-6,.45,a)-2.35*.9*lerp(1,.78,k),-1.,1.1,-4.0))
         if k>.02:P.append(rooms.stand(s*2.1*k+s*6*(1-k),lerp(-3.9,-.98,k),1.3+k,.9,-4.0))
     P+=[lamp((-5,2.5,5),rgb('ffc58a')*1.5,8.),lamp((5,2.5,5),rgb('ffc58a')*1.5,8.)]
-    return out(np.concatenate(P),[np.sin(u*.15)*1.2,.6,lerp(18.4,16.9,u/d)],[0,.35,0],ap=2.0,bg=(DARK[0],DARK[1],light),bloom=.2,fog=0.,lab=lab)
+    return rooms.frame(P,(np.zeros((0,13),np.float32),light),[np.sin(u*.15)*1.2,.6,lerp(18.4,16.9,u/d)],[0,.35,0],ap=2.0,bloom=.2,lab=lab)
 def s_gene(u,d,t,c):
     P=[dust(t)];g=K(u,c('This stretch'),1.2);k=K(u,c('It tells the cell'),2.5);far=K(u,c('Humans have'),2)
     if far<1:
@@ -234,7 +234,7 @@ def s_famine(u,d,t,c):
             b=c('And because');lab+=[box(960,200,1280,70,(30,38,76,255),A(u,b),12)]+[box(960+(-.18+.18)*1280,200,300,70,(214,92,92,255),A(u,b),12),T('famine',960,200,36,WHT,A(u,b)),T('1944',420,200,40,SOFT,A(u,b)),T('1945',1500,200,40,SOFT,A(u,b))]
         else:
             P+=[person(-7.6,'woman','ff9f8a',1.4,-3.8,1.,skin='fair',hair='grey',style='bun',fit='jumper',pose='rest'),person(-3.6,'woman','8fd0ff',1.4,-3.8,1.,skin='fair',hair='grey',style='bob',fit='shirt',pose='clasp')];s=c('At one gene');o=c('Other studies')
-            lab+=[T('conceived in the famine',330,265,32,ROSE,A(u,y+.4,.5)),T('her sister: not exposed',700,265,32,SKY,A(u,y+.9,.5))]
+            lab+=[T('conceived in the famine',285,265,32,ROSE,A(u,y+.4,.5)),T('her sister: not exposed',735,265,32,SKY,A(u,y+.9,.5))]
             lab.append(box(1395,470,860,680,(16,22,38,215),A(u,s+.1,.5,o-.4),24))
             for i,(nm,v,col) in enumerate((('exposed',.488,(255,150,130)),('sibling',.515,(140,205,255)))):
                 x=1230+i*330;aa=A(u,s+.3+i*.4,.6,o-.4);h=v*820*K(u,s+.3+i*.4,1.4);lab+=[box(x,740-h/2,170,h,col+(255,),aa,10),T(nm,x,785,36,col,aa),T(('48.8%','51.5%')[i],x,740-h-34,38,WHT,aa)]

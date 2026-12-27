@@ -16,7 +16,7 @@ def tiled(y,c1,c2,n=1.5,z0=-7.,z1=8.):
     for i in range(-13,14):
         for j in range(int((z1-z0)/n)):W.append((i*n,y-.1,z0+(j+.5)*n));K.append((C_(c1) if (i+j)%2 else C_(c2))*(.9+.15*r.random()))
     return mat(blocks(W,[(n-.03,.2,n-.03)],K,.03,gloss=.55),'paint')
-def wall(col,y,wains=None,z=-6.3,top=13.,rail='b9793f',stripe=0.):
+def wall(col,y,wains=None,z=-6.3,top=17.,rail='b9793f',stripe=0.):
     """papered wall, with painted boards below a rail when wains is given"""
     r=np.random.default_rng(3);x=np.arange(-20,20.1,1.0);o=[mat(blocks([(a,y+top/2,z) for a in x],[(1.0,top,.3)],[C_(col)*(1+(stripe if i%2 else -stripe)) for i in range(len(x))],.012),'paper')]
     if wains:

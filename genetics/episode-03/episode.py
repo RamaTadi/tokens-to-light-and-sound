@@ -2,6 +2,8 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','common'))
 from kit import *
+import rooms,sets
+from mini import torus,lathe,blocks
 NTS={(l,f):nt_simple(l,f,0) for l in 'ATCGU' for f in (0,1)}
 EX=[rgb(h) for h in ('3fe0c8','ffd25e','ff7ac0','7ab8ff')];EXT=[(90,240,215),(255,214,110),(255,150,200),(150,200,255)]
 @lru_cache(None)
@@ -13,17 +15,25 @@ def page():
         while p<.85:
             q=min(p+.07+r.random()*.13,.9);f=lambda v_:[v_,yy,.12*np.sin(v_*1.6+yy*.8)+.035];o.append(cap(f(p),f(q),.03,BASE['AUCG'[r.integers(4)]]*.8,.15));p=q+.1
     return np.concatenate(o)
+# Idea: the book stays in, a copy goes out. Subject: the master book on its lectern, then one page landing in the kitchen.
 def s_open(u,d,t,c):
-    P=[dust(t)];lab=[];lib=c('But the master');kit_=c('And the kitchen');ph=K(u,c('You would photocopy'),1.6);fol=c('Today we')
-    k=K(u,kit_,1.6);x=lerp(0,-5.2,k)
-    P+=[place(nucleus(),(x,0,0),lerp(2.0,1.75,k),rot('y',u*.07)),place(open_book(hl=(1,3,8)),(x,0,3.9),lerp(.62,.52,k))]
-    if k>0:P.append(kitchen_at((6.2+(1-k)*9,.0,0),1.12,u,rot('y',-.22)))
-    if ph>0:
-        g=K(u,c('That is exactly'),3.0);q=lerp(v3(x,0,4.4),v3(1.9,1.8,1.5),g)+v3(0,np.sin(g*np.pi)*2.0,0)
-        P+=[glow(q,2.2,MRNA,.35*ph),place(page(),q,.62*ph,rot('y',np.sin(u*1.4)*.35)@rot('z',.12*np.sin(u)))]
-    lab+=tag('the library',scr(x,0,0)[0],885,A(u,lib),36,color=LILAC)+[L('the kitchen',868,kit_+.6,u,44,GLD,scr(6.2,0)[0])]
-    lab+=heads(u,c,('Somewhere in','an order comes in'),('The recipe is','the recipe: one page of the master book'),('But the master','the book never leaves the library'),('And the kitchen','proteins are made outside'),('If you had','so… what would you do?'),('You would photocopy','photocopy the page',68,MINT),('Today we','THE READER',100))+[L('Episode 3',205,fol+.6,u,44,SOFT)]
-    return out(np.concatenate(P),[np.sin(u*.12)*.8,.3,19],ap=1.6,lab=lab,bloom=.2)
+    lib=c('But the master');kt=c('And the kitchen');ask=c('If you had');cp=c('You would photocopy');go=c('That is exactly');fol=c('Today we');ph=K(u,cp,1.6);P=[]
+    if u<kt or ask<=u<go+2.2:
+        room,light=sets.library(u,False,False);P=[room];g=K(u,go,2.4);k=K(u,lib,1.6)*(1-K(u,ask,1.2))
+        P+=[rooms.stand(0,-1.25,1.5,1.25,-4.0),place(open_book(hl=(1,3,8)),(0,.35,1.6),.92,rot('x',-.10)@rot('y',.06*np.sin(u*.4)))]
+        if k>0:
+            a=np.linspace(0,1,44);q=np.stack([-2.6+5.2*a,-.1-1.5*np.sin(a*np.pi)*.55,np.full(44,3.0)],1)[:max(2,int(44*k))];P.append(sph(q[::2],.13,rgb('d8b45a'),.12));P.append(tube(q,.05,rgb('d8b45a'),.1))
+        if ph>0:q=lerp(v3(1.1,.4,3.),v3(4.6,.7,3.6),ph)+v3(6*g**1.6,g*1.6,0);P+=[glow(q,2.0,MRNA,.30*ph),place(page(),q,.62*ph+.001,rot('y',np.sin(u*1.4)*.3)@rot('z',.1*np.sin(u)))]
+        P+=[lamp((-4,3.,6),rgb('ffc58a')*1.6,9.),lamp((4,3.,6),rgb('ffc58a')*1.2,9.)];eye=[np.sin(u*.15)*1.1,.7,lerp(17,14.5,min(1,u/ask))];tg=[0,.3,0]
+    else:
+        room,light=rooms.kitchen_room(u);P=[room,rooms.table(-1.2,8.6,-1.35,1.4,'8a5a36',2.4)];eye=[np.sin(u*.15)*.8,.6,18.5];tg=[0,.2,0]
+        P+=[mat(place(lathe([(0,0),(.4,.02),(.95,.10),(1.0,.15),(.6,.10),(0,.09)],rgb('efe2c4')*.9,(0,0,0),40,gloss=.7),(4.6,-1.34,1.5),1.25),'paint')]
+        if u>=go:
+            g=K(u,fol-.6,2.2);q=lerp(v3(-9,4,4),v3(1.5,.15,1.9),g)+v3(0,np.sin(g*np.pi)*.8,0);P+=[glow(q,1.8,MRNA,.22),place(page(),q,.72,rot('y',.25*(1-g)+.12)@rot('x',-.2*g)@rot('z',(1-g)*.3*np.sin(u*2)))]
+            f=K(u,fol+1.8,1.6)
+            if f>0:P.append(protein(1,(4.6,-.45,1.5),u*.5,None,.8*f))
+    lab=heads(u,c,('Somewhere in','an order comes in'),('The recipe is','the recipe: one page of the master book'),('But the master','the book never leaves the library'),('And the kitchen','proteins are made outside'),('If you had','so… what would you do?'),('You would photocopy','photocopy the page',68,MINT),('That is exactly','the copy goes out, the book stays',58,MINT),('Today we','THE READER',100))+[L('Episode 3',215,fol+.6,u,44,SOFT)]
+    return rooms.frame(P,(np.zeros((0,13),np.float32),light),eye,tg,ap=2.,bloom=.2,lab=lab)
 TSEQ='GCATGCCGTAAGCTTGACGA'
 def s_copyout(u,d,t,c):
     P=[dust(t)];n=len(TSEQ);xs=(np.arange(n)-(n-1)/2)*1.05;t0=c('It settles');t1=c('Behind the reader')
@@ -44,7 +54,7 @@ def s_copyout(u,d,t,c):
     if sw>0:
         for i,l in enumerate(TSEQ):
             if l=='T' and i>0 and xs[i]<px-4.2:P.append(glow([xs[i],-3.0,2.6],.9,BASE['U'],.8*sw*(.7+.3*np.sin(u*5))))
-    lab=heads(u,c,('First, the reader','the reader'),('It settles','it opens the two strands'),('Then it moves','and builds a matching copy'),('The copy is not','not DNA…'),('It is a close','RNA: a close cousin',72,MINT),('RNA has one','one strand, not two'),('And it uses','four letters, one swap'),('Wherever you','T in DNA becomes U in RNA',62,(215,150,255)),('So A, T, G','A T G  becomes  A U G',66),('Copying a','copying a gene into RNA'),('Transcription','TRANSCRIPTION',88,GLD),('It means','“writing across”',62,GLD),('Behind the','the master book is untouched',58,MINT))
+    lab=heads(u,c,('First, the reader','the reader'),('It settles','it opens the two strands'),('Then it moves','and builds its partner'),('The copy is not','not DNA…'),('It is a close','RNA: a close cousin',72,MINT),('RNA has one','one strand, not two'),('And it uses','four letters, one swap'),('Wherever you','T in DNA becomes U in RNA',62,(215,150,255)),('So A, T, G','A T G  becomes  A U G',66),('Copying a','copying a gene into RNA'),('Transcription','TRANSCRIPTION',88,GLD),('It means','“writing across”',62,GLD),('Behind the','the master book is untouched',58,MINT))
     lab+=tag('the book: DNA',250,215,A(u,t0+1),32,color=SKY)+tag('the copy: RNA',250,905,A(u,c('The copy is not'),.6,c('Copying a')),32,color=MINT)
     return out(np.concatenate(P),[np.sin(u*.1)*1.2,.4,20],ap=1.4,lab=lab)
 def msg(x0,x1,y,z,k,cut,t,lens=(2.4,3.0,1.8,2.6),keep=(0,1,2,3),em=.3):
@@ -77,7 +87,7 @@ def s_splice(u,d,t,c):
         if u>sw:
             a=A(u,sw+1.2);f=np.linspace(0,1,40)[:,None];q=lerp(v3(-5,.6,0),v3(3.8,.6,0),f)+np.sin(f*np.pi)*v3(0,2.3,0);P.append(tube(q[:max(2,int(40*a))],.07,rgb('7cf05a'),.8))
         X=scr(-5.0,0,0,18)[0];lab+=[T('a switch inside an intron',X,745,38,MINT,s),T('the milk-digesting gene',scr(3.75,0,0,18)[0],745,38,GLD,A(u,sw+.6)),T('the gene next door',X,800,32,SOFT,A(u,sw+.6))]
-    lab+=heads(u,c,('But this first','a rough draft'),('In our recipes','paragraphs… and long interruptions'),('A bit like','like a magazine full of adverts'),('The useful paragraphs are called','EXONS  =  paragraphs we keep',66,GLD),('The adverts are','INTRONS  =  the adverts',66,LILAC),('So the cell','out come the scissors'),('It snips','cut the adverts, join the paragraphs'),('This is called splicing','SPLICING',88,GLD),('Messenger RNA','messenger RNA  (mRNA)',80,MINT),('It carries','the message for the kitchen'),('Do not be too','don’t be too rude about adverts'),('Some of them hide','some hide switches',62,MINT),('The switch that','a milk switch, next door to its gene',56,MINT))
+    lab+=heads(u,c,('But this first','a rough draft'),('In our recipes','paragraphs… and long interruptions'),('A bit like','like a magazine full of adverts'),('The useful paragraphs are called','EXONS  =  paragraphs we keep',66,GLD),('The adverts are','INTRONS  =  the adverts',66,LILAC),('So the cell','out come the scissors'),('It snips','cut the adverts, join the paragraphs'),('This is called splicing','SPLICING',88,GLD),('Messenger RNA','messenger RNA  (mRNA)',80,MINT),('It carries','the message for the kitchen'),('Do not be too','don’t be too rude about adverts'),('Some of them hide','some hide switches',62,MINT),('The switch that','a milk switch, in the recipe next door',56,MINT))
     return out(np.concatenate(P),[0,0,18],ap=1.3,lab=lab)
 def s_choices(u,d,t,c):
     P=[dust(t)];lab=[];L_=(2.3,2.3,2.3,2.3);r1=c('In one cell');r2=c('In another cell');pr=c('Two different messages');end=c('So twenty thousand')
@@ -123,7 +133,7 @@ def s_amino(u,d,t,c):
             if on:P.append(glow(pt[i],1.25,(rgb('ffe08a') if u<c('Some love') else rgb('4fb8ff') if u<c('Some carry') else rgb('ff5a5a')),.45))
         eye=[np.sin(u*.2)*1,.2,18.5]
     else:
-        P.append(dust(t));b=c('When you digest');k=K(u,b+2.2,1.8);m=K(u,b+4.6,2.4);r=np.random.default_rng(7);n=20
+        room=rooms.kitchen_room(u);P+=[rooms.table(-9.4,9.4,-1.45,2.,'8a5a36',4.2)];b=c('When you digest');k=K(u,b+2.2,1.8);m=K(u,b+4.6,2.4);r=np.random.default_rng(7);n=20
         FX=v3(-6,0,6);A0=np.array([[FX[i%3],.2,.2] for i in range(n)])+(r.random((n,3))-.5)*[1.7,.8,.5];sc=(r.random((n,3))-.5)*[17,7,3];o_=r.permutation(n);ln=np.stack([(o_-9.5)*.78,np.sin(o_*.9)*.8,np.cos(o_*.9)*.8],1)
         pt=lerp(lerp(A0,sc,k),ln,m)
         for j,q in enumerate(('beans','fish','egg')):
@@ -134,6 +144,7 @@ def s_amino(u,d,t,c):
         for i,s in enumerate(('beans','fish','egg')):lab+=tag(s,(465,960,1455)[i],800,A(u,f0+.5+i*.35,.4,b+2.0),40)
         eye=[np.sin(u*.2)*1,.2,18.5]
     lab+=heads(u,c,('Now the message','out through a pore, to the kitchen'),('What is the','what does the kitchen build with?'),('Remember that','a chain of small beads'),('Those beads','AMINO ACIDS  =  the beads',76,GLD),('There are twenty','20 standard kinds',68),('Some are big','big and small'),('Some love','some love water, some hide from it',56,SKY),('Some carry','some carry a tiny charge',58,ROSE),('Many of them','many come from your food'),('When you digest','old beads, new order',62,MINT))
+    if u>=f0:return rooms.frame(P,room,[np.sin(u*.2)*.8,1.1,18.5],[0,.1,0],ap=2.4,lab=lab)
     return out(np.concatenate(P),eye,ap=1.6,lab=lab,bg=TEAL)
 def s_codon(u,d,t,c):
     P=[dust(t)];lab=[];one=c('One letter each');two=c('Two letters at');three=c('But three at');tab=c('Most codons')
@@ -157,16 +168,16 @@ def s_codon(u,d,t,c):
                 if a_=='AUG' and u>c('And A, U, G'):col=(40,150,96,255)
                 if aa=='L' and u>c('Several words'):col=(196,150,36,255)
                 al=A(u,tab+.03*q+.08*r);lab+=[box(x,y,102,128,col,al,14),T(a_,x,y-22,36,tc,al),T('stop' if aa=='*' else 'start' if a_=='AUG' else '•',x,y+30,26 if aa=='*' or a_=='AUG' else 40,SOFT if aa=='*' or a_=='AUG' else tuple(int(255*v**(1/1.6)) for v in AMINO['FLSYCWPHQRIMTNKVADEG'.index(aa)%10]),al)]
-    lab+=heads(u,c,('So here is','the translation problem'),('How do four','4 letters, 20 beads?',64),('One letter each','one letter at a time'),('Two letters at','two at a time'),('But three at','three at a time'),('So the message is','CODON  =  a three-letter word',76,GLD),('Most codons','most codons name one bead'),('Three of them','three mean stop',62,ROSE),('And A, U, G','AUG means start',62,MINT),('Several words','six different words, same bead (leucine)',54,GLD),('Remember that','remember this for the typos',54,GLD))
+    lab+=heads(u,c,('So here is','the translation problem'),('How do four','4 letters, 20 beads?',64),('One letter each','one letter at a time'),('Two letters at','two at a time'),('But three at','three at a time'),('So the message is','CODON  =  a three-letter word',76,GLD),('Most codons','most codons name one bead'),('Three of them','three mean stop',62,ROSE),('And A, U, G','AUG  =  start, and a bead too',62,MINT),('Several words','six different words, same bead (leucine)',54,GLD),('Remember that','remember this for the typos',54,GLD))
     return out(np.concatenate(P),[np.sin(u*.15)*.6,0,19],ap=1.0,lab=lab)
 def tube_glass(x,y,z,liquid,em=.2):
     a=np.linspace(0,2*np.pi,20);rim=np.stack([x+np.cos(a)*.27,np.full(20,y+1.25),z+np.sin(a)*.27],1)
     return np.concatenate([cap([x,y-.75,z],[x,y+.1,z],.275,liquid,em),cap([x,y+.1,z],[x,y+1.0,z],.265,rgb('9fb4d0'),.05),tube(rim,.06,rgb('e8f1ff'),.2)])
 def s_nirenberg(u,d,t,c):
-    P=[dust(t,(1,.8,.5))];lab=[];idea=c('Make a nonsense');tubes=c('There are twenty');hit=c('At about three');nm=c('The bead is called');dic=c('By nineteen')
-    P+=[slab((2.6,-3.2,-.5),(14.5,.3,3),rgb('8a5f3c')),slab((2.6,-4.6,-1.2),(13.8,2.6,.3),rgb('5a3f2c'))]
-    if u<tubes:P+=[person(-8.7,'man','8fd0ff',1.4,-4.0,skin='fair',hair='dark',style='short',fit='jacket',pose='talk',turn=.25)]
-    P+=[person(-6.1,'man','ffd38a',1.4,-4.0,.3,skin='fair',hair='brown',style='side',fit='coat',pose='point' if idea<u<tubes or u>hit else 'hold',turn=.4)]
+    P=[];lab=[];idea=c('Make a nonsense');tubes=c('There are twenty');hit=c('At about three');nm=c('The bead is called');dic=c('By nineteen')
+    P+=[rooms.table(-3.6,8.8,-2.85,.2,'8a5a36',3.4)]
+    if u<tubes:P+=[person(-8.7,'man','8fd0ff',1.4,-3.8,1.,skin='fair',hair='dark',style='short',fit='jacket',pose='talk',turn=.25)]
+    P+=[person(-6.1,'man','ffd38a',1.4,-3.8,1.,skin='fair',hair='brown',style='side',fit='coat',pose='point' if idea<u<tubes or u>hit else 'hold',turn=.4)]
     if u>=idea and u<tubes:
         k=K(u,idea,1.0);n=16;dr=K(u,c('Drop it'),2.2);x=(np.arange(n)-7.5)*.72;ln=np.stack([x+2.8,np.full(n,1.8)+np.sin(x+u)*.2,np.zeros(n)],1);inn=np.stack([np.full(n,2.8),np.linspace(1.0,-1.6,n),np.zeros(n)],1);q=lerp(ln,inn,dr)
         P.append(tube(q,.12,MRNA,.4))
@@ -188,7 +199,7 @@ def s_nirenberg(u,d,t,c):
     lab+=heads(u,c,('How did anyone','who cracked the code?'),('It is May','May 1961, near Washington'),('Marshall Nirenberg',''),('Make a nonsense','a message with only one letter',58),('Then see which','which bead gets used?'),('There are twenty','20 beads to test, one by one'),('At about three','about 3 in the morning',62,GLD),('The bead is called','phenylalanine',66,GLD),('The first word','the first word, cracked',66),('By nineteen','1966: the whole dictionary',64),('And nearly every','nearly all life shares this code',62,MINT),x=1010)
     if u>=dic:
         for i in range(64):lab.append(box(620+(i%16)*66,250+(i//16)*66,56,56,tuple(int(255*v**(1/1.6)) for v in AMINO['FLSYCWPHQRIMTNKVADEG*'.index(CODE['UCAG'[i//16]+'UCAG'[i%16//4]+'UCAG'[i%4]])%10])+(255,),A(u,dic+i*.03),8))
-    return out(np.concatenate(P),[np.sin(u*.08)*.8,.2,19],ap=1.2,bg=ROOM,lab=lab,fog=.01)
+    return rooms.frame(P,rooms.night_lab(u,.9,1.),[np.sin(u*.08)*.8,.4,19],[0,.2,0],ap=2.2,lab=lab)
 @lru_cache(None)
 def _adaptor(col,dev):
     """travel plug seen from the side: two metal pins on the left; dev adds a cable instead of holes"""
@@ -226,8 +237,9 @@ def s_trna(u,d,t,c):
     lab+=heads(u,c,('There is still','a gap'),('A codon does','a word looks nothing like a bead'),('So who','who does the matching?'),('Small adaptors','small adaptors',66,GLD),('One end has','one end: three letters',60,SKY),('The other end','other end: the right bead',60,GLD),('They are called','TRANSFER RNA  (tRNA)',80,GLD),('Think of them','like a travel plug'),('One side fits','one side fits the wall'),('The other side fits','the other fits your device'),('And the pairing','A with U,  C with G',66),y=90)
     return out(np.concatenate(P),eye,ap=1.3,lab=lab)
 RSEQ='GGCAAUGGCUUUUGAAACUCCUUAAGCA';RST=4
+# Idea: the cook reads three letters and adds one bead. Subject: the ribosome at work on a kitchen table. Place: the kitchen by day, soft behind it.
 def s_ribosome(u,d,t,c):
-    P=[dust(t)];lab=[];cl=K(u,c('It clamps'),1.6);t0=c('An adaptor');ts=c('Then it reaches');n=6;st=(ts+.6-t0)/n;s=np.clip((u-t0)/st,0,n);e=int(min(s,n));f=s-e;rel=K(u,c('The chain is let'),2.0)
+    P=[rooms.table(-13,13,-3.0,.4,'8a5a36',5.5)];lab=[];cl=K(u,c('It clamps'),1.6);t0=c('An adaptor');ts=c('Then it reaches');n=6;st=(ts+.6-t0)/n;s=np.clip((u-t0)/st,0,n);e=int(min(s,n));f=s-e;hp=K(u,c('A helper steps in'),1.0);rel=K(u,c('A helper steps in')+1.3,2.0)
     sp=.95;sh=ease((f-.62)/.34) if e<n else 0;slide=lerp(4,0,K(u,c('It clamps')+1.0,2.2));pos=e+sh-1
     X=lambda j:(j-RST-1-3*(pos+0))*sp+slide*sp
     x=np.linspace(-13,13,50);P.append(tube(np.stack([x,np.full(50,-1.62),np.full(50,1.2)],1),.15,MRNA,.45))
@@ -249,9 +261,10 @@ def s_ribosome(u,d,t,c):
             if q<m-1:b2=b-1;w=v3(hx-.2-.66*b2,3.2+.42*np.sin(b2*1.1),1.25)+v3(rel*7.5,-rel,rel*1);P.append(cap(up,w,.13,BACK,.1))
         if e<n and f<.5:
             k=ease(f/.4);cx=X(RST+1+3*e);P.append(sph(v3(cx+(1-k)*6-.2,.1+1.55+(1-k)*2.5+1.57,1.2+(1-k)*2),.42,AMINO[(e*3+1)%10],.25))
+    if hp>0:P.append(blob(lerp(v3(9,5,4),v3(X(RST+1+18),.75,1.5),hp)+[0,rel*.2,0],.85,'c98a2e',12,n=7))
     zz=A(u,ts);P.append(glow([X(RST+1+18),-1.2,1.6],2.0,rgb('ff4050'),.5*zz))
-    lab+=heads(u,c,('And here is','the cook'),('A huge machine','RIBOSOME',84,GLD),('It clamps','find the start word: AUG',60,MINT),('An adaptor','match, bring a bead'),('The two beads','join the beads'),('The ribosome shifts','move along three letters'),('Next word','next word, next bead',60,GLD),('In our cells','about 5 to 6 beads a second',60),('Then it reaches','stop word: UAA',62,ROSE),('No adaptor fits','no adaptor fits',60,ROSE),('The chain is let','the chain is released',60,MINT),('Turning the','TRANSLATION',88,GLD),('From the language','letters into beads',62,GLD),y=80)
-    return out(np.concatenate(P),[np.sin(u*.12)*1.0,.8,20.5],[0,.8,0],ap=1.1,lab=lab,bg=WARM)
+    lab+=heads(u,c,('And here is','the cook'),('A huge machine','RIBOSOME',84,GLD),('It clamps','find the start word: AUG',60,MINT),('An adaptor','match, bring a bead'),('The two beads','join the beads'),('The ribosome shifts','move along three letters'),('Next word','next word, next bead',60,GLD),('In cells like','about 5 to 6 beads a second',60),('Then it reaches','stop word: UAA',62,ROSE),('No adaptor fits','no adaptor fits',60,ROSE),('A helper steps in','a helper lets the chain go',60,MINT),('Turning the','TRANSLATION',88,GLD),('From the language','letters into beads',62,GLD),y=80)
+    return rooms.frame(P,rooms.kitchen_room(u),[np.sin(u*.12)*1.0,1.3,20.5],[0,.8,0],ap=2.6,lab=lab)
 def s_fold(u,d,t,c):
     P=[dust(t)];lab=[];k=K(u,c('Some beads hide'),6.5);n=46;gr=c('A long groove');po=c('A pocket');ms=c('Get the fold');od=c('The order of')
     core=np.linalg.norm(FOLDS[3],axis=1)<np.median(np.linalg.norm(FOLDS[3],axis=1));col=np.where(core[:,None],rgb('ffb03d'),rgb('4fb0ff'))

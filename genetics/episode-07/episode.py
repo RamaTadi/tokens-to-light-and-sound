@@ -2,6 +2,7 @@
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','common'))
 from kit import *
+import sets
 RD=rgb('ff4a5a');GRN=rgb('46d98c');TINTS=('8fb8ff','ffd38a','ff9fc0','9fe8c8','c9a8ff')
 HEXB={'A':(70,205,130),'T':(255,105,150),'C':(80,170,255),'G':(255,205,80)}
 SEQ7='GATTCCATGGCATTGCAAGTC'
@@ -57,8 +58,8 @@ def _cot():
         a_,b_=np.array(R[i]),np.array(R[(i+1)%4]);top=.75;o.append(cap([*a_,top],[*b_,top],.13,wd,.06));o.append(cap([*a_,-.75],[*b_,-.75],.12,wd,.06));o.append(cap([*a_,-1.0],[*a_,top+.12],.16,wd*1.1,.06));n=9 if i%2==0 else 6
         for k in range(1,n):x=lerp(a_,b_,k/n);o.append(cap([*x,-.75],[*x,top],.055,wd*1.15,.06))
     return np.concatenate(o)
-def cot(pos,s=1.,breath=0.):
-    B=people.baby().copy();x=B[:,1];z=B[:,3];B[:,3]=z+.035*breath*np.exp(-((x-.35)/.7)**2)*(z>.1);return place(np.concatenate([_cot(),B]),pos,s,rot('x',-.5)@rot('z',-.42))
+def cot_flat(breath=0.):
+    B=people.baby().copy();x=B[:,1];z=B[:,3];B[:,3]=z+.035*breath*np.exp(-((x-.35)/.7)**2)*(z>.1);return np.concatenate([_cot(),B])
 def drip(x,y=-3.6,h=7.):
     """hospital stand with a bag of clear liquid; returns the prims, the bag hangs to the right"""
     b=rgb('b9c4d8')*.7
@@ -215,7 +216,10 @@ def s_victoria(u,d,t,c):
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=RED if u<su else BLUE)
 def s_baby(u,d,t,c):
     P=[dust(t)];lab=[];bb=c('A baby in');tm=c('A team built');sd=c('They sent');yr=c('A year later');dc=c('His doctors');cu=c('They do not');one=c('It was one child');bu=c('But it showed')
-    if u<tm:P.append(cot((.5,.35,0),lerp(1.4,1.52,K(u,bb,6)),np.sin(u*2.2)));lab+=[T('Philadelphia, 2025',330,800,44,SOFT,A(u,bb+.4))]
+    if u<tm:
+        room,light=sets.nursery(cot_flat(np.sin(u*2.2)),u);k=ease(u/tm)
+        lab=heads(u,c,('In twenty twenty-five','another first'),('A baby in','a rare typo lets poison build up'),y=90)+[T('Philadelphia, 2025',W/2,175,42,GLD,A(u,bb+.4))]
+        return out(room,[lerp(3.6,2.3,k),lerp(8.2,6.9,k),lerp(11.6,9.4,k)],[.5,lerp(.1,-.5,k),-.9],fov=44,focus=lerp(14.5,12.2,k),ap=1.3,bg=(rgb('1a120c'),rgb('6a4a34'),light),bloom=.22,fog=.008,lab=lab)
     elif u<sd:
         k=K(u,tm+3.4,.8);s=SEQ7[:10]+('A' if k<.5 else 'G')+SEQ7[11:];P.append(ladder(s,.6,bad=10 if k<.5 else None,lit=(10,) if k>.5 else ()));P.append(pencil((.15,lerp(6,2.7,K(u,tm+1.6,1.4)),1.2),.55,-1.2))
         for i in range(6):a=A(u,tm+.5*i);lab+=[box(560+i*160,800,130,100,(240,232,214,255),a,12),T(str(i+1),560+i*160,800,54,(28,24,30),a,'ExtraBold',True)]

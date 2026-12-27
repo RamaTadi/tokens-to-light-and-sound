@@ -55,7 +55,7 @@ def s_open(u,d,t,c):
             else:
                 q=np.random.default_rng(2).normal(0,1,(n,3))*[1.4,1.4,.6]*min(1,.25+g);P+=[memb(x+[0,.2,0],.85*(1-b)+.01,rgb('ffb08a'),.4,[[1+i%7,2,3]]) for i,x in enumerate(q)]+[sph(q+[0,.2,.2],.16*(1-b)+.01,RD,.9)]
         if b>0:
-            p=person(0,'woman','ff9fc0',1.3*b,-3.3);p[:,8:11]=lerp(p[:,8:11],RD,.55*(1-.6*K(u,ra+1,1)));P+=[p,glow([0,0,-2],4.6,GOLD,.35*b)]
+            p=person(0,'woman','ff9fc0',1.3*b,-3.3);q=p[np.random.default_rng(7).choice(len(p),150,False)];P+=[p,sph(q[:,1:4]+q[:,4:7]*.02,.035*b*(1-.6*K(u,ra+1,1))+.001,RD,1.),glow([0,0,-2],4.6,GOLD,.35*b)]
         lab+=[T('the same typo in every cell',W/2,900,42,SOFT,A(u,wh+5))]
     lab+=heads(u,c,('In the comics','a flash… and a superhero?'),('Here is what','what really happens'),('Radiation damages','each cell damaged in a different place',56),('Most of those','most repair themselves'),('Some die','some die'),('No new power','no shared instruction, no new power',56,ROSE),('To change a whole','it must be there from the first cell',56),('And very rarely','SUPERPOWERS AND BROKEN WORDS',76,GLD))+[L('Episode 5',190,ra+.5,u,44,SOFT)]
     return out(np.concatenate(P),[np.sin(u*.12)*.8,.2,19],ap=1.2,lab=lab)

@@ -142,6 +142,13 @@ def nt_simple(letter,flip,new):
 STREAM=np.stack([rng.random(2600)*2-1,rng.random(2600),rng.random(2600)],1);STL=rng.integers(0,4,2600)
 # ---------- scenes: return (prims, eye, target, fov, focus, aperture, bgEdge, bgCentre, bloom, fog, labels) ----------
 BG=(rgb('03040d'),rgb('172a63'))
+LIGHT=dict(dir=(.5,.75,.55),key=(1.,.94,.86),fill=(.24,.28,.47),shadow=.7,haze=0.,reach=13.,exposure=1.06)
+def header(eye,tg,fov,focus,ap,bg,bloom,fog,n):
+    """camera, background and light for the renderer; bg may carry a third item, a dict that changes LIGHT"""
+    l={**LIGHT,**(bg[2] if len(bg)>2 else {})};return np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,n,*l['dir'],*l['key'],*l['fill'],l['shadow'],l['haze'],l['reach'],l['exposure']],np.float32)
+def mat(P,name):
+    """give the shapes in P a surface pattern: wood, cloth, plaster, tissue or stone (it stays fixed to the set, so use it on things that stand still)"""
+    P=P.copy();k=np.isin(P[:,0],(0,1,5));P[k,11]=P[k,11]%10+10*(1+('wood','cloth','plaster','tissue','stone').index(name));return P
 def out(P,eye,tg=(0,0,0),fov=38,focus=None,ap=2.2,bg=BG,bloom=.16,fog=.03,lab=()):
     eye=np.array(eye,float);tg=np.array(tg,float)
     return P,eye,tg,fov,np.linalg.norm(eye-tg) if focus is None else focus,ap,bg,bloom,fog,lab
@@ -257,7 +264,7 @@ def paste(img,im,cx,cy,al):
 def frame(proc,t):
     i=next((j for j,s in enumerate(TL) if t<s['start']+s['dur']),len(TL)-1);sc=TL[i];u=t-sc['start'];d=sc['dur']
     P,eye,tg,fov,focus,ap,bg,bloom,fog,lab=S[sc['name']](u,d,t)
-    hd=np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,len(P)],np.float32)
+    hd=header(eye,tg,fov,focus,ap,bg,bloom,fog,len(P))
     proc.stdin.write(hd.tobytes()+np.ascontiguousarray(P,np.float32).tobytes());proc.stdin.flush()
     buf=proc.stdout.read(W*H*3);img=Image.frombuffer('RGB',(W,H),buf).convert('RGBA')
     for text,(x,y),size,color,al in lab:paste(img,textimg(text,size,color),x,y,float(al))

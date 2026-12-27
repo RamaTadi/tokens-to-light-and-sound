@@ -2,7 +2,7 @@ import os,sys,re,json,subprocess,time,numpy as np
 from PIL import Image,ImageDraw
 from film import *
 from film import TL
-import shapes,people,kit
+import shapes,people,kit,sets
 from functools import lru_cache
 BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'))
 def A(u,t0,fade=.6,t1=1e9):return float(ease((u-t0)/fade)*(1-ease((u-t1)/fade)))
@@ -62,9 +62,9 @@ def s_cell(u,d,t,c):
         return out(np.concatenate(parts),[1.2*np.sin(v*2),-z*.3,z],focus=z-2.6*(1-peel),ap=2.0,bg=WARM,fog=.012,
                    lab=[L('cells',110,c[4],u,84,t1=c[5]),L('surface: flat dead cells, no nucleus',110,c[5],u,50,t1=c[6]),L('deeper: living cells',110,c[6]+.6,u,56)])
     if u<c[12]:
-        v=(u-c[7])/(c[12]-c[7]);parts=[xf(NUC,rot('y',u*.1)),dust(t)]
-        return out(np.concatenate(parts),[2*np.sin(v*1.5-.7),2,lerp(21,16,v)],ap=2.4,bg=WARM,
-                   lab=[L('one cell: a small, busy workshop',110,c[7],u,56),L('takes in supplies',300,c[8],u,40,x=340),L('makes things',540,c[9],u,40,x=300),L('throws out rubbish',780,c[10],u,40,x=340),L('can often copy itself',540,c[11],u,40,x=1620)])
+        v=(u-c[7])/(c[12]-c[7]);P,light=sets.cell_inside(u)
+        return out(np.concatenate([P,dust(t)]),[3.4*np.sin(v*1.5-.7),1.7,lerp(19.6,17.6,ease(v))],[0,.25,0],fov=44,focus=lerp(19.4,17.4,ease(v)),ap=1.5,bg=(rgb('0a0614'),rgb('4a1c4a'),light),bloom=.22,
+                   lab=[L('one cell: a small, busy workshop',80,c[7],u,56),L('takes in supplies',300,c[8],u,40,x=270),L('makes things',540,c[9],u,40,x=1690),L('throws out rubbish',800,c[10],u,40,x=270),L('can often copy itself',800,c[11],u,40,x=1690)])
     z=np.exp(lerp(np.log(7),np.log(44),ease((u-c[12])/5)))
     return out(np.concatenate([CELLALL,dust(t)]),[0,-z*.16,z],focus=z,ap=2.2,bg=WARM,fog=.012,lab=[L('about 30,000,000,000,000 cells',110,c[13],u,70)])
 def s_protein(u,d,t,c):
@@ -104,10 +104,14 @@ def s_nucleus(u,d,t,c):
         v=u-c[4]
         return out(np.concatenate([xf(RBC,rot('y',v*.04),(v*.12,0,0)),dust(t)]),[0,0,lerp(17,14,v/(c[8]-c[4]))],ap=2.4,bg=(rgb('100204'),rgb('4a101a')),
                    lab=[L('red blood cells: no nucleus',110,c[5],u,62,t1=c[6]),L('counted one by one, most of your cells are these',110,c[6],u,50)])
+    if c[1]-.3<=u<c[3]:
+        v=ease((u-c[1]+.3)/(c[3]-c[1]+.3));P,light=sets.library(u)
+        return out(P,[lerp(1.6,.5,v),lerp(-2.2,-.9,v),lerp(14.,11.8,v)],[-.1,lerp(1.0,1.4,v),-10],fov=54,focus=lerp(17,15,v),ap=.8,bg=(rgb('0a0805'),rgb('3a2f28'),light),bloom=.3,fog=.012,
+                   lab=[L('the nucleus is the library',90,c[1],u,64,(255,240,214),t1=c[2]),L('the master books stay inside',90,c[2],u,58,(255,240,214),t1=c[3])])
     if u>=c[8]:v=ease((u-c[8])/(d-c[8]));r=lerp(9,3.6,v);a=.3
     else:v=ease((u-1)/(c[4]-1));r=lerp(19,9.5,v);a=.6-u*.06
     return out(np.concatenate([xf(NUC,rot('y',u*.08)),dust(t),glow([0,0,0],3.4,rgb('8855ff'),.2)]),[r*np.sin(a),r*.15,r*np.cos(a)],focus=max(2.6,r-1.4),ap=2.6,bg=(rgb('10040c'),rgb('3d1a3a')),
-               lab=[L('the nucleus',110,c[0]+1.5,u,76,(225,208,255),t1=c[1]),L('the library: master books stay inside',110,c[1],u,54,t1=c[3]),L('building happens outside',110,c[3],u,54,t1=c[4]),L("let's go in",110,c[8]+4,u,60)])
+               lab=[L('the nucleus',110,c[0]+1.5,u,76,(225,208,255),t1=c[1]-.3),L('building happens outside',110,c[3],u,54,t1=c[4]),L("let's go in",110,c[8]+4,u,60)])
 def s_dna(u,d,t,c):
     if u<c[4]:
         k=1-ease((u-.5)/4);P=thread(k*.8,rgb('6fd8ff'),.13)
@@ -379,7 +383,7 @@ def wraplines(s,n=78):
 def frame(proc,t):
     i=next((j for j,s in enumerate(TL) if t<s['start']+s['dur']),len(TL)-1);sc=TL[i];u=t-sc['start'];d=sc['dur'];c=[q[0] for q in sc['cues']]
     P,eye,tg,fov,focus,ap,bg,bloom,fog,lab=S[sc['name']](u,d,t,c)
-    hd=np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,len(P)],np.float32)
+    hd=header(eye,tg,fov,focus,ap,bg,bloom,fog,len(P))
     proc.stdin.write(hd.tobytes()+np.ascontiguousarray(P,np.float32).tobytes());proc.stdin.flush()
     img=Image.frombuffer('RGB',(W,H),proc.stdout.read(W*H*3)).convert('RGBA')
     for text,(x,y),size,color,al in lab:

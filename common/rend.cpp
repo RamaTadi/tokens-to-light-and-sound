@@ -11,6 +11,7 @@ static inline float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
 static inline V cross(V a,V b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
 static inline V norm(V a){float l=std::sqrt(dot(a,a))+1e-9f;return a*(1/l);}
 static inline float cl(float x,float a=0,float b=1){return x<a?a:x>b?b:x;}
+static const int SM=2048;
 static const int W=2880,H=1620,OW=1920,OH=1080,HW=W/2,HH=H/2;
 struct Prim{float type;V a,b;float r;V c;float em,al;};
 static float hsh(int x,int y,int z){uint32_t h=x*374761393u+y*668265263u+z*1440662683u;h=(h^(h>>13))*1274126177u;return((h^(h>>16))&0xffffff)/16777215.f;}
@@ -20,18 +21,18 @@ static float noise(V p){int x=floorf(p.x),y=floorf(p.y),z=floorf(p.z);float fx=p
 int main(){
  int aw,ah; if(fread(&aw,4,1,stdin)!=1||fread(&ah,4,1,stdin)!=1)return 1;
  vector<uint8_t> atlas(aw*ah); if(fread(atlas.data(),1,atlas.size(),stdin)!=atlas.size())return 1; // square glyphs side by side
- vector<V> col(W*H),nor(W*H);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
+ vector<V> col(W*H),nor(W*H),ray(HW*HH),ray2(HW*HH);vector<float> sun(SM*SM);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
  vector<V> hdr(W*H),out(OW*OH);vector<float> zo(OW*OH);vector<uint8_t> px(OW*OH*3);
  int frame=0;
  for(;;){
-  float h[18]; if(fread(h,4,18,stdin)!=18)break; // eye3 tgt3 fov focus aperture bgTop3 bgCen3 bloom n
-  V eye(h[0],h[1],h[2]),tg(h[3],h[4],h[5]);float fov=h[6],focus=h[7],apert=h[8];V bgE(h[9],h[10],h[11]),bgC(h[12],h[13],h[14]);float bloomK=h[15],fogK=h[16];int n=(int)h[17];
+  float h[31]; if(fread(h,4,31,stdin)!=31)break; // eye3 tgt3 fov focus aperture bgEdge3 bgCentre3 bloom fog n | light: dir3 key3 fill3 shadow haze reach exposure
+  V eye(h[0],h[1],h[2]),tg(h[3],h[4],h[5]);float fov=h[6],focus=h[7],apert=h[8];V bgE(h[9],h[10],h[11]),bgC(h[12],h[13],h[14]);float bloomK=h[15],fogK=h[16];int n=(int)h[17];V ldir(h[18],h[19],h[20]),keyC(h[21],h[22],h[23]),fillC(h[24],h[25],h[26]);float shK=h[27],haze=h[28],reach=h[29],expo=h[30];
   vector<Prim> P(n); if(n&&fread(P.data(),sizeof(Prim),n,stdin)!=(size_t)n)break;
   V f=norm(tg-eye),ri=norm(cross(f,V(0,1,0))),up=cross(ri,f);float F=(H*.5f)/tanf(fov*.5f*0.0174533f);
   auto toCam=[&](V p){V d=p-eye;return V(dot(d,ri),dot(d,up),dot(d,f));};
   for(auto&p:P){p.a=toCam(p.a);if(p.type==5){V d=p.b;p.b=V(dot(d,ri),dot(d,up),dot(d,f));}else p.b=toCam(p.b);}
   auto toView=[&](V d){return V(dot(d,ri),dot(d,up),dot(d,f));};
-  V L1=norm(toView(V(.5f,.75f,.55f))),L2=norm(toView(V(-.8f,-.2f,-.5f)));
+  V L1=norm(toView(ldir)),L2=norm(toView(V(-.8f,-.2f,-.5f)));
   #pragma omp parallel for
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;float u=(x-W*.5f)/(H*.75f),v=(y-H*.45f)/(H*.75f);float t=cl(sqrtf(u*u+v*v)*.8f);t=t*t*(3-2*t);
    float neb=noise(V(u*2.2f+frame*.002f,v*2.2f,.5f))*.6f+noise(V(u*5,v*5-frame*.003f,3))*.4f;
@@ -66,17 +67,66 @@ int main(){
      float w0=((b.x-px_)*(c.y-py_)-(b.y-py_)*(c.x-px_))/area,w1=((c.x-px_)*(a.y-py_)-(c.y-py_)*(a.x-px_))/area,w2=1-w0-w1;
      if(w0<-1e-4f||w1<-1e-4f||w2<-1e-4f)continue;float q0=w0/a.z,q1=w1/b.z,q2=w2/c.z,qs=q0+q1+q2,t=1/qs;int i=y*W+x;if(t>=dep[i])continue;
      q0*=t;q1*=t;q2*=t;dep[i]=t;nor[i]=norm(A.b*q0+B.b*q1+C.b*q2);col[i]=A.c*q0+B.c*q1+C.c*q2;emi[i]=A.em;spc[i]=A.al;}}}
+  // shadow map: depth seen from the key light, orthographic, 2*reach wide around the focus point
+  V sc(0,0,focus),lu=norm(cross(L1,fabsf(L1.y)>.9f?V(1,0,0):V(0,1,0))),lv=cross(L1,lu);const float SK=SM*.5f/reach;
+  auto toSun=[&](V p){V d=p-sc;return V(dot(d,lu)*SK+SM*.5f,dot(d,lv)*SK+SM*.5f,dot(d,L1));};
+  bool shadows=shK>0||haze>0;
+  if(shadows){std::fill(sun.begin(),sun.end(),-1e9f);const int SB=32,SH=SM/SB;vector<vector<int>> sb(SB);
+   for(int k=0;k<n;k++){const Prim&p=P[k];float lo,hi;if(p.type>1&&p.type!=5)continue;float em=fmodf(p.em,10.f);
+    if(p.type==5){int q=k;k+=2;if(em>.6f)continue;float a=toSun(P[q].a).y,b=toSun(P[q+1].a).y,c=toSun(P[q+2].a).y;lo=std::min(a,std::min(b,c));hi=std::max(a,std::max(b,c));for(int j=std::max(0,(int)floorf(lo/SH));j<=std::min(SB-1,(int)floorf(hi/SH));j++)sb[j].push_back(q);}
+    else{if(em>.6f)continue;float a=toSun(p.a).y,b=p.type==1?toSun(p.b).y:a,r=p.r*SK+1;lo=std::min(a,b)-r;hi=std::max(a,b)+r;for(int j=std::max(0,(int)floorf(lo/SH));j<=std::min(SB-1,(int)floorf(hi/SH));j++)sb[j].push_back(k);}}
+   #pragma omp parallel for schedule(dynamic,1)
+   for(int band=0;band<SB;band++)for(int k:sb[band]){const Prim&p=P[k];int by0=band*SH,by1=by0+SH-1;
+    if(p.type==5){V a=toSun(P[k].a),b=toSun(P[k+1].a),c=toSun(P[k+2].a);float ar=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);if(fabsf(ar)<1e-7f)continue;
+     int x0=std::max(0,(int)std::min(a.x,std::min(b.x,c.x))),x1=std::min(SM-1,(int)std::max(a.x,std::max(b.x,c.x))+1),y0=std::max(by0,(int)std::min(a.y,std::min(b.y,c.y))),y1=std::min(by1,(int)std::max(a.y,std::max(b.y,c.y))+1);
+     for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float X=x+.5f,Y=y+.5f,w0=((b.x-X)*(c.y-Y)-(b.y-Y)*(c.x-X))/ar,w1=((c.x-X)*(a.y-Y)-(c.y-Y)*(a.x-X))/ar,w2=1-w0-w1;if(w0<-.001f||w1<-.001f||w2<-.001f)continue;float z=w0*a.z+w1*b.z+w2*c.z;float&q=sun[y*SM+x];if(z>q)q=z;}}
+    else{V a=toSun(p.a),b=p.type==1?toSun(p.b):a;float r=p.r*SK;int x0=std::max(0,(int)(std::min(a.x,b.x)-r)),x1=std::min(SM-1,(int)(std::max(a.x,b.x)+r)+1),y0=std::max(by0,(int)(std::min(a.y,b.y)-r)),y1=std::min(by1,(int)(std::max(a.y,b.y)+r)+1);float dx=b.x-a.x,dy=b.y-a.y,dd=dx*dx+dy*dy;
+     for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float X=x+.5f-a.x,Y=y+.5f-a.y,t=dd>1e-6f?cl((X*dx+Y*dy)/dd):0;float ex=X-t*dx,ey=Y-t*dy,q2=r*r-ex*ex-ey*ey;if(q2<0)continue;float z=a.z+(b.z-a.z)*t+sqrtf(q2)/SK;float&q=sun[y*SM+x];if(z>q)q=z;}}}}
+  // share of the key light that reaches a point: the edge of a shadow is softer the further it falls
+  auto lightAt=[&](V p,V nn,float turn){V q=toSun(p+nn*(.012f+reach*.0012f));if(q.x<2||q.y<2||q.x>=SM-2||q.y>=SM-2)return 1.f;float gap=0;int m=0;
+   for(int s=0;s<8;s++){float a=turn+s*2.39996f,r=SK*.35f*sqrtf((s+.5f)/8);int X=q.x+cosf(a)*r,Y=q.y+sinf(a)*r;if(X<0||Y<0||X>=SM||Y>=SM)continue;float d=sun[Y*SM+X]-q.z;if(d>.03f){gap+=d;m++;}}
+   if(!m)return 1.f;float w=cl(gap/m*.075f,.02f,.45f)*SK;float hit=0;for(int s=0;s<14;s++){float a=turn+s*2.39996f,r=w*sqrtf((s+.5f)/14);int X=q.x+cosf(a)*r,Y=q.y+sinf(a)*r;if(X<0||Y<0||X>=SM||Y>=SM){hit++;continue;}if(sun[Y*SM+X]-q.z<.02f+r/SK*.6f)hit++;}return hit/14;};
+  // surface patterns fixed to the set (em carries 10*material): 1 wood, 2 cloth, 3 plaster, 4 living tissue, 5 stone
+  auto worldAt=[&](V c){return eye+ri*c.x+up*c.y+f*c.z;};
+  auto bump=[&](V w,float k,float a,V&nn){float e=.35f/k,b=noise(w*k);V g(noise((w+V(e,0,0))*k)-b,noise((w+V(0,e,0))*k)-b,noise((w+V(0,0,e))*k)-b);nn=norm(nn-toView(g)*(a/.35f));};
+  #pragma omp parallel for schedule(dynamic,16)
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<10)continue;int m=(int)(emi[i]/10);emi[i]-=m*10;V w=worldAt(V((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]));
+   if(m==1){float g=noise(V(w.x*.5f,w.y*.5f,w.z*.5f)*1.3f)*6+(fabsf(nor[i].y)>.6f?w.z*3:w.x*3);float r=.5f+.5f*sinf(g*3+noise(w*9)*1.2f),fine=noise(V(w.x*14,w.y*1.3f,w.z*14));col[i]=col[i]*(.72f+.28f*r+.22f*(fine-.5f));bump(V(w.x*3,w.y*.5f,w.z*3),4,.045f,nor[i]);}
+   else if(m==2){float a=sinf(w.x*62)*sinf(w.y*62+w.z*62);col[i]=col[i]*(.92f+.1f*a+.12f*(noise(w*3)-.5f));bump(w,3,.25f,nor[i]);}
+   else if(m==3){col[i]=col[i]*(.9f+.2f*noise(w*1.1f)+.08f*(noise(w*17)-.5f));bump(w,11,.10f,nor[i]);}
+   else if(m==4){float a=noise(w*2.6f),b=noise(w*8.f);col[i]=col[i]*(.74f+.36f*a+.2f*b);bump(w,2.6f,.55f,nor[i]);bump(w,8,.3f,nor[i]);}
+   else{float a=noise(w*.9f),v=fabsf(noise(w*1.7f+V(a*3,0,0))-.5f);col[i]=col[i]*(.82f+.25f*a+.1f*noise(w*20))*(v<.03f?.86f:1.f);}}
   // ambient occlusion
   #pragma omp parallel for schedule(dynamic,8)
-  for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){float z=dep[(y*2)*W+x*2];float occ=0;if(z<1e8f){float rad=cl(F*.35f/z/2,3,45),a0=hsh(x,y,0)*6.28f;for(int s=0;s<10;s++){float a=a0+s*2.39996f,rr=rad*sqrtf((s+.5f)/10);int sx=x+cosf(a)*rr,sy=y+sinf(a)*rr;if(sx<0||sy<0||sx>=HW||sy>=HH)continue;float dz=z-dep[(sy*2)*W+sx*2];if(dz>.04f&&dz<1.6f)occ+=1-dz/1.6f;}}ao[y*HW+x]=cl(1-occ/10*1.15f,.25f,1);}
+  for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){int i0=(y*2)*W+x*2;float z=dep[i0],o=0;if(z<1e8f){auto pt=[&](int X,int Y,float d){return V((X-W*.5f)/F*d,(H*.5f-Y)/F*d,d);};V p0=pt(x*2,y*2,z),nn=nor[i0];float a0=hsh(x,y,0)*6.28f;
+   for(int ring=0;ring<2;ring++){float R=ring?2.4f:.6f,rad=cl(F*R/z/2,4,ring?170:60),sum=0;int m=0;for(int s=0;s<12;s++){float a=a0+ring+s*2.39996f,rr=rad*sqrtf((s+.5f)/12);int sx=x+cosf(a)*rr,sy=y+sinf(a)*rr;if(sx<0||sy<0||sx>=HW||sy>=HH)continue;m++;float d=dep[(sy*2)*W+sx*2];if(d>1e8f)continue;V v=pt(sx*2,sy*2,d)-p0;float l=sqrtf(dot(v,v))+1e-5f,c=dot(v,nn)/l;if(c>.12f&&l<R*1.6f)sum+=(c-.12f)*(1-l/(R*1.6f));}if(m)o+=sum/m*(ring?1.1f:1.5f);}}
+   ao[y*HW+x]=cl(1-o*1.25f,.2f,1);}
   #pragma omp parallel for
   for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){float s=0;int c=0;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){int X=x+i,Y=y+j;if(X<0||Y<0||X>=HW||Y>=HH)continue;s+=ao[Y*HW+X];c++;}ao2[y*HW+x]=s/c;}
+  V up_=toView(V(0,1,0));
   // shade
   #pragma omp parallel for
   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<0)continue;V nn=nor[i],c=col[i];V vd=norm(V(-(x-W*.5f)/F,(y-H*.5f)/F,-1));
-   float wrap=cl((dot(nn,L1)+.35f)/1.35f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),22+38*spc[i])*.55f*spc[i];float nv=cl(dot(nn,vd));float fr=powf(1-nv,3);float back=cl(dot(nn,L2)*.5f+.5f);float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];
-   V lit=c*(V(1.0f,.94f,.86f)*(wrap*wrap*1.05f)+V(.20f,.24f,.42f))*a+V(s,s,s)*a+V(.35f,.55f,1.0f)*(fr*back*.9f*(.2f+.8f*spc[i]))+c*emi[i]+c*(fr*.5f);
+   float wrap=cl((dot(nn,L1)+.35f)/1.35f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),22+38*spc[i])*.55f*spc[i];float nv=cl(dot(nn,vd));float fr=powf(1-nv,3);float back=cl(dot(nn,L2)*.5f+.5f);float nl=dot(nn,L1),sh=1;V at((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]);if(shK>0&&nl>-.1f){sh=lightAt(at,nn,hsh(x&7,y&7,1)*6.28f);float e=cl((nl+.1f)/.22f);sh=1-(1-sh)*e*shK;}float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];
+   float edge_=cl(1-fabsf(nl-.05f)*3.2f);V sky=fillC*(.8f+.4f*dot(nn,up_));V lit=c*(keyC*(wrap*wrap*1.05f*sh)+sky+V(.16f,.03f,.02f)*edge_*sh)*a+keyC*(s*sh)*a+V(.35f,.55f,1.0f)*(fr*back*.9f*(.2f+.8f*spc[i]))+c*emi[i]+c*(fr*.5f);
    float fog=1-expf(-std::max(0.f,dep[i]-focus)*fogK);col[i]=lit*(1-fog)+bgC*fog;}
+  // polished floors (gloss above 1): follow the mirrored ray through the picture
+  {bool any=false;for(int k=0;k<n&&!any;k++)any=P[k].type==5&&P[k].al>1.01f;
+   if(any){static vector<V> src;src=col;
+    #pragma omp parallel for schedule(dynamic,8)
+    for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<0||spc[i]<1.01f)continue;V p((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]),v=norm(p),q=nor[i];float j=(hsh(x,y,7)-.5f)*.02f;q=norm(q+V(j,(hsh(x,y,8)-.5f)*.02f,0));V r=norm(v-q*(2*dot(v,q)));float fr=.25f+.75f*powf(1-cl(-dot(v,q)),3);V c=bgC*.35f;float st=.05f*dep[i]/12;V a=p+r*.05f;
+     for(int s=0;s<70;s++){a=a+r*st;st*=1.055f;if(a.z<.2f)break;int X=W*.5f+a.x*F/a.z,Y=H*.5f-a.y*F/a.z;if(X<0||Y<0||X>=W||Y>=H)break;float dz=a.z-dep[Y*W+X];if(dz>0&&dz<st*2.5f+.1f){c=src[Y*W+X]*(1-s/90.f);break;}}
+     col[i]=col[i]+c*(fr*(spc[i]-1));}}}
+  // light seen in the air: how much of each line of sight is lit
+  if(haze>0){
+   #pragma omp parallel for schedule(dynamic,8)
+   for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){V d((x*2+1-W*.5f)/F,-(y*2+1-H*.5f)/F,1);float z1=std::min(dep[y*2*W+x*2],focus+reach),z0=std::max(.3f,focus-reach);float sum=0;const int N=36;float j=hsh(x,y,5);if(z1>z0)for(int s=0;s<N;s++){float z=z0+(z1-z0)*(s+j)/N;V w=d*z,q=toSun(w);if(q.x<1||q.y<1||q.x>=SM-1||q.y>=SM-1)continue;if(sun[(int)q.y*SM+(int)q.x]<q.z)sum+=.75f+.5f*noise(worldAt(w)*.5f+V(frame*.004f,0,0));}
+    ray[y*HW+x]=keyC*(sum/N*std::max(0.f,z1-z0)*.02f*haze);}
+   for(int pass=0;pass<2;pass++){
+    #pragma omp parallel for
+    for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){V s;int c=0;for(int k=-6;k<=6;k++){int X=pass?x:x+k,Y=pass?y+k:y;if(X<0||Y<0||X>=HW||Y>=HH)continue;s=s+(pass?ray2:ray)[Y*HW+X];c++;}(pass?ray:ray2)[y*HW+x]=s*(1.f/c);}}
+   #pragma omp parallel for
+   for(int y=0;y<H;y++)for(int x=0;x<W;x++)col[y*W+x]=col[y*W+x]+ray[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];}
   // translucent, glyphs, glows (back to front)
   vector<int> tr;for(int k=0;k<n;k++)if(P[k].type>1&&P[k].type<5&&P[k].al>.003f)tr.push_back(k);
   std::stable_sort(tr.begin(),tr.end(),[&](int a,int b){return P[a].a.z>P[b].a.z;});
@@ -91,7 +141,7 @@ int main(){
      V c=p.c*(.45f+.55f*cl(dot(nn,L1)*.5f+.5f)+.8f*fr)*(.85f+.3f*tex);col[i]=col[i]*(1-al)+c*al+V(s,s,s)*(.5f*edge);}}}
   // downsample
   #pragma omp parallel for
-  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){float fx=(x+.5f)*1.5f,fy=(y+.5f)*1.5f;V s;float z=1e9f;for(int j=0;j<2;j++)for(int i=0;i<2;i++){int X=std::min(W-1,(int)(fx-.75f+i*.75f+.375f)),Y=std::min(H-1,(int)(fy-.75f+j*.75f+.375f));s=s+col[Y*W+X];z=std::min(z,dep[Y*W+X]);}out[y*OW+x]=s*.25f;zo[y*OW+x]=z;}
+  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){int X0=x/2*3+(x&1),Y0=y/2*3+(y&1);V s;float z=1e9f;for(int j=0;j<2;j++)for(int i=0;i<2;i++){float wt=(((x&1)==i)?1.f:.5f)*(((y&1)==j)?1.f:.5f);int k=(Y0+j)*W+X0+i;s=s+col[k]*wt;z=std::min(z,dep[k]);}out[y*OW+x]=s*(1/2.25f);zo[y*OW+x]=z;}
   // blur pyramid for depth of field and bloom
   auto down=[](const vector<V>&s,int w,int h){vector<V>d((w/2)*(h/2));
    #pragma omp parallel for
@@ -105,7 +155,7 @@ int main(){
    if(coc>.02f){V a=samp(m1,960,540,x/2.f,y/2.f),b=samp(m2,480,270,x/4.f,y/4.f),d=samp(m3,240,135,x/8.f,y/8.f);if(coc<1)c=c*(1-coc)+a*coc;else if(coc<2)c=a*(2-coc)+b*(coc-1);else c=b*(3-coc)+d*(coc-2);}
    V bl=samp(b2,480,270,x/4.f,y/4.f)*.5f+samp(b3,240,135,x/8.f,y/8.f)*.6f+samp(b4,120,67,x/16.f,y/16.f)*.7f+samp(b5,60,33,x/32.f,y/32.f)*.8f;c=c+bl*bloomK+samp(m4,120,67,x/16.f,y/16.f)*.06f;
    float u=(x-OW*.5f)/OW,v=(y-OH*.5f)/OW;float vig=1-.85f*(u*u+v*v);float gr=(hsh(x,y,frame)-.5f)*.018f;
-   auto tm=[&](float q){q*=vig*.92f;q=(q*(2.51f*q+.03f))/(q*(2.43f*q+.59f)+.14f);return(uint8_t)(cl(powf(cl(q),1/1.55f)+gr)*255);};
+   auto tm=[&](float q){q*=vig*.92f*expo;q=(q*(2.51f*q+.03f))/(q*(2.43f*q+.59f)+.14f);return(uint8_t)(cl(powf(cl(q),1/1.55f)+gr)*255);};
    px[i*3]=tm(c.x);px[i*3+1]=tm(c.y);px[i*3+2]=tm(c.z);}
   fwrite(px.data(),1,px.size(),stdout);fflush(stdout);frame++;
  }

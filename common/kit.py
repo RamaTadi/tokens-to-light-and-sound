@@ -474,7 +474,7 @@ def at(t):
     i=next((j for j,s in enumerate(TL) if t<s['start']+s['dur']),len(TL)-1);return TL[i],t-TL[i]['start']
 def draw(S,proc,t):
     sc,u=at(t);d=sc['dur'];P,eye,tg,fov,focus,ap,bg,bloom,fog,lab=S[sc['name']](u,d,t,Cues(sc['cues']))
-    hd=np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,len(P)],np.float32)
+    hd=header(eye,tg,fov,focus,ap,bg,bloom,fog,len(P))
     proc.stdin.write(hd.tobytes()+np.ascontiguousarray(P,np.float32).tobytes());proc.stdin.flush()
     img=Image.frombuffer('RGB',(W,H),proc.stdout.read(W*H*3)).convert('RGBA')
     for q in lab:

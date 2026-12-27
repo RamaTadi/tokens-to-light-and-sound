@@ -67,18 +67,26 @@ def s_islands(u,d,t,c):
     for i,(k_,s,col) in enumerate((('Some of it is switches','switches',LILAC),('Some of it helps','structure',(120,225,235)),('Some makes','other useful molecules',(255,170,130)),('A lot of it','old, repeated text',(185,192,220)))):
         a=A(u,c(k_),.5,end-.5);lab+=tag(s,(400,790,1190,1620)[i],210,a,34,color=col)
     return out(np.concatenate(P),[x,2.2,z0],[x+1.5,0,-1],ap=2.0,bg=DARK,bloom=.3,fog=.02,lab=lab)
+STR=(rgb('ff6fc0'),rgb('5fd0ff'))
+def winding(pos,up,w,turn,seed=2):
+    """one unbroken thread that spools rise to meet (up 0..1), that winds round each of them (w 0..1); turn 0..1 tips the spools at random"""
+    r=np.random.default_rng(seed);C=[];O=[];o=[];f=np.linspace(0,1,14)[1:-1];a=np.linspace(0,1.7*2*np.pi,46)*w;x=np.linspace(-.26,.26,46);last=None
+    for p in pos:
+        M=rot('y',(r.random()*2-1)*turn)@rot('z',(r.random()-.5)*1.2*turn);q=lerp(np.array([p[0],-3.0,0]),p,up);o.append(place(kit._spool(),q,1.,M))
+        coil=p+np.stack([x,np.cos(a)*.66,-np.sin(a)*.66],1)@M.T;coil=lerp(np.stack([p[0]+x,0*x,0*x],1),coil,up);th=np.pi/2*(1-w);side=np.repeat([M@v3(np.cos(th),np.sin(th),0)],46,0)
+        if last is not None:
+            g=np.sin(f*np.pi)[:,None];C.append(lerp(last[0],coil[0],f[:,None])+g*v3(0,.25,.1)*turn);n=lerp(lerp(last[1],side[0],f[:,None]),v3(0,1,0),g**.5);O.append(n/np.linalg.norm(n,axis=1)[:,None])
+        C.append(coil);O.append(side);last=(coil[-1],side[-1])
+    C=np.concatenate(C);O=np.concatenate(O);return np.concatenate(o+[tube(C+O*q,.055,col,.35) for q,col in zip((-.055,.055),STR)])
 def s_spools(u,d,t,c):
-    P=[dust(t)];w=K(u,c('It is wound'),2.6);z=K(u,c('Each one holds'),2.2);b=K(u,c('Thread plus'),2.5);n=9
-    pos=np.stack([(np.arange(n)-4)*2.35,np.sin(np.arange(n)*1.7)*.5*w,np.cos(np.arange(n)*1.7)*.4*w],1)*1.
-    if w<=0:P+=[duplex(gline(u,0),.42,u*.3)]+[place(kit._spool(),p+[0,lerp(9,-3.0,K(u,c('Remember the')+i*.12,1.4)),0],1.0) for i,p in enumerate(pos)]
-    elif b<=0:
-        for i,p in enumerate(pos):
-            q=p+[0,lerp(-3.0,0,K(u,c('It is wound')+i*.05,1.2)),0];P.append(spool(q,I3,1.0,max(.02,w)))
-        for i in range(n-1):
-            for ph,cl_ in ((-.055,rgb('ff6fc0')),(.055,rgb('5fd0ff'))):P.append(tube(line3(pos[i]+[.26+ph,np.cos(1.7*2*np.pi*w)*.66,-np.sin(1.7*2*np.pi*w)*.66],pos[i+1]+[-.26+ph,.66,0],16),.055,cl_,.35))
+    P=[dust(t)];wd=c('It is wound');thin=K(u,wd-1.3,1.2);up=K(u,wd-.1,1.2);w=K(u,wd+.6,2.0);z=K(u,c('Each one holds'),2.2);b=K(u,c('Thread plus'),2.5);j=np.arange(46)
+    row=np.stack([(j-22)*2.35,np.sin(j*1.7)*.5,np.cos(j*1.7)*.4],1)
+    if thin<1:
+        path=gline(u,0)*[1,1-thin,1-thin];P.append(duplex(path,lerp(.42,.1,thin),u*.3,rails=[lerp(rgb('8fa6ea'),q,thin) for q in STR],em=lerp(.12,.35,thin)))
+        P+=[place(kit._spool(),(q[0],lerp(9,-3.0,K(u,c('Remember the')+(k-18)*.12,1.4)),0)) for k,q in enumerate(row) if 14<k<30]
     else:
-        r=np.random.default_rng(6);tg=np.stack([(np.arange(46)%8-3.5)*1.25,(np.arange(46)//8-2.4)*1.25,r.normal(0,.6,46)],1)+r.normal(0,.18,(46,3));lnx=np.stack([(np.arange(46)-22.5)*2.35,np.sin(np.arange(46)*1.7)*.5,np.cos(np.arange(46)*1.7)*.4],1)
-        row=(np.arange(46)//8)%2==1;tg[row,0]*=-1;P.append(chromatin(lerp(lnx,tg,b),1.,2))
+        r=np.random.default_rng(6);tg=np.stack([(j%8-3.5)*1.25,(j//8-2.4)*1.25,r.normal(0,.6,46)],1)+r.normal(0,.18,(46,3));tg[(j//8)%2==1,0]*=-1
+        P.append(winding(lerp(row,tg,b),up,w,b))
     lab=heads(u,c,('Before a','first, reach the recipe'),('Remember the','spools'),('Those spools','HISTONES  =  the spools',72,LILAC),('Each one holds','not quite two turns each'),('Thread plus','CHROMATIN  =  thread + spools',72,LILAC),('It is simply','DNA in its packaging',60),('And packaging','packaging matters',60))
     zz=lerp(lerp(19,8.5,z),20,K(u,c('Then comes'),1.5));
     return out(np.concatenate(P),[np.sin(u*.2)*1.6,lerp(1.2,2,z),zz],ap=1.9,lab=lab)

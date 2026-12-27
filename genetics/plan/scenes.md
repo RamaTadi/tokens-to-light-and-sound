@@ -1,4 +1,4 @@
-# The Book Inside You: scene list, 7 episodes
+# The Book Inside You: scene list, 8 episodes
 
 Global rules: nothing is to scale unless labelled. Show a small "not to scale" tag on zooms. Molecules are simplified. All people are generic silhouettes. No logos, photos or lookalikes. Each colour keeps one meaning across the series (A, C, G, T, protein, mRNA).
 
@@ -72,7 +72,7 @@ Global rules: nothing is to scale unless labelled. Show a small "not to scale" t
 11. SEEN: calendar at November 1987, two plain court gavels, Florida (Andrews) and England (Melias). UNDERSTOOD: first rape convictions using DNA evidence. No further detail.
 12. SEEN: recap, then a wall of billions of letters no person could read. UNDERSTOOD: cliffhanger, who can read all this?
 
-## New chapter: Darwin's Missing Page (planned, goes between Episodes 5 and 6)
+## Episode 6: Darwin's Missing Page
 Placement, narration and shot design: `darwin.md`.
 1. SEEN: chance letters rain between a white bear and a cactus. UNDERSTOOD: chance alone does not fit living things to their place; something chooses.
 2. [STORY] SEEN: a ship's cabin, a muddled tray of finches without island labels. UNDERSTOOD: there was no sudden eureka; the birds were sorted out in London.
@@ -88,7 +88,7 @@ Placement, narration and shot design: `darwin.md`.
 12. SEEN: the same ink blot in the books of humans, apes and monkeys; two chromosomes joined into one. UNDERSTOOD: shared mistakes show shared ancestors; we are cousins of chimpanzees, not their descendants.
 13. SEEN: recap, superbug headline, wall of letters. UNDERSTOOD: cliffhanger, who can compare all these books?
 
-## Episode 6: AI reads the book
+## Episode 7: AI reads the book
 1. SEEN: the book is shredded into short strips that are read and overlapped back together. UNDERSTOOD: sequencing and assembly.
 2. SEEN: one master page with a person's page laid over it, differences glowing. UNDERSTOOD: a reference genome is a comparison map, not a perfect human.
 3. SEEN: a chain with astronomically many possible folds, then one snaps into shape. UNDERSTOOD: the protein folding problem.
@@ -100,7 +100,7 @@ Placement, narration and shot design: `darwin.md`.
 9. SEEN: notes pass through a funnel of lab tests; most fall away, a few survive. UNDERSTOOD: a finding is a lead until tested.
 10. SEEN: recap, then a typo found and a pencil hovering over it. UNDERSTOOD: cliffhanger, can we fix it?
 
-## Episode 7: Editing the book
+## Episode 8: Editing the book
 1. SEEN: a guide strip searches the text, matches, and molecular scissors cut; the cell repairs. UNDERSTOOD: CRISPR as find-and-cut.
 2. SEEN: split screen, cells taken out, edited and returned versus a delivery capsule going into the body. UNDERSTOOD: ex vivo and in vivo.
 3. SEEN: a working recipe copy delivered to a cell. UNDERSTOOD: gene therapy can add rather than edit.

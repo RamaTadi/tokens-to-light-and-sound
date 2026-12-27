@@ -21,11 +21,20 @@ What each idea is made of, so that it looks the same in every episode:
 | Protein spools | turned spools wound with thread | `SPOOL` in Episode 1 |
 | History | a small laboratory with wooden floor and bench | `sets.lab`, `bench`, `easel` |
 | Baby's room | painted cot, knitted blanket, braided rug | `sets.nursery` |
-| Natural selection (planned) | a turned wooden sieve; beads fall through | see `genetics/plan/darwin.md` |
-| Family tree of life (planned) | branching yarn with a small lamp at each tip, no top species | same |
-| Moths, finches, mice, bear (planned) | needle-felted wool with stitched edges, black bead eyes, true proportions | same |
-| Old voyages (planned) | a walnut ship's cabin with lantern and porthole | same |
+| Everyday and story rooms | kitchen, clinic, garden, study, night laboratory, island, tabletop | `common/rooms.py`, table below |
+| Natural selection | a turned wooden sieve; beads fall through | Episode 6 |
+| Family tree of life | branching yarn with a small lamp at each tip, no top species | `tree()` in Episode 6 |
+| Moths, finches, mice, chicken, fish, bear, apes, cactus, mosquito | felted wool, black bead eyes, true proportions | `common/creatures.py` |
+| Old voyages | a ship's cabin with lantern and portholes | `rooms.cabin` |
+| Letter blocks | painted wooden cubes | `rooms.block`, `rooms.base` |
 | Diagram shots | the parts hang in front of quilted felt | automatic, see below |
+
+### Rooms
+`rooms.frame(prims, room, eye, tg, lab=lab)` finishes a shot inside a room, and puts a dark plate behind every label so that it can be read against a wall. `eye` near (0,.8,18.5) and `tg` (0,.1,0) fit every room.
+- `kitchen_room(u,time)`, `clinic(u,time,bed,x)`, `garden(u,time)`, `study(u,time,wall,boards,x)`, `night_lab(u)`, `cabin(u)`, `isle(u,dry)`, `tabletop(u)`; `x` moves the window. `sets.library(u,False,False)` is the hall without the girl and the helix.
+- Furniture: `table`, `stand`, `chair`, `pendant`, `rug`, `plant`, `potted`.
+- The floor is at y = -3.8 (`FL`). `person(x,kind,colour,1.4,FL,z)` puts the shoes on the floor; for steps or the library use `stood()` from Episode 7 or 8.
+- Remember people in pain or who died with an empty chair or room, not with a figure.
 
 Numbers that make it work:
 1. A shot without a place of its own gets the quilted felt cloth by itself: pass only two colours as `bg` (`BLUE`, `WARM`, `DARK`, `ROOM`, `TEAL`, `RED`). The cloth takes a soft shadow from everything in front of it.

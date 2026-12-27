@@ -1,3 +1,3 @@
-genetics/episode-08
+genetics/episode-06
 
-full run 18
+full run 19

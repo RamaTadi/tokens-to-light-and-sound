@@ -384,7 +384,7 @@ def s_finch(u,d,t,c):
         dry=False;P+=[person(-7.2,'man','8fd0ff',1.4,FL,-2.4,skin='fair',hair='grey',style='side',fit='shirt',pose='hold',turn=.3),person(-4.6,'woman','ffd38a',1.36,FL,-2.,skin='fair',hair='grey',style='bob',fit='shirt',pose='hold',turn=.3)] if u>=sm else []
         for i,x,z,b in MED:
             if x>(-3 if u>=sm else -99):P.append(place(finch(b),(x+(2.4 if u>=sm else 0),FL,z),.86))
-        lab+=[T('Peter and Rosemary Grant',rooms.px((-5.9,1.2,-2),e,tg)[0],rooms.px((-5.9,2.0,-2),e,tg)[1],36,GLD,A(u,sm+1.6)),T('40 years, bird by bird',rooms.px((4.2,0,1),e,tg)[0],190,42,SOFT,A(u,c('On a small')+4.))]
+        lab+=[T('Peter and Rosemary Grant',rooms.px((-5.9,1.2,-2),e,tg)[0],rooms.px((-5.9,2.22,-2),e,tg)[1],36,GLD,A(u,sm+1.6)),T('40 years, bird by bird',rooms.px((4.2,0,1),e,tg)[0],190,42,SOFT,A(u,c('On a small')+4.))]
     elif u<dn or u>=nb:
         k=K(u,ff+.2,2.8) if u<nb else 1.;ch=K(u,mx+2.,1.4) if u>=nb else 0.
         for i,x,z,b in MED:
@@ -470,10 +470,10 @@ def s_luck(u,d,t,c):
     else:
         k=K(u,tr-.6,2.8);P=[];f=K(u,ld+1.4,1.2)
         if f<1:
-            q=v3(0,0,0);o=[mat(cap([[s*1.2,-3.6,0]],[[s*.9,4.4,0]],.16,rgb('a0683a'),.04),'wood') for s in (-1,1)]+[mat(cap([[-1.15+.03*i,-3.0+i*.95,0]],[[1.15-.03*i,-3.0+i*.95,0]],.12,rgb('b9793f'),.04),'wood') for i in range(8)];P.append(place(np.concatenate(o),(0,-f*1.5,.5),1.,rot('z',f*1.5)@rot('x',-.1)))
-            if u>ld-.2 and f<.5:P.append(person(0,'man','8fb8ff',.7*K(u,ld-.2,.6)+.01,4.4-.0,.6))
+            q=v3(0,0,0);o=[mat(cap([[s*1.2,-3.6,0]],[[s*.9,4.4,0]],.16,rgb('a0683a'),.04),'wood') for s in (-1,1)]+[mat(cap([[-1.15+.03*i,-3.0+i*.95,0]],[[1.15-.03*i,-3.0+i*.95,0]],.12,rgb('b9793f'),.04),'wood') for i in range(8)];P.append(place(np.concatenate(o),(0,-1.1-f*1.5,.5),.68,rot('z',f*1.5)@rot('x',-.1)))
+            if u>ld-.2 and f<.5:P.append(person(0,'man','8fb8ff',.6*K(u,ld-.2,.6)+.01,1.75,.6))
         if k>0:P.append(place(tree(u,k,glowup=K(u,tr+1.8,2.6)),(0,-2.35,.6),1.0))
-        lab+=[T('you are one tip among many',W/2,205,42,SOFT,A(u,tr+3.4))];room=(NONE,None);e=[np.sin(u*.12)*.7,.4,19.5];tg=[0,.2,0]
+        lab+=[T('you are one tip among many',1500,790,42,SOFT,A(u,tr+3.4))];room=(NONE,None);e=[np.sin(u*.12)*.7,.4,19.5];tg=[0,.2,0]
     lab+=heads(u,c,('Now, a warning','a warning'),('Not every','not every change is chosen'),('Some spellings','some spread by pure luck'),('Imagine','a handful from a big jar'),('A small handful','a small handful can be lopsided',58,SKY),('That is called','GENETIC DRIFT',88,GLD),('And evolution','evolution has no plan'),('It is not a ladder','not a ladder, with us at the top',58,ROSE),('It is a tree','a tree, and every tip is alive today',56,MINT),y=90)
     if u<no:return rooms.frame(P,room,e,tg,ap=2.1,lab=lab)
     return out(np.concatenate([dust(t)]+P),e,tg,ap=1.3,lab=lab)

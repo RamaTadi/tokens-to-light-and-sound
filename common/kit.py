@@ -7,7 +7,7 @@ from PIL import Image,ImageDraw
 from film import *
 from film import TL
 import film,shapes,people
-BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'));TEAL=(rgb('03090b'),rgb('0f3a44'));RED=(rgb('0c0306'),rgb('431724'))
+BLUE=BG;WARM=(rgb('1c1019'),rgb('6b4358'));DARK=(rgb('0b0e18'),rgb('303c5c'));ROOM=(rgb('1a120d'),rgb('6b5038'));TEAL=(rgb('0c1a1a'),rgb('3a6c68'));RED=(rgb('17131a'),rgb('54505f'))
 GOLD=rgb('ffd25e');MRNA=rgb('3fe0c8');SPOOLC=rgb('8c5bff');MACH=rgb('b48cff');RIBO=rgb('e0894a');MARK=rgb('ff5fd0')
 AMINO=[rgb(h) for h in ('ff5fa8','ffb03d','38e08a','3ea6ff','9a6bff','ff7a4f','e6e06a','4fd8e0','d58cff','8fe05a')]
 WHT=(255,255,255);SOFT=(185,205,250);GLD=(255,214,110);PINK=(255,150,195);SKY=(140,205,255);MINT=(150,235,200);ROSE=(255,135,145);LILAC=(205,180,255)

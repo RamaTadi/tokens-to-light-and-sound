@@ -1,13 +1,44 @@
 # Design rules for every scene
 
 Read this before drawing or changing a scene. The aim: a viewer understands the picture with the sound off, and wants to pause it to look around.
-Two things lift a picture: real detail in the shapes, and light that comes from somewhere. Code can do both.
+
+## The style: Keeper's Miniature
+Chosen by the owner from four versions of the same three scenes. Every shot looks like a small world built by hand from felt, yarn, clay, paper, brass and painted wood, and photographed close up.
+- **Palette**: walnut, brass and cream, with teal, coral, ochre and plum as accents. Muted cloth behind, clear colour on the subject.
+- **Light**: one warm key light from the upper left, a cool violet fill, small lamps, a warm edge light.
+- **Shape**: turned, stitched, rounded. No knife edges.
+- **Mood**: precious and calm, by night lamp or morning sun.
+
+What each idea is made of, so that it looks the same in every episode:
+
+| Idea | Made of | Code |
+|--|--|--|
+| DNA as a long thread | two-ply yarn | `mini.twist`, `thread()` in Episode 1 |
+| DNA as letters | beads and dowels, right-handed | `mini.helix`, `film.dna`, `kit.duplex` |
+| Cell | felt bowl with a stitched rim, on a work table | `sets.cell_inside` |
+| Nucleus | purple bowl in the cell; as a story, the library | `sets.library` |
+| Proteins | clay beads in an embroidery hoop | `_hoop()` in Episode 1 |
+| Protein spools | turned spools wound with thread | `SPOOL` in Episode 1 |
+| History | a small laboratory with wooden floor and bench | `sets.lab`, `bench`, `easel` |
+| Baby's room | painted cot, knitted blanket, braided rug | `sets.nursery` |
+| Diagram shots | the parts hang in front of quilted felt | automatic, see below |
+
+Numbers that make it work:
+1. A shot without a place of its own gets the quilted felt cloth by itself: pass only two colours as `bg` (`BLUE`, `WARM`, `DARK`, `ROOM`, `TEAL`, `RED`). The cloth takes a soft shadow from everything in front of it.
+2. A full place passes its light as the third part of `bg`. Drama: key (2.7,2.1,1.35), fill (.10,.11,.24). Tender: key (2.45,1.85,1.28), fill (.30,.28,.40).
+3. `lamp(place, colour, reach)`: reach 3 to 5 in a small set, 8 to 13 in a room; colour near (1,.6,.27). Keep unseen lamps at least 4 units from a wall, or they leave a bright spot. Pair a visible lamp with a small `glow` (.16 to .3).
+4. Bevel everything (`mini.blocks`, radius .03 to .1) and turn posts on a lathe (`mini.lathe`).
+5. Show the handwork: stitches .1 to .2 long and .02 thick, felt fibres .06 long (`mini.fuzz`), hundreds of small things with varied size and tone.
+6. One material for each thing, `mat(P, name)`: clay, cloth, knit, paint, wood, paper, skin. Only on things that stand still; a moving object would slide through the pattern.
+7. Macro lens: focus on the subject; `ap` 1.6 to 2.6 for a deep set, 4.2 for a portrait, 6.5 for a tabletop. View 31 to 43 degrees high.
+8. The subject is the palest, brightest or most saturated thing. Surroundings are two stops darker, or plain cream.
+9. Skin: `mat(P,'skin')`, soft shadows, rosy cheeks, fine strands of hair. No pillow or loose toys in a cot.
 
 ## 1. Decide the shot first
 Write these five lines before any code, as a comment above the scene:
 - **Idea**: the one thing this shot must make clear.
 - **Subject**: the object that carries it, and the three to five features that make it recognisable without a label.
-- **Place**: where it is. A room, a hall, the inside of a cell. Plain blue space is for diagrams only.
+- **Place**: where it is. A room, a hall, a table top. The felt cloth is for diagrams.
 - **Light**: the source (window, lamp, glow), its direction and colour.
 - **Move**: what the camera or the subject does, and why.
 
@@ -20,8 +51,8 @@ Write these five lines before any code, as a comment above the scene:
 - Science wins over beauty: right-handed DNA, true counts, true relative sizes. If something is not to scale, say so in the narration or a label.
 
 ## 3. Place and depth
-- Three layers: something near the camera, the subject, and something behind it. Use the prepared places in `common/sets.py` (`library`, `cell_inside`, `nursery`) or build one the same way.
-- Everything stands on something, and touches it. No floating people or furniture unless floating is the point.
+- Three layers: something near the camera, the subject, and something behind it. Use the prepared places in `common/sets.py` (`library`, `cell_inside`, `nursery`, `lab`) or build one the same way.
+- Everything stands on something, and touches it. People always get a floor. Travelling parts ride on a cord.
 - Show scale: a small person in a large hall, a cell beside a hair.
 - One **hero shot** per episode part: a full place with its own light, held for at least four seconds. Quiet diagram shots in between make it stronger.
 
@@ -30,14 +61,13 @@ Write these five lines before any code, as a comment above the scene:
 - Warm key light against a cooler fill. One main direction. Shadows on (`shadow=1` in a full place).
 - `haze` from .2 to .8 shows sunbeams. It only works when walls block the rest of the light, so close the room.
 - `reach` must cover the whole place, or shadows stop at an edge.
-- Give still objects a material: `mat(P,'wood' | 'cloth' | 'plaster' | 'tissue' | 'stone')`. A moving object would slide through the pattern.
 - Polished floors: gloss from 1.1 to 1.45. Split large floors into tiles: one huge triangle that passes behind the camera is not drawn.
 - Glow is for the one thing that matters. If three things glow, none does.
 
 ## 5. Picture and text
 - One subject, off centre or framed by lines that lead to it. Leave room for the title and two caption lines (the lowest 180 pixels).
 - Three main colours per shot. Keep the letter colours (A green, T pink, C blue, G yellow) for DNA only.
-- Labels are short, sit beside their object and never cover a face.
+- Labels are short, sit beside their object and never cover a face. Keep windows, lamps and pale things out from behind them.
 - Camera moves are slow and eased. Move towards the idea.
 
 ## 6. Check loop (this is what makes the quality repeat)

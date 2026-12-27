@@ -3,8 +3,9 @@ from PIL import Image,ImageDraw
 from film import *
 from film import TL
 import shapes,people,kit,sets
+from mini import twist,lathe,torus,stitches
 from functools import lru_cache
-BLUE=BG;WARM=(rgb('0a0614'),rgb('3a1c4a'));DARK=(rgb('010103'),rgb('0a1030'));ROOM=(rgb('100a06'),rgb('35241a'))
+BLUE=BG;WARM=(rgb('1c1019'),rgb('6b4358'));DARK=(rgb('0b0e18'),rgb('303c5c'));ROOM=(rgb('1a120d'),rgb('6b5038'))
 def A(u,t0,fade=.6,t1=1e9):return float(ease((u-t0)/fade)*(1-ease((u-t1)/fade)))
 def L(text,y,t0,u,size=60,color=(255,255,255),x=W/2,t1=1e9):return (text,(x,y),size,color,A(u,t0,.6,t1-.6))
 def proj(p,eye,tg,fov):
@@ -13,8 +14,9 @@ def proj(p,eye,tg,fov):
 def threadpts(n=900,turns=9):
     s=np.linspace(0,1,n);return np.stack([(s-.5)*26,np.sin(s*turns*6.283)*1.5+np.sin(s*23)*.8,np.cos(s*turns*6.283)*1.5+np.cos(s*31)*.6],1)
 TH=threadpts();_w=walk(1,899,1.0,.09)[0];TB=_w/np.abs(_w).max()
-def thread(k,col,r=.09,em=.7):
-    P=lerp(TH,TB,k);return cap(P[:-1],P[1:],r*(1-.45*k),col,em)
+def thread(k,col,r=.12,em=.10,grow=1.):
+    """the thread of DNA as two-ply yarn; k packs it into a ball, grow lets it unroll"""
+    P=lerp(TH,TB,k);P=P[:max(8,int(len(P)*grow))];r=r*(1-.45*k);return twist(P,r*.62,col*.8,col*.45+rgb('ffffff')*.45,r*5.2,thick=r*.66,em=em)
 CELL1=np.concatenate([memb([0,0,0],5.4,rgb('ff9a8a'),.34,[[1,2,3]]),memb([1.0,.3,-.8],1.7,rgb('9a6bff'),.5,[[9,2,3]])])
 # proteins: folded chains with jobs
 def fold(seed,n=46,rad=1.0):
@@ -39,8 +41,8 @@ HX=dna(40);HXL=dna(20,True)
 # ---------------- scenes ----------------
 def s_open(u,d,t,c):
     k=ease((u-c[3])/3.0)*(1-ease((u-c[4])/2.5))
-    grow=ease(u/4);P=thread(k,rgb('6fd8ff'));P=P[:max(1,int(len(P)*grow))]
-    parts=[dust(t),xf(P,rot('y',u*.12)),glow([0,0,0],3+5*k,rgb('3a7bff'),.4*k)]
+    P=thread(k,rgb('49b4e8'),grow=max(.02,ease(u/4)))
+    parts=[dust(t),xf(P,rot('y',u*.12)),glow([0,0,0],3+3*k,rgb('ffb060'),.12*k)]
     hb=ease((u-c[5])/2.0)
     if hb>0:parts.append(xf(HX,rot('z',-1.15)@rot('y',u*.4),(0,lerp(-14,-.3,hb),-2)))
     lab=[L('about 2 metres of thread, from one cell',130,c[1],u,52,t1=c[3]),L('inside something far too small to see',130,c[3],u,52,t1=c[4]),
@@ -52,24 +54,32 @@ def s_cell(u,d,t,c):
         return out(np.concatenate([shapes.hand(),dust(t)]),[tg[0]+1.2*(1-k),tg[1],z],tg,focus=z-.7,ap=1.6,bg=WARM,lab=[L('your hand',110,0,u,56,t1=c[2]-.6)])
     if u<c[3]:
         k=ease((u-c[2])/(c[3]-c[2]));z=lerp(22,11,k)
-        return out(shapes.skin_patch(),[0,-z*.35,z],focus=np.hypot(z,z*.35),ap=2.2,bg=WARM,fog=.01,lab=[L('skin, up close',110,c[2]+.1,u,56)])
+        return out(shapes.skin_patch(),[0,-z*.35,z],focus=np.hypot(z,z*.35),ap=2.2,bg=(*WARM,dict(exposure=.6)),fog=.01,lab=[L('skin, up close',110,c[2]+.1,u,56)])
     if u<c[7]:
         peel=ease((u-c[6]+.3)/2.2)
         v=(u-c[3])/(c[7]-c[3]);z=lerp(27,15,ease(v))
         parts=[shapes.dead_cells(peel)]
         if u>c[6]-.6:parts.append(CELLALL)
         parts.append(dust(t))
-        return out(np.concatenate(parts),[1.2*np.sin(v*2),-z*.3,z],focus=z-2.6*(1-peel),ap=2.0,bg=WARM,fog=.012,
+        return out(np.concatenate(parts),[1.2*np.sin(v*2),-z*.3,z],focus=z-2.6*(1-peel),ap=2.0,bg=(*WARM,dict(exposure=lerp(.6,1.,peel))),fog=.012,
                    lab=[L('cells',110,c[4],u,84,t1=c[5]),L('surface: flat dead cells, no nucleus',110,c[5],u,50,t1=c[6]),L('deeper: living cells',110,c[6]+.6,u,56)])
     if u<c[12]:
         v=(u-c[7])/(c[12]-c[7]);P,light=sets.cell_inside(u)
-        return out(np.concatenate([P,dust(t)]),[3.4*np.sin(v*1.5-.7),1.7,lerp(19.6,17.6,ease(v))],[0,.25,0],fov=44,focus=lerp(19.4,17.4,ease(v)),ap=1.5,bg=(rgb('0a0614'),rgb('4a1c4a'),light),bloom=.22,
+        z=lerp(19.4,17.8,ease(v));eye=[1.5*np.sin(v*1.5-.7),-4.6,z]
+        return out(P,eye,[0,.05,0],fov=43,focus=np.linalg.norm(np.array(eye)-[0,0,-1.0]),ap=6.5,bg=(rgb('120a08'),rgb('2a1810'),light),bloom=.16,fog=0.,
                    lab=[L('one cell: a small, busy workshop',80,c[7],u,56),L('takes in supplies',300,c[8],u,40,x=270),L('makes things',540,c[9],u,40,x=1690),L('throws out rubbish',800,c[10],u,40,x=270),L('can often copy itself',800,c[11],u,40,x=1690)])
     z=np.exp(lerp(np.log(7),np.log(44),ease((u-c[12])/5)))
     return out(np.concatenate([CELLALL,dust(t)]),[0,-z*.16,z],focus=z,ap=2.2,bg=WARM,fog=.012,lab=[L('about 30,000,000,000,000 cells',110,c[13],u,70)])
+@lru_cache(None)
+def _hoop():
+    """an embroidery hoop with pink felt: the cell as a stage for its proteins"""
+    a=np.linspace(0,2*np.pi,200);wob=lambda q:1+.018*np.sin(q*5+1);o=[mat(lathe([(5.5,-1.),(.01,-1.05)],rgb('c98478')*.8,n=120,M=rot('x',np.pi/2)),'cloth')]
+    for R_,r_,z,cc in ((5.55,.2,-.85,'c98f5a'),(5.95,.17,-.95,'a86c3c')):o.append(mat(torus((0,0,z),R_,r_,rgb(cc),n=180,k=14,gloss=.6),'wood'))
+    o.append(stitches(np.stack([5.1*np.cos(a),5.1*np.sin(a),0*a-.98],1),rgb('ffe9cc')*.9,.18,.14,.028));o.append(mat(lathe([(1.35,-1.02),(1.3,-.93),(.01,-.9)],rgb('9a7cc8')*.8,(1.3,.1,0),60,rot('x',np.pi/2)),'cloth'))
+    o.append(stitches(np.stack([1.3+1.2*np.cos(a),.1+1.2*np.sin(a),0*a-.88],1),rgb('ffe9cc'),.13,.1,.022));return np.concatenate(o)
 def s_protein(u,d,t,c):
     cols=[rgb(x) for x in ('ff5fa8','3ea6ff','38e08a','ffb03d','9a6bff')]
-    parts=[dust(t),CELL1*1.0];parts[1]=xf(parts[1],np.eye(3)*1.0,(0,0,-1))
+    parts=[dust(t),_hoop()]
     hi=[c[6],c[7],c[8]]
     pos=[(-3.6,1.2,0),(3.4,1.4,0),(-1.6,-1.8,1),(2.6,-1.6,.5),(0,.9,-1)]
     focus_i=0 if c[6]<=u<c[7] else 1 if c[7]<=u<c[8] else 2 if c[8]<=u<c[9] else None
@@ -87,7 +97,7 @@ def s_protein(u,d,t,c):
     if focus_i==2:
         a=np.linspace(0,20,120)
         for ph in (0,2.1,4.2):
-            P=np.stack([(a/20-.5)*13,np.sin(a+ph+t*2)*.55-2.4,np.cos(a+ph+t*2)*.55+2],1);parts.append(sph(P,.24,rgb('38e08a'),.3))
+            P=np.stack([(a/20-.5)*13,np.sin(a+ph+t*2)*.55-1.75,np.cos(a+ph+t*2)*.55+2],1);parts.append(sph(P,.24,rgb('38e08a'),.3))
     lab=[L('who does the work?',110,c[1],u,62,t1=c[3]),L('proteins',110,c[3],u,88,t1=c[6]),L('carries oxygen',110,c[6],u,58,t1=c[7]),L('helps digest food',110,c[7],u,58,t1=c[8]),
          L('builds hair, powers muscle',110,c[8],u,58,t1=c[9]),L('how does a cell know how to build them?',110,c[10],u,56,t1=c[11]),L('it needs instructions',110,c[11],u,72)]
     return out(np.concatenate(parts),[np.sin(u*.08-1)*3,.5,lerp(16,13,ease(u/d))],ap=2.2,bg=WARM,lab=lab)
@@ -96,25 +106,24 @@ def s_nucleus(u,d,t,c):
     global RBC
     if c[4]<=u<c[8]:
         if RBC is None:
-            r=np.random.default_rng(3);o=[]
-            for i in range(90):
-                q=(r.random(3)-.5)*[22,13,10];M=rot('x',r.random()*3)@rot('z',r.random()*3);a=np.arange(16)/16*6.283
-                rim=np.stack([np.cos(a)*.75,np.sin(a)*.75,a*0],1)@M.T+q;o+=[cap(rim,np.roll(rim,-1,0),.32,rgb('e0303a'),.14),sph(q,.55,rgb('a01828'),.1)] if False else [cap(rim,np.roll(rim,-1,0),.32,rgb('e0303a'),.14),sph(rim*.5+q*.5,.2,rgb('b81f2e'),.1)]
-            RBC=np.concatenate(o)
+            r=np.random.default_rng(3);RBC=np.concatenate([kit.rbc((r.random(3)-.5)*[24,14,11],0.,.92,rot('x',r.random()*3)@rot('z',r.random()*3)) for i in range(70)])
         v=u-c[4]
-        return out(np.concatenate([xf(RBC,rot('y',v*.04),(v*.12,0,0)),dust(t)]),[0,0,lerp(17,14,v/(c[8]-c[4]))],ap=2.4,bg=(rgb('100204'),rgb('4a101a')),
+        return out(np.concatenate([xf(RBC,rot('y',v*.04),(v*.12,0,0)),dust(t)]),[0,0,lerp(17,14,v/(c[8]-c[4]))],ap=2.4,bg=(rgb('1c1822'),rgb('6a6478')),
                    lab=[L('red blood cells: no nucleus',110,c[5],u,62,t1=c[6]),L('counted one by one, most of your cells are these',110,c[6],u,50)])
     if c[1]-.3<=u<c[3]:
-        v=ease((u-c[1]+.3)/(c[3]-c[1]+.3));P,light=sets.library(u)
-        return out(P,[lerp(1.6,.5,v),lerp(-2.2,-.9,v),lerp(14.,11.8,v)],[-.1,lerp(1.0,1.4,v),-10],fov=54,focus=lerp(17,15,v),ap=.8,bg=(rgb('0a0805'),rgb('3a2f28'),light),bloom=.3,fog=.012,
+        v=ease((u-c[1]+.3)/(c[3]-c[1]+.3));P,light=sets.library(u);eye=[lerp(1.3,.5,v),lerp(.3,.7,v),lerp(19.2,17.4,v)];tg=[0,lerp(1.25,1.45,v),0]
+        return out(P,eye,tg,fov=42,focus=eye[2]-1.3,ap=2.6,bg=(rgb('05040a'),rgb('140f1e'),light),bloom=.13,fog=.004,
                    lab=[L('the nucleus is the library',90,c[1],u,64,(255,240,214),t1=c[2]),L('the master books stay inside',90,c[2],u,58,(255,240,214),t1=c[3])])
-    if u>=c[8]:v=ease((u-c[8])/(d-c[8]));r=lerp(9,3.6,v);a=.3
-    else:v=ease((u-1)/(c[4]-1));r=lerp(19,9.5,v);a=.6-u*.06
-    return out(np.concatenate([xf(NUC,rot('y',u*.08)),dust(t),glow([0,0,0],3.4,rgb('8855ff'),.2)]),[r*np.sin(a),r*.15,r*np.cos(a)],focus=max(2.6,r-1.4),ap=2.6,bg=(rgb('10040c'),rgb('3d1a3a')),
-               lab=[L('the nucleus',110,c[0]+1.5,u,76,(225,208,255),t1=c[1]-.3),L('building happens outside',110,c[3],u,54,t1=c[4]),L("let's go in",110,c[8]+4,u,60)])
+    P,light=sets.cell_inside(u);N=np.array([-1.0,.45,-1.]);wide=(np.array([.6,-4.4,18.6]),np.array([0,.05,0]))
+    if u>=c[8]:v=ease((u-c[8])/(d-c[8]));k=lerp(.45,1,v)          # closer and closer to the purple bowl
+    elif u>=c[3]-.01:k=lerp(.12,0,ease((u-c[3])/(c[4]-c[3])))
+    else:k=.72*ease((u-.4)/(c[1]-.6))
+    eye=lerp(wide[0],N+[.25,-1.9,5.6],k);tg=lerp(wide[1],N+[0,-.1,0],k)
+    return out(P,eye,tg,fov=43,focus=np.linalg.norm(eye-N)-.1,ap=lerp(6.,2.6,k),bg=(rgb('120a08'),rgb('2a1810'),light),bloom=.16,fog=0.,
+               lab=[L('the nucleus',110,c[0]+1.5,u,76,(255,240,214),t1=c[1]-.3),L('building happens outside',80,c[3],u,54,t1=c[4]),L("let's go in",110,c[8]+.4,u,60)])
 def s_dna(u,d,t,c):
     if u<c[4]:
-        k=1-ease((u-.5)/4);P=thread(k*.8,rgb('6fd8ff'),.13)
+        k=1-ease((u-.5)/4);P=thread(k*.8,rgb('49b4e8'),.17)
         return out(np.concatenate([xf(P,rot('y',u*.1)),dust(t)]),[0,0,18],ap=2.4,bg=DARK,bloom=.3,lab=[L('DNA',140,c[1],u,130),L('a molecule: atoms joined together',140+120,c[2],u,44,(190,210,255))])
     seq='ATGCAGTC';n=len(seq);xs=(np.arange(n)-(n-1)/2)*1.5;parts=[dust(t)];y=1.0
     rail=np.stack([np.linspace(-7,7,29),np.full(29,y),np.zeros(29)],1)
@@ -190,29 +199,31 @@ def film_plate(cx,cy,prog=1.,s=1.,z=-.4):
 WHO=dict(franklin=dict(skin='fair',hair='dark',style='bob'),gosling=dict(skin='light',hair='brown',style='side',fit='jumper'),watson=dict(skin='fair',hair='brown',style='curly',fit='shirt'),crick=dict(skin='light',hair='red',style='side',fit='jacket'),wilkins=dict(skin='fair',hair='black',style='short',fit='jacket'))
 def who(name,x,tint,pose='rest',s=1.45,z=0.,**o):return people.person((x,-3.55*s/1.45,z),'woman' if name=='franklin' else 'man',tint,s,pose=pose,**{**WHO[name],**o})
 def s_race(u,d,t,c):
-    parts=[dust(t,(1,.8,.5))];lab=[];FR='ff8fc0';GO='7fc4ff'
+    parts=[dust(t)];lab=[];FR='ff8fc0';GO='7fc4ff';bg=ROOM
+    if c[2]<=u<c[16]:P_,light=sets.lab(u);parts=[P_];bg=(rgb('0c0806'),rgb('2a1d14'),light)      # everything about people happens in the laboratory
     if u<c[2]:
         parts.append(xf(HX,rot('z',.3)@rot('y',u*.3),(0,0,-3)));lab=[L('early 1950s: what shape is DNA?',110,.3,u,64)]
     elif u<c[5]:
-        parts+=[who('franklin',-7,FR,'point',fit='coat',turn=.3),sph([-3.5,-.8,0],.55,rgb('cfd6e6'),.2),cap([-4.6,-.8,0],[-3.9,-.8,0],.3,rgb('8890a0')),cap([.2,-2.6,0],[.2,1.0,0],.09,rgb('6fd8ff'),.8)]
+        parts+=[who('franklin',-7,FR,'point',fit='coat',turn=.3),sph([-3.5,-.8,0],.55,rgb('cfd6e6'),.2),cap([-4.6,-.8,0],[-3.9,-.8,0],.3,rgb('8890a0')),cap([.2,-1.7,0],[.2,.9,0],.05,rgb('6fd8ff'),.8),cap([-.35,.95,0],[.75,.95,0],.06,rgb('d9a94e')*.8),cap([.75,.95,0],[.75,-1.9,0],.06,rgb('d9a94e')*.8)]
         for j in range(14):
             f=(u*.6+j/14)%1;parts.append(sph([-3+f*3.2,-.8,0],.09,rgb('fff2a0'),1.4))
             ph=j*.45;parts.append(sph([.2+f*5.2,-.8+np.sin(ph*2)*f*2.6,0],.08,rgb('fff2a0'),1.4))
-        parts.append(film_plate(6.6,-.6,(u-c[3])/5,.66))
-        lab=[L('Rosalind Franklin',120,c[2],u,52,(255,170,200),x=420),L('X-rays',320,c[3],u,40,x=700),L('DNA fibre',820,c[3],u,40,x=960),L('scatter pattern',800,c[3]+2,u,40,x=1520)]
+        parts+=[film_plate(6.6,-.4,(u-c[3])/5,.66),sets.easel(6.6,-.4,2.25),sets.bench(-5.2,3.4,-1.95),cap([-3.9,-1.95,0],[-3.9,-1.2,0],.12,rgb('8890a0')),cap([.2,-1.95,0],[.2,-1.6,0],.16,rgb('d9a94e')*.8)]
+        lab=[L('Rosalind Franklin',120,c[2],u,52,(255,170,200),x=420),L('X-rays',505,c[3],u,40,x=800),L('DNA fibre',820,c[3],u,40,x=960),L('scatter pattern',800,c[3]+2,u,40,x=1520)]
     elif u<c[10]:
-        parts+=[film_plate(3.2,-.1,ease((u-c[5]-1)/6)),who('franklin',-8.0,FR,'rest',fit='coat',turn=.3),who('gosling',-4.4,'c8b4ff','talk',turn=.3)]
+        parts+=[film_plate(3.2,-.05,ease((u-c[5]-1)/6)),sets.easel(3.2,-.05,3.4),who('franklin',-8.0,FR,'rest',fit='coat',turn=.3),who('gosling',-4.4,'c8b4ff','talk',turn=.3)]
         lab=[L('1952',80,c[5],u,70),L('Franklin',250,c[5]+.5,u,40,(255,170,200),x=300),L('Raymond Gosling',250,c[5]+1.5,u,40,(210,190,255),x=600),L('“Photo 51”  (illustration)',150,c[6],u,46,x=1224),L('an X like this points to a helix',880,c[8],u,44,x=1224)]
     elif u<c[13]:
         col=u>=c[12];kf=ease((u-c[12])/1.5)
         for j in range(3):
-            a=np.linspace(0,11,90)+j*2.094+u*.5;P=np.stack([np.cos(a)*1.7+1,(a-u*.5-j*2.094)/11*8-4,np.sin(a)*1.7],1)
-            if col:P=P+np.stack([np.sin(np.arange(90)*.7+j*3)*kf*2.5,-kf**2*(5+np.sin(np.arange(90)*2.1)*3),a*0],1)
+            a=np.linspace(0,11,90)+j*2.094+u*.5;P=np.stack([np.cos(a)*1.7+1,(a-u*.5-j*2.094)/11*7.2-3.1,-np.sin(a)*1.7],1)
+            if col:P=P+np.stack([np.sin(np.arange(90)*.7+j*3)*kf*2.5,a*0,a*0],1);P[:,1]=np.maximum(P[:,1]-kf**2*(7+np.sin(np.arange(90)*2.1)*3),np.minimum(P[:,1],-3.0))
             parts.append(sph(P,.24,rgb(['ff5a72','ffc23d','3ea6ff'][j]),.25))
+        parts.append(mat(lathe([(2.3,-3.55),(2.3,-3.35),(2.1,-3.28),(0,-3.26)],rgb('b9793f'),(1,0,0),48,gloss=.6),'wood'))
         parts+=[who('watson',-7.4,GO,'talk',turn=.25),who('crick',-4.2,'8fe0c0','clasp',turn=.2)]
         lab=[L('James Watson',240,c[10],u,40,(160,210,255),x=350),L('Francis Crick',185,c[10]+1,u,40,(150,235,200),x=620),L('late 1951: a three-strand model',90,c[11],u,56),L('wrong',200,c[12],u,70,(255,120,130))]
     elif u<c[16]:
-        parts+=[film_plate(5.6,-.1,1),who('franklin',-8.6,FR,'rest',fit='coat',turn=-.35)]
+        parts+=[film_plate(5.6,-.05,1),sets.easel(5.6,-.05,3.4),who('franklin',-8.6,FR,'rest',fit='coat',turn=-.35)]
         g=ease((u-c[13]-1.5)/3);parts+=[who('wilkins',-3.4,'ffd38a','talk',turn=.3),who('watson',-.3,GO,'hip',turn=.35)]
         parts.append(glow([lerp(-2.2,2.8,g),.3,1],1.0,rgb('fff0c0'),.9 if g<1 else .2))
         lab=[L('early 1953',80,c[13],u,70),L('Franklin was not told',250,c[14]-2,u,40,(255,150,190),x=265),L('Wilkins',250,c[13]+1,u,40,(255,215,140),x=680),L('Watson',250,c[13]+2,u,40,(160,210,255),x=935),
@@ -229,7 +240,7 @@ def s_race(u,d,t,c):
                 for j in range(nb):parts.append(sph(np.stack([np.linspace(-.42,.42,5),np.full(5,yy+(j-(nb-1)/2)*.36),np.zeros(5)],1),.075,WHITE,1.2))
         parts.append(glow([0,0,0],7,rgb('fff0c0'),.35*A(u,c[19],.3)*(1-A(u,c[19]+1,.8))))
         lab=[L('A fits T,  C fits G',90,c[18],u,64),L('the ladder works',190,c[19],u,64)]
-    return out(np.concatenate(parts),[np.sin(u*.07)*1.4,.3,19],ap=1.6,bg=ROOM,lab=lab,fog=.01)
+    return out(np.concatenate(parts),[np.sin(u*.07)*1.4,.3,19],ap=1.6,bg=bg,lab=lab,fog=.004)
 def s_helix(u,d,t,c):
     parts=[dust(t)];lab=[]
     if u<c[2]:
@@ -285,20 +296,22 @@ def crowd(pars,r,s,u,n=23):
     """a loose handful of chromosomes inside a ball"""
     d=fib(n*len(pars))*r*np.array([1,1,.5]);d=d*(.45+.55*((np.arange(len(d))*7%5)/4))[:,None]
     return np.concatenate([chrom((i//len(pars))%23,pars[i%len(pars)],q,s,rot('z',i*2.4+.1*np.sin(u+i))) for i,q in enumerate(d)])
+SPOOL=lathe([(.01,-.46),(.70,-.45),(.74,-.40),(.70,-.35),(.56,-.31),(.55,0),(.56,.31),(.70,.35),(.74,.40),(.70,.45),(.01,.46)],rgb('9a7cd0'),n=26,M=rot('z',np.pi/2),gloss=.5)
 def s_chrom(u,d,t,c):
     parts=[dust(t)];lab=[]
     if u<c[7]:
         N=len(NS);k=ease((u-c[1])/5);straight=np.stack([(np.arange(N)-(N-1)/2)*1.25,np.sin(np.arange(N)*.45)*.8,np.zeros(N)],1)
         if u<c[2]+.5:
-            P=thread(.0,rgb('6fd8ff'),.11);parts.append(xf(P,rot('y',u*.1)))
+            P=thread(.0,rgb('49b4e8'),.14);parts.append(xf(P,rot('y',u*.1)))
         else:
-            wrap=ease((u-c[2]-.5)/2.5);comp=ease((u-c[3])/3.5);pos=lerp(straight,NZ*1.6,comp)
+            wrap=ease((u-c[2]-.5)/2.5);comp=ease((u-c[3])/2.6);cut=ease((u-c[4]-.3)/2.0);I=np.arange(N);g=I*3//N      # loops first, then three separate lengths
+            loops=np.stack([(I-(N-1)/2)*.36+(g-1)*3.3*cut,2.0*np.sin(I*.93),1.5*np.cos(I*.93)],1);pos=lerp(straight,loops,comp)
             for i,cc in enumerate(pos):
-                parts+=[sph(cc,.42,rgb('8c5bff'),.15),sph(cc+fib(14)*.36,.19,rgb('a47cff'),.12)]
+                parts.append(xf(SPOOL,rot('z',.12*np.sin(i*2.)),cc))
                 aa=np.linspace(0,1.7*2*np.pi*wrap+.01,50);xx=np.linspace(-.3,.3,50)
                 for ph,colr in ((0,rgb('ff6fc0')),(1,rgb('5fd0ff'))):
                     Wp=np.stack([xx+ph*.13,np.cos(aa)*.66,np.sin(aa)*.66],1)+cc;parts.append(cap(Wp[:-1],Wp[1:],.06,colr,.35))
-                if i<N-1:parts.append(cap(cc+[.3,.66,0],pos[i+1]+[-.3,.66,0],.06,rgb('5fd0ff'),.35))
+                if i<N-1 and (cut<.02 or g[i]==g[i+1]):parts.append(cap(cc+[.3,.66,0],pos[i+1]+[-.3,.66,0],.06,rgb('5fd0ff'),.35))
         lab=[L('2 metres of thread. No knots?',110,.3,u,58,t1=c[1]),L('wind it',110,c[1],u,72,t1=c[2]+.8),L('around protein spools',110,c[2]+.7,u,60,t1=c[3]),L('spools fold into loops',110,c[3],u,60,t1=c[4]),L('separate lengths, each packed: a chromosome',110,c[6],u,52)]
         eye=[0,1,lerp(20,16,ease(u/c[7]))]
     elif u<c[11]:

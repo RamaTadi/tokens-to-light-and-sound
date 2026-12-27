@@ -226,7 +226,7 @@ def s_famine(u,d,t,c):
             lab+=[T('chemical tag at one growth gene (IGF2), on average',1395,205,34,SOFT,A(u,s+.3,.5,o-.4))]
             for i,(k_,s_) in enumerate(((0,'on average, more obesity'),(1.6,'on average, more heart disease'))):lab+=tag(s_,1380,430+i*130,A(u,o+2+k_),44)
     lab+=heads(u,c,('Can life','can life itself leave marks?',64),('It was late','winter 1944–45',66),('It is remembered','the HUNGER WINTER',76),('Some women','some women were pregnant',56),('And because','a short, sharply dated famine',50),('About sixty','about 60 years on',62),('At one gene','a small difference: about 5% less',56,GLD),('Other studies','exposed early in the womb',56))
-    return out(np.concatenate(P),[0,.2,18.5],ap=1.2,bg=(rgb('070a12'),rgb('26324a')),lab=lab)
+    return out(np.concatenate(P),[0,.2,18.5],ap=1.2,bg=(rgb('161a24'),rgb('56627a')),lab=lab)
 def s_caution(u,d,t,c):
     P=[dust(t)];lab=[];w=c('When eggs');a=1-K(u,w,.7);dt=c('So draw')
     a2=max(a,A(u,dt));y=500

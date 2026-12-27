@@ -149,30 +149,117 @@ def person(base,kind,tint,s=1.0,v=0,detail=None,yaw=0.,**look):
     """kind: man, woman, boy, girl, toddler. look: skin, hair, style, fit, pose, turn (head), build. yaw turns the whole figure.
     detail 0 is the finest mesh, 2 the coarsest (chosen from the size when not given; set it when the size changes)."""
     P=_yaw(_person(kind,tint,v,(2 if s<.7 else 1 if s<1.05 else 0) if detail is None else detail,tuple(sorted(look.items()))),yaw).copy();P[:,1:4]=P[:,1:4]*s+np.array(base,np.float32);return P
-# ---------- a sleeping baby on its back, head at -x, face up (+z), about 3 long ----------
+# ---------- a sleeping newborn on its back, head at -x, face up (+z), about 3 long ----------
+from mini import unit,grid,sweep,stitches,blocks,lathe,torus
+from film import rgb as _rgb,prim,cap,sph
+def _S(d,e=.004):return np.clip(.5-d/e,0,1)
+@lru_cache(None)
+def _babyhead(skin,hair):
+    """newborn head: large round skull, low small features, full cheeks, closed eyes with lashes, fine hair"""
+    sk=rgb(SKIN[skin]);hr=rgb(HAIR[hair])
+    P=[(ell((0,.045,-.025),(.318,.312,.335)),sk,.01),(ell((0,-.105,.045),(.262,.19,.235)),sk,.11),(ell((0,.045,.19),(.21,.13,.13)),sk,.07),(ell((0,-.236,.178),(.066,.044,.062)),sk,.06)]
+    for q in (-1,1):
+        P+=[(ell((q*.145,-.118,.165),(.112,.092,.112)),sk,.07),
+            (ell((q*.114,-.035,.283),(.060,.037,.040)),sk,.022),
+            (ell((q*.316,-.055,-.03),(.042,.088,.064)),sk,.022),
+            (ell((q*.016,-.162,.277),(.026,.010,.017)),sk,.022),
+            (ell((q*.027,-.106,.307),(.023,.019,.021)),sk,.014)]
+    P+=[(cone((0,-.015,.29),(0,-.086,.322),.017,.023),sk,.04),(ell((0,-.096,.323),(.033,.028,.030)),sk,.024),(ell((0,-.183,.268),(.030,.011,.018)),sk,.03)]
+    base=mesh(P,.0088,.05,None,.28,.003)
+    def paint(v):
+        x,y,z=v.T;n=len(v);col=np.tile(sk,(n,1)).astype(np.float32);ax=np.abs(x);f=(z>.15)
+        rosy=np.exp(-((ax-.168)/.062)**2-((y+.128)/.048)**2)*f;col=_mix(col,col*np.array([1.10,.66,.66]),rosy*.55)
+        col=_mix(col,col*np.array([1.06,.80,.80]),np.exp(-(x/.035)**2-((y+.10)/.03)**2)*f*.5+np.exp(-(x/.06)**2-((y+.245)/.04)**2)*f*.4+np.exp(-((ax-.335)/.03)**2-((y+.05)/.06)**2)*.8)
+        col=_mix(col,col*np.array([1.02,.86,.87]),np.exp(-((ax-.114)/.055)**2-((y+.032)/.03)**2)*f*.45)
+        u=ax-.114;w=np.clip(u/.052,-1.2,1.2)
+        lid=np.abs(y-(-.052+.019*w*w))-.0064*np.clip(1.15-w*w*.55,0,1);col=_mix(col,_rgb('6a3228'),_S(lid)*(np.abs(w)<1.05)*f)
+        col=_mix(col,col*np.array([.86,.72,.72]),_S(np.abs(y-(-.012-.008*w*w))-.0028,.006)*(np.abs(w)<.95)*f*.55)
+        brow=np.abs(y-(.035-.014*w*w))-.006;col=_mix(col,hr*.55+sk*.45,_S(brow,.014)*(np.abs(w)<1.05)*f*.6)
+        lip=_rgb('cc5c68');up=np.exp(-((ax-.018)/.026)**2-((y+.163)/.007)**2);lo=np.exp(-(x/.028)**2-((y+.181)/.008)**2)
+        col=_mix(col,lip,np.clip((up+lo)*1.3,0,1)*(z>.25)*.9)
+        ml=-.1735+5.5*x*x;col=_mix(col,_rgb('8a3a3c'),_S(np.abs(y-ml)-.0030,.005)*(ax<.056)*(z>.24)*.9)
+        col=_mix(col,_rgb('8a4038'),_S(np.hypot((ax-.017)/1.5,y+.119)-.0045,.006)*(z>.29)*.4)
+        # a soft down of hair where the strands grow
+        sc=np.clip((y-(.075+.55*np.clip(z-.05,0,1)-.3*np.clip(-z,0,1)))/.09,0,1)
+        sc=sc*(1-.0*ax);col=_mix(col,hr*.6+sk*.35,sc*.7*(.75+.5*_noise(v*[1,.4,1],38)))
+        return col*(1+.045*(_noise(v,26)-.5))[:,None]
+    base[:,8:11]=paint(base[:,1:4]);base[:,11]=80+.045
+    o=[base]
+    # eyelashes
+    r=np.random.default_rng(6)
+    def front(x,y):
+        v=base[:,1:4];k=((v[:,0]-x)**2+(v[:,1]-y)**2<.012**2)&(v[:,2]>.1);return v[k,2].max() if k.any() else .3
+    for q in (-1,1):
+        for w in np.linspace(-.7,1.0,9):
+            x=q*(.114+.052*w);y=-.055+.019*w*w;z=front(x,y);tip=np.array([x+q*.012*w,y-.010-.003*r.random(),z+.004])
+            h_=cap([x,y,z],tip,.0022,_rgb('5a2a20'),.02);h_[:,12]=0;o.append(h_)
+    # fine newborn hair, swirling out from the crown
+    crown=unit(np.array([.04,.75,-.65]));v=base[:,1:4];nr=base[:,4:7]
+    scalp=np.where((v[:,1]>.095+.55*np.clip(v[:,2]-.05,0,1)-.3*np.clip(-v[:,2],0,1))&((np.abs(v[:,0])<.29)|(v[:,1]>.12)))[0]
+    i=r.choice(scalp,7000);p=v[i]+(r.random((7000,3))-.5)*.006;n=nr[i];d=unit(p-crown*.34);d=d-n*(d*n).sum(1,keepdims=True)
+    d=unit(d+np.cross(n,d)*.5+(r.random((7000,3))-.5)*.5);L=.03+.045*r.random((7000,1));mid=p+d*L*.55+n*.007;end=p+d*L+n*.004+np.cross(n,d)*L*.3
+    col=(hr*.55+sk*.38)*(.75+.6*r.random((7000,1)))
+    for a,b in ((p,mid),(mid,end)):
+        h_=cap(a,b,.0021,(1,1,1),.06);h_[:,8:11]=col;h_[:,12]=.08;o.append(h_)
+    t=np.linspace(0,1,26);curl=np.stack([.015+.05*np.sin(t*4.2)*(1-t*.3),.35+.045*np.sin(t*2.6),.06+.19*t-.06*t*t*2],1)
+    for k in range(9):
+        off=(r.random(3)-.5)*.028;c=curl+off*(1-t[:,None]*.5);h_=cap(c[:-1],c[1:],.0022,(hr*.6+sk*.3)*(.9+.4*r.random()),.05);h_[:,12]=.08;o.append(h_)
+    return np.concatenate(o)
+def _fist(P,c,q,sk):
+    """a tiny curled hand beside the head; q = side"""
+    c=np.array(c,float);E=lambda o,r:ell(tuple(c+np.array(o)*[1,q,1]),r)
+    C=lambda a,b,r1,r2:cone(tuple(c+np.array(a)*[1,q,1]),tuple(c+np.array(b)*[1,q,1]),r1,r2)
+    P+=[(E((.0,0,0),(.125,.11,.085)),sk,.01)]
+    for k in range(4):
+        y=-.075+.052*k;l=1-.12*abs(k-1.4)/1.6
+        P+=[(C((-.07,y,.03),(-.17*l,y,.062),.035,.03),sk,.012),(C((-.17*l,y,.062),(-.125*l,y+.004,.108),.03,.027),sk,.006),(C((-.125*l,y+.004,.108),(-.075*l,y+.006,.098),.027,.024),sk,.006)]
+    P+=[(C((.02,-.095,.02),(-.075,-.115,.085),.045,.03),sk,.02),(C((-.075,-.115,.085),(-.12,-.06,.118),.03,.025),sk,.008)]
 @lru_cache(None)
 def _onesie(skin):
-    sk=rgb(SKIN[skin]);on=rgb('ffeeb8')*1.05;P=[(ell((0,0,.02),(.62,.5,.4)),on,.01),(ell((.2,0,-.05),(.4,.44,.27)),on,.15)]
-    for q in (-1,1):
-        P+=[(cone((-.36,q*.34,.12),(-.3,q*.72,.16),.17,.15),on,.08),(cone((-.3,q*.72,.16),(-.66,q*.86,.26),.15,.115),on,.05),(cone((-.66,q*.86,.26),(-.69,q*.87,.27),.125,.125),on*1.12,.01),
-            (ell((-.83,q*.88,.3),(.135,.125,.12)),sk,.02)]+[(ell((-.9-.02*(k==1),q*(.80+.055*k),.375),(.05,.034,.045)),sk,.012) for k in range(4)]+[(ell((-.80,q*.755,.345),(.075,.036,.04)),sk,.015)]
+    sk=rgb(SKIN[skin]);on=rgb('ffe9ae')*1.0;P=[(ell((0,0,.02),(.56,.47,.39)),on,.01),(ell((.25,0,-.05),(.45,.43,.29)),on,.15)]
+    hands=[];hands_at=((-.80,1,.30),(-.86,-1,.27))
+    for hx,q,hz in hands_at:
+        P+=[(cone((-.33,q*.33,.12),(-.24,q*.73,.14),.175,.15),on,.09),(cone((-.24,q*.73,.14),(hx+.2,q*.86,hz-.04),.15,.11),on,.045),(cone((hx+.22,q*.858,hz-.045),(hx+.19,q*.865,hz-.04),.122,.122),rgb('fff6e0'),.012)]
+        _fist(hands,(hx,q*.875,hz),q,sk)
     def paint(p,n,col):
-        x,y,z=p.T;m=(z>.2)*(np.abs(y)<.02)*(x<.3);col=_mix(col,col*.72,m*1.)
-        for k in range(3):col=_mix(col,rgb('ffffff')*.95,np.clip((.035-np.hypot(x+.28-.2*k,y-.045))/.01,0,1)*(z>.2))
-        return col*(1+.1*(_noise(p,6)-.5))[:,None]
-    return mesh(P,.02,.08,paint,.08,.004)
+        x,y,z=p.T;m=(z>.2)*(np.abs(y)<.012)*(x<.3)*(x>-.33);col=_mix(col,col*.78,m*1.)
+        for k in range(3):
+            d=np.hypot(x+.25-.2*k,y-.045);col=_mix(col,rgb('fffdf6'),_S(d-.033,.012)*(z>.2));col=_mix(col,on*.6,_S(np.abs(d-.036)-.005,.008)*(z>.2))
+        col=_mix(col,rgb('fff6e0'),_S(np.abs(np.hypot((x+.52)/1.1,y)-.24)-.032,.012)*(z>.12)*(x>-.54))
+        return col*(1+.08*(_noise(p,9)-.5))[:,None]
+    body=mesh(P,.019,.05,paint,.04,.004);body[:,11]=30+.05
+    h=mesh(hands,.0085,.05,None,.22,.003);h[:,11]=80+.05
+    return np.concatenate([body,h])
 @lru_cache(None)
 def _blanket():
-    """soft blanket over tummy, knees and feet, turned back at the top"""
-    a,b=rgb('7fb4ee')*.85,rgb('f1f5ff')*.92;P=[(ell((.92,0,-.02),(1.32,.9,.57)),a,.01),(ell((.95,.24,.2),(.34,.24,.3)),a,.22),(ell((1.0,-.24,.2),(.34,.24,.3)),a,.22),(ell((1.85,.2,.12),(.17,.15,.26)),a,.2),(ell((1.85,-.2,.12),(.17,.15,.26)),a,.2),(ell((1.1,0,-.3),(1.3,1.12,.2)),a,.3)]
-    P+=[(cone((-.02,y0,z0),(-.02,y1,z1),.12,.12),b,.05) for y0,z0,y1,z1 in ((-.72,.04,-.36,.31),(-.36,.31,0,.4),(0,.4,.36,.31),(.36,.31,.72,.04))]
-    def paint(p,n,col):
-        x,y,z=p.T;body=x>.14;g=np.clip((.06-np.abs(((x*2.6)%1)-.5))/.03,0,1)*body;col=_mix(col,rgb('dcebff')*.9,g*.75)
-        f=.13*np.sin(y*9+2.4*np.sin(x*2.2)+x*4)*_noise(p,2.5);return col*(1+f+.08*(_noise(p,8)-.5))[:,None]
-    q=lambda s:s;return mesh(P,.026,.08,paint,.05,.01)
+    """a knitted blanket drawn up to the chest, lying over tummy and legs and spreading onto the mattress"""
+    x=np.linspace(-.12,2.75,150);y=np.linspace(-1.42,1.42,140);X,Y=np.meshgrid(x,y)
+    def mound(cx,cy,rx,ry,h):
+        q=((X-cx)/rx)**2+((Y-cy)/ry)**2;return h*np.clip(1-q,0,1)**.55
+    def soft(a,b,k=.06):h=np.clip(.5+.5*(a-b)/k,0,1);return b+(a-b)*h+k*h*(1-h)
+    base=-.445
+    z=mound(.25,0,.95,.86,.86)
+    for cy in (-.25,.25):
+        z=soft(z,mound(1.05,cy*.7,1.0,.62,.66),.3);z=soft(z,mound(1.85,cy*.7,.55,.46,.42),.3)
+    ay=np.abs(Y);drape=.06*np.sin(ay*7.5+1.7*np.sin(X*2.1))*np.clip((ay-.55)*2,0,1)*np.clip((1.45-ay)*3,0,1)
+    wr=.022*np.sin(X*6.5+Y*3.2+2*np.sin(Y*2.4))*np.clip(z*2,0,1)
+    Z=base+.045+z+drape+wr
+    P3=np.stack([X,Y+.05*np.sin(X*2.3)*(ay/1.42),Z],-1);col=np.tile(rgb('5fa3a8')*.95,(len(y),len(x),1))
+    for x0,w,c in ((.75,.07,'f2e6c8'),(.98,.035,'f2e6c8'),(1.9,.07,'f2e6c8'),(2.13,.035,'f2e6c8')):col[np.abs(X-x0)<w]=rgb(c)*.85
+    top=grid(P3,col,.04,.03);top[:,4:7]*=np.where(top[:,6:7]<0,-1,1);top[:,11]=70+.04
+    edge=sweep(P3[:,3]+[0,0,.025],.135,.07,rgb('f4ead2')*.93,k=14,gloss=.04);edge[:,11]=20+.045
+    o=[top,edge,stitches(P3[:,8]+[0,0,.075],rgb('d98a5a'),.07,.06,.012)]
+    for row in (P3[1],P3[-2],P3[:,-2]):
+        o.append(sweep(row,.05,.04,rgb('f4ead2')*.9,k=10,gloss=.04));o.append(stitches(row+[0,0,.042],rgb('d98a5a'),.07,.06,.011))
+    return np.concatenate(o)
 @lru_cache(None)
 def baby(skin='light',hair='brown'):
-    H=head(skin,hair,'baby',True,True,.0125).copy();a=np.array(H[:,1:4]);n=np.array(H[:,4:7])
-    # head axes: up is -x, face is +z
-    f=lambda v:np.stack([-v[:,1],v[:,0],v[:,2]],1)
-    H[:,1:4]=f(a)*1.62+np.array([-1.1,0,.24],np.float32);H[:,4:7]=f(n);return np.concatenate([H,_onesie(skin),_blanket()])
+    H=_babyhead(skin,hair).copy()
+    # head axes: up is -x, face is +z; the head rolls a little to one side as a sleeper's does
+    a,b=-.50,.16
+    Rz=np.array([[np.cos(b),-np.sin(b),0],[np.sin(b),np.cos(b),0],[0,0,1]]);Ry=np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]])
+    M=(np.array([[0,-1,0],[1,0,0],[0,0,1]])@Rz@Ry).astype(np.float32);S=1.66;off=np.array([-1.12,0,.22],np.float32)
+    H[:,1:4]=(H[:,1:4]@M.T)*S+off
+    m=H[:,0]==5;H[m,4:7]=H[m,4:7]@M.T
+    c=H[:,0]==1;H[c,4:7]=(H[c,4:7]@M.T)*S+off;H[H[:,0]<5,7]*=S
+    return np.concatenate([H,_onesie(skin),_blanket()])

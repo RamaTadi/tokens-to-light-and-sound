@@ -28,9 +28,9 @@ def xf(P,M,off=(0,0,0)):
     return P
 # ---------- dust ----------
 DUST=(rng.random((420,3))-.5)*[46,28,44]
-def dust(t,c=(.35,.55,1.0)):
+def dust(t,c=(1.,.80,.52)):
     p=DUST+np.stack([np.sin(t*.13+DUST[:,1]),np.cos(t*.11+DUST[:,0])*.8+0*t,np.sin(t*.07+DUST[:,2])],1)
-    return glow(p,.075,np.array(c),.55)
+    return glow(p,.05,np.array(c),.4)
 # ---------- molecular DNA ----------
 SEQ='ATGCCGTAAGCTTGACGGATCCAGTATG'
 def ring(center,u,v,rad,n,phase=0):
@@ -141,16 +141,18 @@ def nt_simple(letter,flip,new):
     out.append(glyph([0,s*.82,.55],.3,letter));return np.concatenate(out)
 STREAM=np.stack([rng.random(2600)*2-1,rng.random(2600),rng.random(2600)],1);STL=rng.integers(0,4,2600)
 # ---------- scenes: return (prims, eye, target, fov, focus, aperture, bgEdge, bgCentre, bloom, fog, labels) ----------
-BG=(rgb('03040d'),rgb('172a63'))
-LIGHT=dict(dir=(.5,.75,.55),key=(1.,.94,.86),fill=(.24,.28,.47),shadow=.7,haze=0.,reach=13.,exposure=1.06)
+# felt cloths behind the plain shots: (edge, centre)
+BG=(rgb('0e1a26'),rgb('3d6378'))
+LIGHT=dict(dir=(-.45,.7,.62),key=(2.1,1.72,1.3),fill=(.30,.30,.42),shadow=.8,haze=0.,reach=13.,exposure=1.06)
 def header(eye,tg,fov,focus,ap,bg,bloom,fog,n):
     """camera, background and light for the renderer; bg may carry a third item, a dict that changes LIGHT"""
     l={**LIGHT,**(bg[2] if len(bg)>2 else {})};return np.array([*eye,*tg,fov,focus,ap,*bg[0],*bg[1],bloom,fog,n,*l['dir'],*l['key'],*l['fill'],l['shadow'],l['haze'],l['reach'],l['exposure']],np.float32)
 def mat(P,name):
-    """give the shapes in P a surface pattern: wood, cloth, plaster, tissue or stone (it stays fixed to the set, so use it on things that stand still)"""
-    P=P.copy();k=np.isin(P[:,0],(0,1,5));P[k,11]=P[k,11]%10+10*(1+('wood','cloth','plaster','tissue','stone').index(name));return P
+    """give the shapes in P a surface pattern: wood, cloth, plaster, tissue, stone, clay, knit, skin, paint or paper (it stays fixed to the set, so use it on things that stand still)"""
+    P=P.copy();k=np.isin(P[:,0],(0,1,5));P[k,11]=P[k,11]%10+10*(1+('wood','cloth','plaster','tissue','stone','clay','knit','skin','paint','paper').index(name));return P
 def out(P,eye,tg=(0,0,0),fov=38,focus=None,ap=2.2,bg=BG,bloom=.16,fog=.03,lab=()):
     eye=np.array(eye,float);tg=np.array(tg,float)
+    if len(bg)==2:P=np.concatenate([P,prim(8,(0,0,0),0,(0,0,0)),rimlight((.6,.45,-.6),rgb('ffc890')*.7)])   # no place of its own: hang it before the felt cloth
     return P,eye,tg,fov,np.linalg.norm(eye-tg) if focus is None else focus,ap,bg,bloom,fog,lab
 def s_hook(u,d,t):
     k=ease(u/d);M=rot('z',-1.12)@rot('y',u*.42);P=xf(HOOK,M,(0,-.6,0))
@@ -293,3 +295,10 @@ if __name__=='__main__':
             for k in range(round(s['dur']*30)):ff.stdin.write(frame(proc,s['start']+k/30).tobytes())
             ff.stdin.close()
             if ff.wait()==0:os.rename('tmp_'+f,f);print('done',s['name'],flush=True)
+
+def lamp(pos,col,r):
+    """a small warm light that reaches about r units (no shadows)"""
+    return prim(6,pos,r,col)
+def rimlight(d,col):
+    """direction and colour of the edge light"""
+    return prim(7,d,0,col)

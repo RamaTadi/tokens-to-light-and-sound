@@ -46,17 +46,25 @@ def cas9(pos,s=1.,guide=''):
     return np.concatenate(o)
 @lru_cache(None)
 def _cot():
-    """hospital cot seen from above: mattress, sheet, pillow, padded rim and a clear front"""
-    wd=rgb('c98f5a')*.8
+    """painted wooden cot seen from above: firm flat mattress and fitted sheet (nothing loose by the head)"""
+    from mini import blocks,lathe,torus,stitches,sweep
+    paint_=rgb('e9ddc4')*.82;wd=rgb('b9793f');o=[]
+    def q(p_,n_,c_):
+        u=(p_[:,0]+p_[:,1])*2.6;v=(p_[:,0]-p_[:,1])*2.6;line=np.minimum(np.abs(u-np.round(u)),np.abs(v-np.round(v)));return c_*(1-.10*np.clip((.06-line)/.04,0,1))[:,None]
     def pad(p_):
-        q_=np.abs(p_-np.array([.2,0,-.47],np.float32))-np.array([2.55,1.45,.02],np.float32);return np.linalg.norm(np.maximum(q_,0),axis=1)+np.minimum(q_.max(1),0)-.2
-    fold=lambda p_,n_,c_:c_*(1+.12*(shapes._noise(p_*[1.,2.2,1],1.6)-.5))[:,None]
-    q=shapes.mesh([((pad,np.array([-2.6,-1.7,-.7]),np.array([3.,1.7,-.2])),rgb('e8eefc')*.7,.01)],.05,.05,fold,.04)
-    p=shapes.mesh([(shapes.ell((-1.2,0,-.17),(.78,.95,.2)),rgb('ffffff')*.8,.01)],.04,.06,None,.05);o=[q,p,slab((.2,0,-.8),(5.9,3.7,.3),wd*.8)]
-    R=[(-2.75,-1.85),(3.15,-1.85),(3.15,1.85),(-2.75,1.85)]
+        q_=np.abs(p_-np.array([.2,0,-.66],np.float32))-np.array([2.72,1.58,.03],np.float32);u=(p_[:,0]+p_[:,1])*2.6;v=(p_[:,0]-p_[:,1])*2.6
+        puff=.02*(np.abs(np.sin(np.pi*u)*np.sin(np.pi*v))**.4);return np.linalg.norm(np.maximum(q_,0),axis=1)+np.minimum(q_.max(1),0)-.17-puff*(p_[:,2]>-.66)
+    m=shapes.mesh([((pad,np.array([-2.8,-1.9,-.95]),np.array([3.2,1.9,-.4])),rgb('f6eedc')*.86,.01)],.03,.03,q,.03);m[:,11]=30+.03;o.append(m)
+    o.append(mat(blocks([(.2,0,-.98)],[(6.0,3.75,.34)],wd*.8,.1,gloss=.5),'wood'))
+    R=[(-2.82,-1.86),(3.22,-1.86),(3.22,1.86),(-2.82,1.86)]
     for i in range(4):
-        a_,b_=np.array(R[i]),np.array(R[(i+1)%4]);top=.75;o.append(cap([*a_,top],[*b_,top],.13,wd,.06));o.append(cap([*a_,-.75],[*b_,-.75],.12,wd,.06));o.append(cap([*a_,-1.0],[*a_,top+.12],.16,wd*1.1,.06));n=9 if i%2==0 else 6
-        for k in range(1,n):x=lerp(a_,b_,k/n);o.append(cap([*x,-.75],[*x,top],.055,wd*1.15,.06))
+        a_,b_=np.array(R[i]),np.array(R[(i+1)%4]);top=.62
+        rail=np.linspace([*a_,top],[*b_,top],30);o.append(mat(sweep(rail,.13,.10,wd,k=16,gloss=.6),'wood'))
+        o.append(mat(sweep(np.linspace([*a_,-.82],[*b_,-.82],30),.12,.12,paint_,k=12,gloss=.5),'paint'))
+        n=10 if i%2==0 else 6
+        for k in range(1,n):
+            x=lerp(a_,b_,k/n);o.append(mat(lathe([(.05,-.82),(.058,-.5),(.05,-.38),(.085,-.2),(.085,-.12),(.05,.04),(.042,.3),(.058,.54),(.06,.62)],paint_,(x[0],x[1],0),14,rot('x',np.pi/2),gloss=.6),'paint'))
+        o.append(mat(lathe([(.15,-1.15),(.15,.6),(.19,.66),(.19,.72),(.11,.77),(.08,.82),(.17,.92),(.19,1.0),(.14,1.09),(.01,1.13)],wd,(a_[0],a_[1],0),24,rot('x',np.pi/2),gloss=.65),'wood'))
     return np.concatenate(o)
 def cot_flat(breath=0.):
     B=people.baby().copy();x=B[:,1];z=B[:,3];B[:,3]=z+.035*breath*np.exp(-((x-.35)/.7)**2)*(z>.1);return np.concatenate([_cot(),B])
@@ -219,7 +227,8 @@ def s_baby(u,d,t,c):
     if u<tm:
         room,light=sets.nursery(cot_flat(np.sin(u*2.2)),u);k=ease(u/tm)
         lab=heads(u,c,('In twenty twenty-five','another first'),('A baby in','a rare typo lets poison build up'),y=90)+[T('Philadelphia, 2025',W/2,175,42,GLD,A(u,bb+.4))]
-        return out(room,[lerp(3.6,2.3,k),lerp(8.2,6.9,k),lerp(11.6,9.4,k)],[.5,lerp(.1,-.5,k),-.9],fov=44,focus=lerp(14.5,12.2,k),ap=1.3,bg=(rgb('1a120c'),rgb('6a4a34'),light),bloom=.22,fog=.008,lab=lab)
+        el=np.radians(lerp(57,59,k));D=lerp(10.6,9.3,k);tg=np.array([lerp(-.1,-.4,k),-.95,lerp(-.3,-.45,k)]);eye=tg+D*np.array([lerp(.10,0,k),np.sin(el),np.cos(el)])
+        return out(room,eye,tg,fov=31,focus=D-.55,ap=4.2,bg=(rgb('1a120c'),rgb('6a4a34'),light),bloom=.12,fog=.006,lab=lab)
     elif u<sd:
         k=K(u,tm+3.4,.8);s=SEQ7[:10]+('A' if k<.5 else 'G')+SEQ7[11:];P.append(ladder(s,.6,bad=10 if k<.5 else None,lit=(10,) if k>.5 else ()));P.append(pencil((.15,lerp(6,2.7,K(u,tm+1.6,1.4)),1.2),.55,-1.2))
         for i in range(6):a=A(u,tm+.5*i);lab+=[box(560+i*160,800,130,100,(240,232,214,255),a,12),T(str(i+1),560+i*160,800,54,(28,24,30),a,'ExtraBold',True)]

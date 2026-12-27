@@ -10,13 +10,14 @@ Public repo: keep personal details, work material and private links out. Commit 
 
 ## Status (genetics)
 - All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
-- After that review the people, the baby and many scenes of all seven episodes were redrawn in code, with new light and shadows (2026-12-27). Three hero shots show the level to aim for: the library and the open cell in Episode 1, the baby's room in Episode 7. The delivered videos and the film still show the old drawings until they are re-rendered.
+- After that review everything was redrawn in code. From four competing styles the owner chose **Keeper's Miniature**: a handmade world of felt, yarn, clay and painted wood (2026-12-27).
+- In the new style so far: the light and the quilted felt backdrop in all seven episodes; the main scenes of Episode 1 (thread, cell, proteins, nucleus, library, laboratory, spools); the baby's room in Episode 7. Still to redraw as full places: the other scenes of Episodes 2 to 7, where people often have no floor yet. The delivered videos and the film show the old drawings until they are re-rendered.
 - Re-render only when asked, one episode at a time.
 - One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
 
 ## Look rules (from review)
-- Read `common/DESIGN.md` before drawing or changing any scene, and finish with its check loop. In short: recognisable without its label, a real place with light from one source, foreground and background, varied people, one hero shot per part, and a fresh reviewer who looks at the frames.
-- Full places with their own light are in `common/sets.py`. Light and materials: `LIGHT` and `mat()` in `common/film.py`. Old scenes get soft shadows without changes.
+- Read `common/DESIGN.md` before drawing or changing any scene, and finish with its check loop. In short: Keeper's Miniature style, recognisable without its label, a real place with light from one source, foreground and background, varied people, one hero shot per part, and a fresh reviewer who looks at the frames.
+- Full places with their own light are in `common/sets.py`. Light and materials: `LIGHT`, `lamp()` and `mat()` in `common/film.py`. Handmade parts (bevelled blocks, lathe, yarn, stitches): `common/mini.py`.
 - People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People have faces, hair, clothes and poses that vary (`person()` in `common/people.py`; give `v=i` in a group, or fixed looks when a person returns). They are generic: no likeness of a real person. Children have child proportions; the sleeping baby is `people.baby()`.
 - Draw a thing so that it can be recognised without its label. Shared props are in `common/kit.py` (kitchen, food, liver, eye, bone, brain, telephone, floor).
 - Write DNA as `DNA` for the voice; do not spell it out. No "simplified" corner labels.

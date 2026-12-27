@@ -21,7 +21,7 @@ static float noise(V p){int x=floorf(p.x),y=floorf(p.y),z=floorf(p.z);float fx=p
 int main(){
  int aw,ah; if(fread(&aw,4,1,stdin)!=1||fread(&ah,4,1,stdin)!=1)return 1;
  vector<uint8_t> atlas(aw*ah); if(fread(atlas.data(),1,atlas.size(),stdin)!=atlas.size())return 1; // square glyphs side by side
- vector<V> col(W*H),nor(W*H),ray(HW*HH),ray2(HW*HH);vector<float> sun(SM*SM);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
+ vector<V> col(W*H),nor(W*H),ray(HW*HH),ray2(HW*HH);vector<float> sun(SM*SM);vector<uint8_t> mt(W*H);vector<float> spc(W*H),dep(W*H),emi(W*H),ao(HW*HH),ao2(HW*HH);
  vector<V> hdr(W*H),out(OW*OH);vector<float> zo(OW*OH);vector<uint8_t> px(OW*OH*3);
  int frame=0;
  for(;;){
@@ -33,10 +33,19 @@ int main(){
   for(auto&p:P){p.a=toCam(p.a);if(p.type==5){V d=p.b;p.b=V(dot(d,ri),dot(d,up),dot(d,f));}else p.b=toCam(p.b);}
   auto toView=[&](V d){return V(dot(d,ri),dot(d,up),dot(d,f));};
   V L1=norm(toView(ldir)),L2=norm(toView(V(-.8f,-.2f,-.5f)));
+  bool felt=false;for(int k=0;k<n&&!felt;k++)felt=P[k].type==8;   // plain shots stand in front of a quilted felt cloth
   #pragma omp parallel for
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;float u=(x-W*.5f)/(H*.75f),v=(y-H*.45f)/(H*.75f);float t=cl(sqrtf(u*u+v*v)*.8f);t=t*t*(3-2*t);
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;float u=(x-W*.5f)/(H*.75f),v=(y-H*.45f)/(H*.75f);float t=cl(sqrtf(u*u+v*v)*.8f);t=t*t*(3-2*t);dep[i]=1e9f;nor[i]=V();emi[i]=-1;spc[i]=1;
+   if(felt){V d=norm(f+ri*((x+.5f-W*.5f)/F)-up*((y+.5f-H*.5f)/F));float A=atan2f(d.x,-d.z)*7.6394f,B=asinf(cl(d.y,-1,1))*7.6394f;   // 48 quilt lengths round the horizon, so the cloth closes on itself
+    float qa=A+B,qb=A-B,fa=fabsf(qa-roundf(qa)),fb=fabsf(qb-roundf(qb));   // distance to the two seams
+    float pa=sinf((qa-floorf(qa))*3.14159f),pb=sinf((qb-floorf(qb))*3.14159f),puff=powf(pa*pb+1e-4f,.35f);
+    float ga=(qa-floorf(qa)<.5f?1:-1)*(1-pa),gb=(qb-floorf(qb)<.5f?1:-1)*(1-pb);float slope=-gb*.5f-ga*.35f;   // light from the upper left
+    float fib=noise(V(A*51,B*51,2))*.5f+noise(V(A*135,B*135,5))*.5f,cloud=noise(V(A*1.2f,B*1.2f,9));
+    V c=(bgC*(1-t)+bgE*t)*((.72f+.29f*puff+.12f*slope)*(.78f+.44f*fib)*(.86f+.28f*cloud));
+    float da=(qb*5.f)-floorf(qb*5.f),db=(qa*5.f)-floorf(qa*5.f);float st=std::max(cl((.019f-fa)/.006f)*cl((.27f-fabsf(da-.5f))/.05f),cl((.019f-fb)/.006f)*cl((.27f-fabsf(db-.5f))/.05f));
+    col[i]=c+(c*.9f+V(.03f,.025f,.018f)*(1-t))*st;continue;}
    float neb=noise(V(u*2.2f+frame*.002f,v*2.2f,.5f))*.6f+noise(V(u*5,v*5-frame*.003f,3))*.4f;
-   col[i]=(bgC*(1-t)+bgE*t)*(.65f+.7f*neb);dep[i]=1e9f;nor[i]=V();emi[i]=-1;spc[i]=1;}
+   col[i]=(bgC*(1-t)+bgE*t)*(.65f+.7f*neb);}
   // opaque impostors
   const int BANDS=54,BH=H/BANDS; vector<vector<int>> bins(BANDS);
   auto bounds=[&](const Prim&p,int&x0,int&x1,int&y0,int&y1){float r=p.r*(p.type==2?1.12f:1.f);float za=p.a.z,zb=(p.type==1)?p.b.z:p.a.z;if(std::min(za,zb)<r+.05f)return false;
@@ -51,7 +60,7 @@ int main(){
     else{V rd=norm(d),ba=p.b-p.a,oa=V()-p.a;float baba=dot(ba,ba),bard=dot(ba,rd),baoa=dot(ba,oa),rdoa=dot(rd,oa),oaoa=dot(oa,oa);float A=baba-bard*bard,B=baba*rdoa-baoa*bard,C=baba*oaoa-baoa*baoa-p.r*p.r*baba,D=B*B-A*C;if(D<0)continue;float s=(-B-sqrtf(D))/A,yy=baoa+s*bard;
      if(!(yy>0&&yy<baba)){V oc=(yy<=0)?oa:V()-p.b;float b2=dot(rd,oc),c2=dot(oc,oc)-p.r*p.r,h2=b2*b2-c2;if(h2<0)continue;s=-b2-sqrtf(h2);}
      V hit=rd*s;t=hit.z;if(t>=dep[i]||t<0)continue;float q=cl(dot(hit-p.a,ba)/(baba+1e-9f));nn=(hit-p.a-ba*q)*(1/p.r);}
-    dep[i]=t;nor[i]=nn;col[i]=p.c;emi[i]=p.em;spc[i]=1;}}
+    dep[i]=t;nor[i]=nn;col[i]=p.c;emi[i]=p.em;spc[i]=p.al;}}
   // smooth triangle meshes (type 5: three consecutive records, a=vertex, b=normal)
   {vector<int> tri;for(int k=0;k+2<n;k++)if(P[k].type==5){tri.push_back(k);k+=2;}
    vector<vector<int>> tb(BANDS);
@@ -86,29 +95,55 @@ int main(){
   auto lightAt=[&](V p,V nn,float turn){V q=toSun(p+nn*(.012f+reach*.0012f));if(q.x<2||q.y<2||q.x>=SM-2||q.y>=SM-2)return 1.f;float gap=0;int m=0;
    for(int s=0;s<8;s++){float a=turn+s*2.39996f,r=SK*.35f*sqrtf((s+.5f)/8);int X=q.x+cosf(a)*r,Y=q.y+sinf(a)*r;if(X<0||Y<0||X>=SM||Y>=SM)continue;float d=sun[Y*SM+X]-q.z;if(d>.03f){gap+=d;m++;}}
    if(!m)return 1.f;float w=cl(gap/m*.075f,.02f,.45f)*SK;float hit=0;for(int s=0;s<14;s++){float a=turn+s*2.39996f,r=w*sqrtf((s+.5f)/14);int X=q.x+cosf(a)*r,Y=q.y+sinf(a)*r;if(X<0||Y<0||X>=SM||Y>=SM){hit++;continue;}if(sun[Y*SM+X]-q.z<.02f+r/SK*.6f)hit++;}return hit/14;};
-  // surface patterns fixed to the set (em carries 10*material): 1 wood, 2 cloth, 3 plaster, 4 living tissue, 5 stone
+  // surface patterns fixed to the set (em carries 10*material): 1 wood, 2 cloth, 3 plaster, 4 living tissue, 5 stone, 6 clay, 7 knit, 8 skin, 9 paint, 10 paper
   auto worldAt=[&](V c){return eye+ri*c.x+up*c.y+f*c.z;};
   auto bump=[&](V w,float k,float a,V&nn){float e=.35f/k,b=noise(w*k);V g(noise((w+V(e,0,0))*k)-b,noise((w+V(0,e,0))*k)-b,noise((w+V(0,0,e))*k)-b);nn=norm(nn-toView(g)*(a/.35f));};
   #pragma omp parallel for schedule(dynamic,16)
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<10)continue;int m=(int)(emi[i]/10);emi[i]-=m*10;V w=worldAt(V((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]));
-   if(m==1){float g=noise(V(w.x*.5f,w.y*.5f,w.z*.5f)*1.3f)*6+(fabsf(nor[i].y)>.6f?w.z*3:w.x*3);float r=.5f+.5f*sinf(g*3+noise(w*9)*1.2f),fine=noise(V(w.x*14,w.y*1.3f,w.z*14));col[i]=col[i]*(.72f+.28f*r+.22f*(fine-.5f));bump(V(w.x*3,w.y*.5f,w.z*3),4,.045f,nor[i]);}
-   else if(m==2){float a=sinf(w.x*62)*sinf(w.y*62+w.z*62);col[i]=col[i]*(.92f+.1f*a+.12f*(noise(w*3)-.5f));bump(w,3,.25f,nor[i]);}
-   else if(m==3){col[i]=col[i]*(.9f+.2f*noise(w*1.1f)+.08f*(noise(w*17)-.5f));bump(w,11,.10f,nor[i]);}
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;mt[i]=0;if(emi[i]<10)continue;int m=(int)(emi[i]/10);emi[i]-=m*10;mt[i]=m;V w=worldAt(V((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]));
+   if(m==1){float g=noise(w*.6f)*5+(fabsf(dot(nor[i],toView(V(0,0,1))))>.8f?w.y*4:w.x*4);float r=.5f+.5f*sinf(g*3+noise(w*7)*1.6f),fine=noise(V(w.x*22,w.y*2.f,w.z*22));col[i]=col[i]*(.82f+.2f*r+.16f*(fine-.5f));bump(V(w.x*3,w.y*.5f,w.z*3),5,.03f,nor[i]);}
+   else if(m==2){float a=noise(w*34),b=noise(w*75+V(3,1,7)),c=noise(w*5);col[i]=col[i]*(.80f+.20f*a+.16f*b+.10f*(c-.5f));bump(w,30,.13f,nor[i]);bump(w,6,.07f,nor[i]);}
+   else if(m==3){col[i]=col[i]*(.91f+.16f*noise(w*1.3f)+.10f*(noise(w*38)-.5f));bump(w,24,.07f,nor[i]);bump(w,2.2f,.07f,nor[i]);}
    else if(m==4){float a=noise(w*2.6f),b=noise(w*8.f);col[i]=col[i]*(.74f+.36f*a+.2f*b);bump(w,2.6f,.55f,nor[i]);bump(w,8,.3f,nor[i]);}
-   else{float a=noise(w*.9f),v=fabsf(noise(w*1.7f+V(a*3,0,0))-.5f);col[i]=col[i]*(.82f+.25f*a+.1f*noise(w*20))*(v<.03f?.86f:1.f);}}
+   else if(m==5){float a=noise(w*.9f),v=fabsf(noise(w*1.7f+V(a*3,0,0))-.5f);col[i]=col[i]*(.82f+.25f*a+.1f*noise(w*20))*(v<.03f?.86f:1.f);}
+   else if(m==6){col[i]=col[i]*(.92f+.14f*noise(w*1.7f)+.07f*(noise(w*26)-.5f));bump(w,3.1f,.22f,nor[i]);bump(w,8.5f,.07f,nor[i]);bump(w,30,.035f,nor[i]);}
+   else if(m==7){ // knitted wool, laid over the set from above
+     float cs=.906f,sn=.423f,u=w.x*cs+w.z*sn+w.y*.25f,v=-w.x*sn+w.z*cs+w.y*.55f;const float su=.135f,sv=.092f;
+     auto hgt=[&](float U,float Vv){float fu=U/su-floorf(U/su);float leg=fabsf(fu-.5f);float t=Vv/sv+leg*1.9f;t-=floorf(t);float f2=fu*2-floorf(fu*2);return powf(sinf(f2*3.14159f)+.02f,.5f)*(.45f+.55f*powf(sinf(t*3.14159f)+.02f,.6f));};
+     float h0=hgt(u,v),e=.008f,gu=(hgt(u+e,v)-h0)/e,gv=(hgt(u,v+e)-h0)/e;
+     V tu=toView(V(cs,0,sn)),tv=toView(V(-sn,0,cs));V g=tu*gu+tv*gv;g=g-nor[i]*dot(g,nor[i]);nor[i]=norm(nor[i]-g*.020f);
+     col[i]=col[i]*(.62f+.46f*h0+.16f*(noise(w*55)-.5f));}
+   else if(m==8){col[i]=col[i]*V(1.f+.07f*(noise(w*6)-.5f),1.f-.03f*(noise(w*9)-.5f),1.f)*(.97f+.06f*noise(w*30));bump(w,38,.012f,nor[i]);}
+   else if(m==9){col[i]=col[i]*(.9f+.12f*noise(w*2.2f)+.08f*(noise(V(w.x*30,w.y*4,w.z*30))-.5f));bump(w,4,.035f,nor[i]);}
+   else if(m==10){col[i]=col[i]*(.94f+.1f*noise(w*14));bump(w,7,.04f,nor[i]);}
+  }
   // ambient occlusion
   #pragma omp parallel for schedule(dynamic,8)
   for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){int i0=(y*2)*W+x*2;float z=dep[i0],o=0;if(z<1e8f){auto pt=[&](int X,int Y,float d){return V((X-W*.5f)/F*d,(H*.5f-Y)/F*d,d);};V p0=pt(x*2,y*2,z),nn=nor[i0];float a0=hsh(x,y,0)*6.28f;
    for(int ring=0;ring<2;ring++){float R=ring?2.4f:.6f,rad=cl(F*R/z/2,4,ring?170:60),sum=0;int m=0;for(int s=0;s<12;s++){float a=a0+ring+s*2.39996f,rr=rad*sqrtf((s+.5f)/12);int sx=x+cosf(a)*rr,sy=y+sinf(a)*rr;if(sx<0||sy<0||sx>=HW||sy>=HH)continue;m++;float d=dep[(sy*2)*W+sx*2];if(d>1e8f)continue;V v=pt(sx*2,sy*2,d)-p0;float l=sqrtf(dot(v,v))+1e-5f,c=dot(v,nn)/l;if(c>.12f&&l<R*1.6f)sum+=(c-.12f)*(1-l/(R*1.6f));}if(m)o+=sum/m*(ring?1.1f:1.5f);}}
-   ao[y*HW+x]=cl(1-o*1.25f,.2f,1);}
+   ao[y*HW+x]=cl(1-o*1.45f,.16f,1);}
   #pragma omp parallel for
-  for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){float s=0;int c=0;for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){int X=x+i,Y=y+j;if(X<0||Y<0||X>=HW||Y>=HH)continue;s+=ao[Y*HW+X];c++;}ao2[y*HW+x]=s/c;}
+  for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){float s=0;int c=0;float zc=dep[y*2*W+x*2];for(int j=-3;j<=3;j++)for(int i=-3;i<=3;i++){int X=x+i,Y=y+j;if(X<0||Y<0||X>=HW||Y>=HH)continue;if(fabsf(dep[Y*2*W+X*2]-zc)>.02f*zc)continue;s+=ao[Y*HW+X];c++;}ao2[y*HW+x]=c?s/c:ao[y*HW+x];}
   V up_=toView(V(0,1,0));
   // shade
-  #pragma omp parallel for
-  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<0)continue;V nn=nor[i],c=col[i];V vd=norm(V(-(x-W*.5f)/F,(y-H*.5f)/F,-1));
-   float wrap=cl((dot(nn,L1)+.35f)/1.35f);V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),22+38*spc[i])*.55f*spc[i];float nv=cl(dot(nn,vd));float fr=powf(1-nv,3);float back=cl(dot(nn,L2)*.5f+.5f);float nl=dot(nn,L1),sh=1;V at((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]);if(shK>0&&nl>-.1f){sh=lightAt(at,nn,hsh(x&7,y&7,1)*6.28f);float e=cl((nl+.1f)/.22f);sh=1-(1-sh)*e*shK;}float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];
-   float edge_=cl(1-fabsf(nl-.05f)*3.2f);V sky=fillC*(.8f+.4f*dot(nn,up_));V lit=c*(keyC*(wrap*wrap*1.05f*sh)+sky+V(.16f,.03f,.02f)*edge_*sh)*a+keyC*(s*sh)*a+V(.35f,.55f,1.0f)*(fr*back*.9f*(.2f+.8f*spc[i]))+c*emi[i]+c*(fr*.5f);
+  struct PL{V p,c;float r;};vector<PL> pl;V rimD=norm(toView(V(-.8f,.3f,-.55f))),rimC(.35f,.55f,1.0f);
+  for(int k=0;k<n;k++){if(P[k].type==6)pl.push_back({P[k].a,P[k].c,P[k].r});if(P[k].type==7){V d=eye+ri*P[k].a.x+up*P[k].a.y+f*P[k].a.z;rimD=norm(toView(d));rimC=P[k].c;}}
+  #pragma omp parallel for schedule(dynamic,8)
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(emi[i]<0)continue;V nn=nor[i],c=col[i];int m=mt[i];V vd=norm(V(-(x-W*.5f)/F,(y-H*.5f)/F,-1));
+   float nl=dot(nn,L1),sh=1;V at((x+.5f-W*.5f)/F*dep[i],-(y+.5f-H*.5f)/F*dep[i],dep[i]);if(shK>0&&nl>-.35f){sh=lightAt(at,nn,hsh(x&3,y&3,1)*6.28f);float e=cl((nl+.1f)/.22f);sh=1-(1-sh)*e*shK;}
+   float a=ao2[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];if(m==8){a=.45f+.55f*a;sh=.42f+.58f*sh;}V aoc(a,powf(a,1.18f),powf(a,1.4f));V sh3(sh,powf(sh,1.12f),powf(sh,1.3f));
+   float nv=cl(dot(nn,vd)),fr=powf(1-nv,3),upn=dot(nn,up_);
+   float wr=(m==2||m==7)?.45f:(m==8?.5f:.22f);float d0=cl((nl+wr)/(1+wr));V dif(d0*d0,d0*d0,d0*d0);
+   if(m==8){auto wf=[&](float w_){float q=cl((nl+w_)/(1+w_));return q*q;};float band=cl(1-fabsf(nl-.05f)*2.4f);dif=V(wf(.75f),wf(.45f),wf(.35f))+V(.13f,.015f,0)*band;}
+   float gl=spc[i]>1.01f?1.f:spc[i];float ex=12+90*gl*gl,ks=.9f*gl*gl+.06f;if(m==2||m==7){ks=.02f;}if(m==8){ex=18;ks=.09f;}if(m==6){ex=20;ks=std::min(ks,.14f);}if(m==9||m==10){ex=90;ks=.7f;}
+   V hv=norm(L1+vd);float s=powf(cl(dot(nn,hv)),ex)*ks*cl(nl*4);
+   V sky=fillC*(.72f+.45f*upn)+V(keyC.x*.075f,keyC.y*.048f,keyC.z*.032f)*cl(.5f-upn*.6f);
+   V lit=c*(keyC*(dif*sh3)*(.55f+.45f*a)+sky*aoc)+keyC*(sh3*s)*a;
+   float rm=fr*cl(dot(nn,rimD)*.8f+.35f)*(m==8?.45f:1.f);lit=lit+rimC*(rm*(.25f+.75f*a))*(c*1.1f+V(.12f,.12f,.12f));
+   if(m==2||m==7){float fz=powf(1-nv,2.f);lit=lit+c*(keyC*(.12f+.3f*cl(nl+.3f)*sh)+fillC*.5f)*(fz*.8f*a);}
+   if(gl>.45f){V rf=nn*(2*dot(nn,vd))-vd;float ry=dot(rf,up_);float box=cl((dot(rf,L1)-.72f)*7),sk=cl(ry*1.4f+.1f);float F_=.04f+.55f*fr;lit=lit+(fillC*(sk*1.6f)+V(keyC.x*.05f,keyC.y*.04f,keyC.z*.025f)*cl(-ry*2)+keyC*(box*.9f*sh))*(F_*(gl-.35f)*1.5f*a);}
+   for(const PL&l:pl){V d=l.p-at;float q=dot(d,d)/(l.r*l.r);if(q>=1)continue;float dl=sqrtf(dot(d,d))+1e-4f;V ld=d*(1/dl);float ndl=cl((dot(nn,ld)+wr)/(1+wr));if(ndl<=0)continue;float at_=(1-q)*(1-q)/(1+q*7);
+     V h2=norm(ld+vd);float s2=powf(cl(dot(nn,h2)),ex)*ks;lit=lit+l.c*(c*ndl+V(s2,s2,s2))*(at_*(.5f+.5f*a));}
+   lit=lit+c*emi[i]*(.85f+.15f*nv)+c*(fr*.12f*a);
    float fog=1-expf(-std::max(0.f,dep[i]-focus)*fogK);col[i]=lit*(1-fog)+bgC*fog;}
   // polished floors (gloss above 1): follow the mirrored ray through the picture
   {bool any=false;for(int k=0;k<n&&!any;k++)any=P[k].type==5&&P[k].al>1.01f;
@@ -127,6 +162,15 @@ int main(){
     for(int y=0;y<HH;y++)for(int x=0;x<HW;x++){V s;int c=0;for(int k=-6;k<=6;k++){int X=pass?x:x+k,Y=pass?y+k:y;if(X<0||Y<0||X>=HW||Y>=HH)continue;s=s+(pass?ray2:ray)[Y*HW+X];c++;}(pass?ray:ray2)[y*HW+x]=s*(1.f/c);}}
    #pragma omp parallel for
    for(int y=0;y<H;y++)for(int x=0;x<W;x++)col[y*W+x]=col[y*W+x]+ray[std::min(HH-1,y/2)*HW+std::min(HW-1,x/2)];}
+  // the soft shadow that everything throws on the felt behind it
+  if(felt){const int Q=6,qw=W/Q,qh=H/Q;vector<float> mk(qw*qh),tmp(qw*qh);
+   for(int y=0;y<qh;y++)for(int x=0;x<qw;x++){int c=0;for(int j=1;j<Q;j+=2)for(int i=1;i<Q;i+=2)c+=dep[(y*Q+j)*W+x*Q+i]<1e8f;mk[y*qw+x]=c/9.f;}
+   for(int pass=0;pass<4;pass++){const int R=5;
+    #pragma omp parallel for
+    for(int y=0;y<qh;y++)for(int x=0;x<qw;x++){float a=0;for(int k=-R;k<=R;k++){int X=pass&1?x:std::min(qw-1,std::max(0,x+k)),Y=pass&1?std::min(qh-1,std::max(0,y+k)):y;a+=mk[Y*qw+X];}tmp[y*qw+x]=a/(2*R+1);}
+    mk.swap(tmp);}
+   #pragma omp parallel for
+   for(int y=0;y<H;y++)for(int x=0;x<W;x++){int i=y*W+x;if(dep[i]<1e8f)continue;float X=cl((x-36.f)/Q-.5f,0,qw-1.01f),Y=cl((y-54.f)/Q-.5f,0,qh-1.01f);int a=X,b=Y;float fx=X-a,fy=Y-b;const float*q=&mk[b*qw+a];float m=(q[0]*(1-fx)+q[1]*fx)*(1-fy)+(q[qw]*(1-fx)+q[qw+1]*fx)*fy;col[i]=col[i]*V(1-.72f*m,1-.70f*m,1-.62f*m);}}
   // translucent, glyphs, glows (back to front)
   vector<int> tr;for(int k=0;k<n;k++)if(P[k].type>1&&P[k].type<5&&P[k].al>.003f)tr.push_back(k);
   std::stable_sort(tr.begin(),tr.end(),[&](int a,int b){return P[a].a.z>P[b].a.z;});
@@ -148,15 +192,37 @@ int main(){
    for(int y=0;y<h/2;y++)for(int x=0;x<w/2;x++){V a;for(int j=-1;j<3;j++)for(int i=-1;i<3;i++){float wt=((i==0||i==1)?3:1)*((j==0||j==1)?3:1)/64.f;a=a+s[std::min(h-1,std::max(0,y*2+j))*w+std::min(w-1,std::max(0,x*2+i))]*wt;}d[y*(w/2)+x]=a;}return d;};
   auto samp=[](const vector<V>&s,int w,int h,float x,float y){x=cl(x-.5f,0,w-1.001f);y=cl(y-.5f,0,h-1.001f);int X=x,Y=y;float a=x-X,b=y-Y;const V*p=&s[Y*w+X];return(p[0]*(1-a)+p[1]*a)*(1-b)+(p[w]*(1-a)+p[w+1]*a)*b;};
   vector<V> m1=down(out,OW,OH),m2=down(m1,960,540),m3=down(m2,480,270),m4=down(m3,240,135);
-  vector<V> br=m1;for(auto&c:br){float l=std::max(c.x,std::max(c.y,c.z));float k=std::max(0.f,l-.82f)/(l+1e-5f);c=c*k;}
+  vector<V> br=m1;for(auto&c:br){float l=std::max(c.x,std::max(c.y,c.z));float k=std::max(0.f,l-.86f)/(l+1e-5f);c=c*k;}
   vector<V> b2=down(br,960,540),b3=down(b2,480,270),b4=down(b3,240,135),b5=down(b4,120,67);
+  // lens: every pixel gathers the discs of light that reach it
+  const float CM=30.f;vector<float> cc(OW*OH);
   #pragma omp parallel for
-  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){int i=y*OW+x;float z=zo[i]>1e8f?focus*3:zo[i];float coc=cl(fabsf(z-focus)/z*apert,0,3);V c=out[i];
-   if(coc>.02f){V a=samp(m1,960,540,x/2.f,y/2.f),b=samp(m2,480,270,x/4.f,y/4.f),d=samp(m3,240,135,x/8.f,y/8.f);if(coc<1)c=c*(1-coc)+a*coc;else if(coc<2)c=a*(2-coc)+b*(coc-1);else c=b*(3-coc)+d*(coc-2);}
-   V bl=samp(b2,480,270,x/4.f,y/4.f)*.5f+samp(b3,240,135,x/8.f,y/8.f)*.6f+samp(b4,120,67,x/16.f,y/16.f)*.7f+samp(b5,60,33,x/32.f,y/32.f)*.8f;c=c+bl*bloomK+samp(m4,120,67,x/16.f,y/16.f)*.06f;
-   float u=(x-OW*.5f)/OW,v=(y-OH*.5f)/OW;float vig=1-.85f*(u*u+v*v);float gr=(hsh(x,y,frame)-.5f)*.018f;
-   auto tm=[&](float q){q*=vig*.92f*expo;q=(q*(2.51f*q+.03f))/(q*(2.43f*q+.59f)+.14f);return(uint8_t)(cl(powf(cl(q),1/1.55f)+gr)*255);};
-   px[i*3]=tm(c.x);px[i*3+1]=tm(c.y);px[i*3+2]=tm(c.z);}
+  for(int i=0;i<OW*OH;i++){float z=zo[i]>1e8f?focus*(felt?1.22f:3.f):zo[i];float d=(z-focus)/z;cc[i]=cl((fabsf(d)-.015f)*apert*13.f,0,d<0?CM:CM*.8f);}
+  const int TS=30,TW=OW/TS,TH=OH/TS;vector<float> tm0(TW*TH,0),tn(TW*TH,0);
+  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){int i=y*OW+x;if(zo[i]<focus){float&q=tm0[(y/TS)*TW+x/TS];q=std::max(q,cc[i]);}}
+  for(int y=0;y<TH;y++)for(int x=0;x<TW;x++){float q=0;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){int X=x+i,Y=y+j;if(X>=0&&Y>=0&&X<TW&&Y<TH)q=std::max(q,tm0[Y*TW+X]);}tn[y*TW+x]=q;}
+  vector<V> dof(OW*OH);
+  #pragma omp parallel for schedule(dynamic,4)
+  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){int i=y*OW+x;float c0=cc[i],near_=tn[std::min(TH-1,y/TS)*TW+std::min(TW-1,x/TS)];float R=std::max(c0,near_);
+   if(R<.6f){dof[i]=out[i];continue;}
+   int N=std::min(96,32+(int)(R*R*.14f));float a0=hsh(x&3,y&3,11)*6.28f;V acc=out[i]*(1.f/(1+c0*c0*.25f));float wa=1.f/(1+c0*c0*.25f);float zc=zo[i];
+   for(int s=0;s<N;s++){float an=a0+s*2.39996f,r=R*sqrtf((s+.5f)/N);float fx=x+cosf(an)*r,fy=y+sinf(an)*r;int X=std::min(OW-1,std::max(0,(int)(fx+.5f))),Y=std::min(OH-1,std::max(0,(int)(fy+.5f))),j=Y*OW+X;
+     float cs=cc[j];if(zo[j]>zc+.03f*zc)cs=std::min(cs,c0*1.5f);float w=cl(cs-r+1.2f);if(w<=0)continue;V v=(cs>9&&R>9)?samp(m1,960,540,fx*.5f+.25f,fy*.5f+.25f):out[j];
+     float l=std::max(v.x,std::max(v.y,v.z));w*=1+std::max(0.f,l-.75f)*cl(cs/8)*1.8f;acc=acc+v*w;wa+=w;}
+   dof[i]=acc*(1/wa);}
+  {vector<V> sm=dof;   // smooth the sampling grain where the picture is out of focus
+   #pragma omp parallel for
+   for(int y=1;y<OH-1;y++)for(int x=1;x<OW-1;x++){int i=y*OW+x;float k=cl((cc[i]-.8f)*.7f);if(k<=0)continue;V s;for(int j=-1;j<=1;j++)for(int q=-1;q<=1;q++)s=s+dof[i+j*OW+q]*((j?1.f:2.f)*(q?1.f:2.f)/16.f);sm[i]=dof[i]*(1-k)+s*k;}
+   dof.swap(sm);}
+  #pragma omp parallel for
+  for(int y=0;y<OH;y++)for(int x=0;x<OW;x++){int i=y*OW+x;V c=dof[i];
+   V bl=samp(b2,480,270,x/4.f,y/4.f)*.5f+samp(b3,240,135,x/8.f,y/8.f)*.6f+samp(b4,120,67,x/16.f,y/16.f)*.7f+samp(b5,60,33,x/32.f,y/32.f)*.8f;c=c+bl*bloomK+samp(m4,120,67,x/16.f,y/16.f)*.035f;
+   float u=(x-OW*.5f)/OW,v=(y-OH*.5f)/OW;float vig=1-1.25f*(u*u+v*v*1.4f);float gr=(hsh(x,y,frame)-.5f)*.016f;
+   float k=vig*.92f*expo;float ch[3]={c.x*k,c.y*k,c.z*k};
+   for(int q=0;q<3;q++){float z=ch[q];z=(z*(2.51f*z+.03f))/(z*(2.43f*z+.59f)+.14f);ch[q]=powf(cl(z),1/1.55f);}
+   float L=.3f*ch[0]+.59f*ch[1]+.11f*ch[2];float shd=cl(1-L*2.6f),hi=cl((L-.45f)*2);
+   const float ts[3]={-.008f,.000f,.016f},th[3]={.018f,.004f,-.024f};
+   for(int q=0;q<3;q++){float z=L+(ch[q]-L)*1.07f;z=z+(z*z*(3-2*z)-z)*.16f;z+=ts[q]*shd+th[q]*hi+gr;px[i*3+q]=(uint8_t)(cl(z)*255+.5f);}}
   fwrite(px.data(),1,px.size(),stdout);fflush(stdout);frame++;
  }
 }

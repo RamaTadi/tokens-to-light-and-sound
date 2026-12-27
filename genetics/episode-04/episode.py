@@ -184,7 +184,7 @@ def s_germline(u,d,t,c):
     lab+=heads(u,c,('So where a','where a typo happens matters'),('Say it happens','a typo in one skin cell'),('But it stays','it stays in that patch'),('Now say it','a typo in an egg or a sperm'),('Then it can','every cell of the child carries it',58,ROSE),('On average','about 60 new typos in each of us',64,GLD),('They are part','part of being alive',62,MINT))
     return out(np.concatenate(P),[np.sin(u*.1)*.6,.2,19],ap=1.2,lab=lab)
 def s_mendel(u,d,t,c):
-    G=(rgb('060b0a'),rgb('1f4034'));P=[dust(t,(.7,1,.6)),slab((0,-4.7,-3),(40,.8,12),rgb('3a2a1c'),em=.02)];lab=[];X=c('He took plants');f1=c('Every one of');f2=c('And in the grand');ct=c('He counted');hid=c('It was hidden');pub=c('He published')
+    G=(rgb('0e1c14'),rgb('4a7a54'));P=[dust(t,(.7,1,.6)),slab((0,-4.7,-3),(40,.8,12),rgb('3a2a1c'),em=.02)];lab=[];X=c('He took plants');f1=c('Every one of');f2=c('And in the grand');ct=c('He counted');hid=c('It was hidden');pub=c('He published')
     sw=lambda i:np.sin(u*1.1+i)*.06
     if u<X:
         P.append(person(-5.8,'man','ffd9a0',1.45,-3.5,skin='fair',hair='brown',style='short',fit='habit',pose='talk',turn=.25))

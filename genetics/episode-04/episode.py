@@ -378,8 +378,8 @@ def s_recap(u,d,t,c):
             P.append(muscle((-5.7,.1,0),1.0*k,1.5,rot('z',.45)@rot('x',w)))
         k=A(u,bn)
         if k>0:P.append(place(bone(),(5,-.1,0),1.05*k,rot('z',.5)))
-        if u>q:P+=[rooms.rug(-2.6,2.6,.5,3.4,-3.72),person(0,'man','ffe08a',1.5,-3.7,.5),glow([0,0,-3],4.5,GOLD,.22*A(u,q))]
-        lab=[T('enormous muscles',scr(-5.7,0)[0],845,42,ROSE,A(u,ms)),T('hard-to-break bones',scr(5,0)[0],845,42,SOFT,A(u,bn))]+heads(u,c,('But there are a few','a few dramatic, single typos'),('A child with',''),('So could','could a typo give you superpowers?',62,GLD),('Next time','NEXT: SUPERPOWERS AND BROKEN WORDS',68,LILAC))
+        if u>q:P+=[rooms.rug(-2.2,2.2,.5,3.),person(0,'man','ffe08a',1.5,-3.8,.5),glow([0,0,-3],4.5,GOLD,.22*A(u,q))]
+        lab=[T('enormous muscles',scr(-5.7,0)[0],845,42,ROSE,A(u,ms)),T('hard-to-break bones',scr(5.6,0)[0],845,42,SOFT,A(u,bn))]+heads(u,c,('But there are a few','a few dramatic, single typos'),('A child with',''),('So could','could a typo give you superpowers?',62,GLD),('Next time','NEXT: SUPERPOWERS AND BROKEN WORDS',68,LILAC))
     return out(np.concatenate(P),[0,.2,19],ap=1.2,lab=lab)
 S=dict(open=s_open,typos=s_typos,variants=s_variants,repair=s_repair,mitosis=s_mitosis,meiosis=s_meiosis,germline=s_germline,mendel=s_mendel,alleles=s_alleles,many=s_many,booklet=s_booklet,jumping=s_jumping,recap=s_recap)
 if __name__=='__main__':main(S)

@@ -206,7 +206,10 @@ def mrna(P,r=.13,em=.35,letters=None,size=.3,lift=.42,col=MRNA):
             if l!=' ':o+=[cap(q[i],q[i]+[0,lift*.8,0],r*.8,BASE[l],.3),sph(q[i]+[0,lift,0],size*.82,BASE[l]*.75,.2),glyph(q[i]+[0,lift,size*.9],size,l)]
     return np.concatenate(o)
 ELDER=dict(hair='grey')
-def person(x,kind,tint,s=1.45,y=-3.8,z=0.,**o):return people.person((x,y,z),kind,tint,s,**o)
+def person(x,kind,tint,s=1.45,y=-3.8,z=0.,**o):
+    """y is a little above the soles; at y=-3.8, the floor of every room, the soles stand on the floor and the head stays where it was"""
+    if abs(y+3.8)<1e-6:s=s*.88;y=-3.8+.565*s+.02
+    return people.person((x,y,z),kind,tint,s,**o)
 def floor(y,w=30.,dp=9.,col='26305c',z=-1.):return slab((0,y-.12,z),(w,.24,dp),rgb(col),em=.04,gloss=.05)
 def scr(x,y,z=0.,dist=19.,ty=0.,fov=38):
     """screen position of a point for a camera on the z axis"""

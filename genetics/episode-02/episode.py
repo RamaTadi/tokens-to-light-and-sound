@@ -258,11 +258,11 @@ def s_caution(u,d,t,c):
         for m,col in ((-.18,(255,140,130)),(.18,(140,205,255))):
             p=np.stack([960+(xs+m)*120,880-150*np.exp(-(xs)**2/1.6)],1);lab.append(poly(p,None,e,col+(255,),5,False))
         lab+=[T('two groups, mostly overlapping',960,660,34,SOFT,e)]
-    if w<=u<dt+.4:
+    if w+.6<=u<dt-.1:
         k=K(u,w+1.5,2.6);nx=17
-        P.append(helixH(17,0,0,r=.7,spin=u*.4))
+        P.append(helixH(17,0,-30*K(u,dt-.8,.7),r=.7*(1-.98*K(u,dt-.8,.7)),spin=u*.4))
         for i in range(nx):
-            x=(i-8)*.95;go=np.clip(k*1.25-i/nx*.4,0,1);stay=i in(6,);q=v3(x,1.25+(0 if stay else go*9),.6);al=1 if stay else 1-go
+            x=(i-8)*.95;go=np.clip(k*1.25-i/nx*.4,0,1);stay=i in(6,) and u<dt-.8;q=v3(x,1.25+(0 if stay else go*9),.6);al=1 if stay else 1-go
             if al>0:P+=[sph(q,.2*max(al,.01),MARK,.8),glow(q,.7,MARK,.4*al)]
         P.append(memb([lerp(-13,13,K(u,w+1.2,3.4)),.6,.4],1.9,rgb('9fe8ff'),.6,[[3,3,3]]))
     lab+=heads(u,c,('Stop there','careful',72,GLD),('The study found','a link: famine and tag',60),('It did not look','it did not look at illness',60),('So nobody','nobody showed that the tag made anyone ill',52,ROSE),('A hungry','other things came with that winter'),('The differences are','averages, not destinies',62),('And it does not','it does not show you rewrite your children',52),('When eggs','most tags are wiped each generation'),('In people','how much slips through? still open',58),('So draw','a dotted line, not a solid arrow',62,GLD))

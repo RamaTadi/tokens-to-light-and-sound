@@ -9,8 +9,8 @@ Public repo: keep personal details, work material and private links out. Commit 
 - DNA helix must be right-handed.
 
 ## Status (genetics)
-- Episode 1 re-rendered with review fixes (9 min 35 s), delivered for a final check.
-- Episodes 2-7: script and scenes written, stills checked; not rendered. Render only when asked, one episode at a time.
+- All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
+- Re-render only when asked, one episode at a time.
 - Later: merge all episodes into one film with chapter title cards.
 
 ## Look rules (from review)

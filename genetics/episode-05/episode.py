@@ -98,7 +98,7 @@ def lattice(pos,r,M=I3):
 def s_bones(u,d,t,c):
     P=[dust(t)];lab=[];fm=c('In one of them');cz=c('The cause is');hl=c('It helps to set');hi=c('In this version');wa=c('Some of them have');rs=c('Researchers');sh=c('They show us')
     if u<fm or cz<=u<c('There is a price'):
-        k=K(u,1.2,2.5) if u<fm else K(u,hi,2.5);M=rot('y',.35*np.sin(u*.35)+.3)
+        k=K(u,1.2,2.5) if u<fm else .6+.4*K(u,hi,2.5);M=rot('y',.35*np.sin(u*.35)+.3)
         P+=[place(lattice((0,0,0),.12,M),(-3.6,-.1,0),.95),place(lattice((0,0,0),.12+.27*k,M),(5.6,-.1,0),.95),place(bone(),(-8.2,-.1,0),1.0,rot('z',.12)),place(bone(),(1.0,-.1,0),1.0,rot('z',.12))]
         lab+=[T('usual bone, and inside it',scr(-5.4,0)[0],870,42,SOFT,A(u,.4)),T('dense bone, and inside it',scr(3.9,0)[0],870,42,GLD,A(u,.4))]
         if u>cz:lab+=[T('one changed letter in LRP5',W/2,190,44,ROSE,A(u,cz+.6))]

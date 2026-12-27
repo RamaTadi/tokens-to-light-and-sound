@@ -72,6 +72,22 @@ Global rules: nothing is to scale unless labelled. Show a small "not to scale" t
 11. SEEN: calendar at November 1987, two plain court gavels, Florida (Andrews) and England (Melias). UNDERSTOOD: first rape convictions using DNA evidence. No further detail.
 12. SEEN: recap, then a wall of billions of letters no person could read. UNDERSTOOD: cliffhanger, who can read all this?
 
+## New chapter: Darwin's Missing Page (planned, goes between Episodes 5 and 6)
+Placement, narration and shot design: `darwin.md`.
+1. SEEN: chance letters rain between a white bear and a cactus. UNDERSTOOD: chance alone does not fit living things to their place; something chooses.
+2. [STORY] SEEN: a ship's cabin, a muddled tray of finches without island labels. UNDERSTOOD: there was no sudden eureka; the birds were sorted out in London.
+3. SEEN: four stitched panels, then a sieve. UNDERSTOOD: natural selection in four plain facts.
+4. [STORY] SEEN: a letter crosses the world; two papers, two empty chairs, 1858. UNDERSTOOD: Darwin and Wallace both had the idea.
+5. SEEN: paint blends, pea flowers do not; a book with an empty page. UNDERSTOOD: Darwin lacked a law of inheritance, and Mendel's work supplied it.
+6. [STORY] SEEN: a slot machine becomes a rack of tubes, 1943. UNDERSTOOD: the typo comes first; danger only chooses.
+7. SEEN: pale and black moths while the bark darkens and clears. UNDERSTOOD: one jumping gene, helpful or harmful depending on the world.
+8. [STORY] SEEN: a row of finches in a drought; the mix of beaks shifts. UNDERSTOOD: evolution is a change in a population, not in one animal.
+9. SEEN: dark mice on two lava flows, books open at different pages. UNDERSTOOD: the same answer was found twice, by different typos.
+10. SEEN: a balance with a sickle cell and a mosquito. UNDERSTOOD: fittest means the best fit here and now.
+11. SEEN: handfuls of beads; a ladder unfolds into a tree. UNDERSTOOD: genetic drift is luck, and evolution has no goal.
+12. SEEN: the same ink blot in the books of humans, apes and monkeys; two chromosomes joined into one. UNDERSTOOD: shared mistakes show shared ancestors; we are cousins of chimpanzees, not their descendants.
+13. SEEN: recap, superbug headline, wall of letters. UNDERSTOOD: cliffhanger, who can compare all these books?
+
 ## Episode 6: AI reads the book
 1. SEEN: the book is shredded into short strips that are read and overlapped back together. UNDERSTOOD: sequencing and assembly.
 2. SEEN: one master page with a person's page laid over it, differences glowing. UNDERSTOOD: a reference genome is a comparison map, not a perfect human.

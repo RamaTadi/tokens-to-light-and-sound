@@ -90,5 +90,21 @@ Most pages were read only as summaries or search results. Open each before relea
 - DNA screening is voluntary in the United States, and not every company does it: read, https://www.the-scientist.com/it-s-not-safe-to-leave-biosecurity-to-the-honor-system-74799
 - The DNA letters shown are made up; no real sequence or method appears.
 
+### New chapter: Darwin (planned, see `darwin.md`)
+- Galápagos from 15 September 1835; finches not labelled by island, mockingbirds were; Gould found separate species; no eureka moment: read, https://darwin200.christs.cam.ac.uk/galapagos ; the finch legend grew long afterwards: read, https://darwin-online.org.uk/converted/Ancillary/2012_van_Wyhe_Darwin's_Finches_A932.html
+- Idea in 1838, Wallace's letter 18 June 1858, joint reading 1 July 1858 without Darwin (at his son's funeral), book 24 November 1859: read, https://en.wikipedia.org/wiki/Publication_of_Darwin%27s_theory (Wallace was in the Malay Archipelago then; that he missed the meeting for this reason is textbook knowledge)
+- "The laws governing inheritance are quite unknown": read, https://darwin-online.org.uk/Variorum/1859/1859-13-s.html
+- Darwin did not read Mendel, Mendel read Darwin; blending and the 1867 objection: read, https://eprints.whiterose.ac.uk/id/eprint/196671/ . Its author doubts that Mendel's paper would have changed Darwin's mind, so the script must not claim that it would have.
+- Luria, slot machine, 1943, resistance arose before the virus: read, https://profiles.nlm.nih.gov/spotlight/ql/feature/genetics
+- Moth: jumping piece in the gene cortex, about 1819 (an estimate), first recorded in Manchester in 1848: read, https://news.liverpool.ac.uk/2016/06/01/jumping-gene-took-peppered-moths-dark-side/ ; six-year test with 4,864 moths, birds took more of the dark ones, dark form fell to 1% there by 2007: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC3391436
+- Finches: drought, about four in five medium ground finches died, survivors had smaller beaks, HMGA2: read, https://www.princeton.edu/news/2016/04/21/gene-behind-evolution-action-darwins-finches-identified (gives 2004 to 2006); competition and 40 years of measuring: read, https://www.uu.se/en/press/press-releases/2016/2016-04-21-evolution-in-action-detected-in-darwins-finches (gives 2004 to 2005). The script names only 2004.
+- Mice: four changes in Mc1r on one lava flow in Arizona, absent from dark mice on a flow in New Mexico, whose gene that study did not find: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC154334 (the flows are about 750 km apart)
+- Selection acts without randomness on random mutations: read, https://evolution.berkeley.edu/misconceptions-about-natural-selection-and-adaptation/but-its-not-random-either ; drift, and that its exact share is debated: read, https://evolution.berkeley.edu/neutral-theory-the-relative-importance-of-drift-and-selection
+- Vitamin C recipe broken in the branch with monkeys, apes and us, about 70 million years ago, and separately in guinea pigs: read, https://link.springer.com/article/10.1007/s00239-024-10165-0
+- Chromosome 2 is two ancestral ape chromosomes joined end to end: abstract read, https://pmc.ncbi.nlm.nih.gov/articles/PMC52649 (24 pairs in chimpanzees is textbook knowledge)
+- Common ancestor with chimpanzees about 6 million years ago: read, https://www.genome.gov/15515096/2005-release-new-genome-comparison-finds-chimps-humans-very-similar-at-dna-level . Avoid "99% the same": that page gives almost 99% for the parts that line up, 96% with gaps counted.
+- Resistant bacteria: random mutation, genes passed between bacteria, survivors multiply: read, https://www.niaid.nih.gov/node/2946
+- Allison's 1954 malaria study and its missing consent record: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC8916997
+
 ### Still to verify before release
 Nothing is open. Lines marked "textbook knowledge" or "listed" were not checked against a source.

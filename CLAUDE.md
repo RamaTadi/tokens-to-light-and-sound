@@ -10,11 +10,13 @@ Public repo: keep personal details, work material and private links out. Commit 
 
 ## Status (genetics)
 - All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
+- After that review the people, the baby and many scenes of all seven episodes were redrawn in code (2026-12-27). The delivered videos and the film still show the old drawings until they are re-rendered.
 - Re-render only when asked, one episode at a time.
 - One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
 
 ## Look rules (from review)
-- People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People are backlit, faceless figures.
+- People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People have faces, hair, clothes and poses that vary (`person()` in `common/people.py`; give `v=i` in a group, or fixed looks when a person returns). They are generic: no likeness of a real person. Children have child proportions; the sleeping baby is `people.baby()`.
+- Draw a thing so that it can be recognised without its label. Shared props are in `common/kit.py` (kitchen, food, liver, eye, bone, brain, telephone, floor).
 - Write DNA as `DNA` for the voice; do not spell it out. No "simplified" corner labels.
 
 ## Verify before release
@@ -33,6 +35,6 @@ The video is a one-day workflow artifact named `video`; fetch it with `gh run do
 ## Working agreements
 - If a problem is reported: change only the affected code, show a still frame, re-render when asked.
 - Each episode ends on a question the next one answers, plus a "headline decoder" card. Book analogy throughout.
-- Generic silhouettes for people, no victim names or crime detail, Franklin's photo drawn as a labelled illustration.
+- Generic figures for people (no likenesses), no victim names or crime detail, Franklin's photo drawn as a labelled illustration.
 - True-story facts and sources: `genetics/plan/stories.md`.
 - To render: edit `render-request.txt` (episode folder, optional scene names, change line 3 to retrigger) and push.

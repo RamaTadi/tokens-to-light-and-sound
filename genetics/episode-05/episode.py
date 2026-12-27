@@ -4,11 +4,17 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 from kit import *
 RD=rgb('ff4a5a');GRN=rgb('46d98c');BONE=rgb('efe6d2');TINTS=('8fb8ff','ffd38a','ff9fc0','9fe8c8','c9a8ff')
 # ---------- props ----------
+@lru_cache(None)
+def _pedal(col,tall):
+    """car pedal: curved steel arm and a rubber pad with raised ribs, in a bright frame"""
+    a=np.linspace(0,1,24);st=rgb('aeb9d6');w,h=(.62,1.15) if tall else (1.2,.72);q=lambda p:np.abs(p-np.array([0,0,0],np.float32))
+    def rb(W_,H_,z,D,r):return (lambda p:(lambda b:np.linalg.norm(np.maximum(b,0),axis=1)+np.minimum(b.max(1),0)-r)(np.abs(p-np.array([0,0,z],np.float32))-np.array([W_-r,H_-r,D],np.float32))),np.array([-W_-r,-H_-r,z-D-r]),np.array([W_+r,H_+r,z+D+r])
+    o=[shapes.mesh([(rb(w+.13,h+.13,-.08,.02,.12),rgb(col),.01)],.045,.25,None,.4),shapes.mesh([(rb(w,h,.06,.04,.1),rgb('23283c'),.01)],.045,.05,None,.15)]
+    for y in np.arange(-h+.25,h-.1,.27):o.append(cap([-w+.2,y,.2],[w-.2,y,.2],.06,rgb('5a6488'),.08))
+    o.append(tube(np.stack([0*a,h*.6+(3.1-h*.6)*a,-.25-1.15*np.sin(a*np.pi/2)],1),.17,st,.08));return np.concatenate(o)
 def pedal(pos,press=0.,col='46d98c',s=1.,ang=0.):
-    """foot pedal on an arm; press 0..1 swings it down"""
-    M=rot('x',-.25+.75*press)@rot('z',ang);o=[cap([0,2.3,-.6],[0,.35,-.05],.16,rgb('9aa6c8'),.1),slab((0,0,0),(1.7,1.25,.26),rgb('2a3050'),em=.04)]
-    for i in range(4):o.append(cap([-.66,-.42+i*.28,.17],[.66,-.42+i*.28,.17],.075,rgb(col),.35))
-    return place(np.concatenate(o),pos,s,M)
+    """foot pedal on an arm; press 0..1 swings it down and away"""
+    M=rot('z',ang)@rot('x',-.12+.55*press);return place(_pedal(col,col=='46d98c'),np.array(pos,float)+v3(0,-.25*press,-.5*press)*s,s,M)
 def strip(xs,y,al,w=200,col=(120,255,210),h=17):
     """bands of one person: list of positions 0..1 down a lane"""
     X,H_=y;return [box(X,H_[0]+(H_[1]-H_[0])*v,w,h,col+(235,),al,5) for v in xs]
@@ -21,7 +27,7 @@ def crowd(rows,cols,y0=-3.9,s=.62,dx=1.75,dy=1.5,k=1.,kinds=('man','woman'),lit=
         for i in range(cols):
             a=np.clip(k*rows*cols-(r*cols+i),0,1)
             if a>0:
-                n=r*cols+i;p=person((i-(cols-1)/2+(r%2)*.35)*dx,kinds[(n*5+r)%len(kinds)],TINTS[(n*3)%5],s*(.35+.65*a),y0+r*dy,-r*1.6)
+                n=r*cols+i;kd=kinds[(n*5+r)%len(kinds)];p=person((i-(cols-1)/2+(r%2)*.35)*dx,kd,TINTS[(n*3)%5],s*(.35+.65*a)*(.68 if kd in ('boy','girl') else 1),y0+r*dy-(.18*s if kd in ('boy','girl') else 0),-r*1.6,v=n%4,detail=1)
                 if lit is not None and lit!=n:p[:,8:11]*=.45
                 o.append(p)
     return np.concatenate(o)
@@ -57,11 +63,11 @@ def s_muscle(u,d,t,c):
     P=[dust(t)];lab=[];br=c('Your muscles');it=c('It is a protein');bo=c('In this child');mo=c('His mother');su=c('It sounds');no=c('Notice something');nb=c('The typo did');kb=c('It broke')
     if u<br:
         for i in range(4):
-            hot=i==1;p=person((i-1.5)*3.6,'man',TINTS[i],1.0,-2.9)
-            if hot:P.append(glow([(i-1.5)*3.6,-.6,-1],2.4,GOLD,.5*A(u,1)))
+            hot=i==1;p=person((i-1.5)*3.6,'boy',('8fb8ff','ff8a5a','9fe8c8','c9a8ff')[i],1.0,-2.9,v=i,skin=('brown','light','tan','fair')[i],style=('curly','side','short','side')[i],fit='tee',pose='hip' if hot else 'rest',build='strong' if hot else '')
+            if hot:P.append(glow([(i-1.5)*3.6,-.6,-3.5],3.0,GOLD,.32*A(u,1)))
             P.append(p)
         k=K(u,c('He was unusually'),1.4)
-        for i in range(4):P.append(muscle(((i-1.5)*3.6,3.1,0),.42*k+.01,1.9 if i==1 else .95,rot('x',u*.4)))
+        for i in range(4):P.append(muscle(((i-1.5)*3.6,2.75,0),.45*k+.01,1.9 if i==1 else .95,rot('x',u*.4)))
         lab+=[T('about twice the muscle',scr(-1.8,0)[0],895,40,GLD,A(u,c('He was unusually')+1))]
     elif u<mo or u>=no:
         off=K(u,bo+2.6,1.6) if u<mo else 1.;th=round(1+.8*K(u,bo+3.6,3.0),1) if u<mo else 1.8
@@ -71,10 +77,10 @@ def s_muscle(u,d,t,c):
         if bo<u<mo:
             for i in range(2):lab+=[box(scr(5.4,0)[0],215+i*78,460,58,(240,232,214,255),A(u,bo+.3+i*.5),8)]+[T('copy %d: typo'%(i+1),scr(5.4,0)[0],215+i*78,34,(170,30,50),A(u,bo+.3+i*.5),'ExtraBold',True)]
     else:
-        P+=[person(-4.2,'woman','ff9fc0',1.35,-3.1),person(4.2,'man','ffd38a',.9,-3.1)]
-        for x,n in ((-4.2,1),(4.2,2)):
+        P+=[person(-5.2,'woman','ff9fc0',1.35,-3.1,skin='light',hair='brown',style='tail',fit='tee' if 0 else 'jumper',pose='hip',build='strong',turn=.2),person(3.2,'boy','ff8a5a',.95,-3.33,v=1,skin='light',style='side',fit='tee',pose='hip',build='strong')]
+        for x,n in ((-5.2,1),(3.2,2)):
             for j in range(2):P.append(place(helixH(3.0,0,0,r=.24,spin=u+j,hl=[(.42,.58,RD,.9)] if j<n else None),(x+3.2,1.4-j*1.3,0)))
-        lab+=[T('one changed copy',scr(-2.6,0)[0],895,42,PINK,A(u,mo)),T('two changed copies',scr(5.4,0)[0],895,42,GLD,A(u,mo+.4))]+[T('one child, not a rule',W/2,195,44,SOFT,A(u,c('But it was one')))]
+        lab+=[T('one changed copy',scr(-3.6,0)[0],895,42,PINK,A(u,mo)),T('two changed copies',scr(4.8,0)[0],895,42,GLD,A(u,mo+.4))]+[T('one child, not a rule',W/2,195,44,SOFT,A(u,c('But it was one')))]
     lab+=heads(u,c,('In two thousand','2004: a very strong small boy',58),('Your muscles','your muscles have a brake'),('It is a protein','MYOSTATIN',84,GLD),('In this child','both copies carried a typo'),('His mother','mother and child'),('It sounds','a superpower?'),('But it was one','unknown: what it means for the heart later',52,ROSE),('Notice something','notice something'),('The typo did','it did not add a power'),('It broke','it broke a brake',70,GLD))
     return out(np.concatenate(P),[np.sin(u*.1)*.6,.2,19],ap=1.1,lab=lab,bg=ROOM if u<br else BLUE)
 @lru_cache(None)
@@ -90,15 +96,15 @@ def s_bones(u,d,t,c):
     P=[dust(t)];lab=[];fm=c('In one of them');cz=c('The cause is');hl=c('It helps to set');hi=c('In this version');wa=c('Several of them');rs=c('Researchers');sh=c('They show us')
     if u<fm or cz<=u<c('There is a price'):
         k=K(u,1.2,2.5) if u<fm else K(u,hi,2.5);M=rot('y',.35*np.sin(u*.35)+.3)
-        P+=[lattice((-4.7,.1,0),.13,M),lattice((4.7,.1,0),.13+.17*k,M)]
-        lab+=[T('usual bone',scr(-4.7,0)[0],870,42,SOFT,A(u,.4)),T('dense bone',scr(4.7,0)[0],870,42,GLD,A(u,.4))]
+        P+=[place(lattice((0,0,0),.12,M),(-3.6,-.1,0),.95),place(lattice((0,0,0),.12+.27*k,M),(5.6,-.1,0),.95),place(bone(),(-8.2,-.1,0),1.0,rot('z',.12)),place(bone(),(1.0,-.1,0),1.0,rot('z',.12))]
+        lab+=[T('usual bone, and inside it',scr(-5.4,0)[0],870,42,SOFT,A(u,.4)),T('dense bone, and inside it',scr(3.9,0)[0],870,42,GLD,A(u,.4))]
         if u>cz:lab+=[T('one changed letter in LRP5',W/2,190,44,ROSE,A(u,cz+.6))]
     elif u<cz:
-        P.append(crowd(3,7,-3.9,.72,2.7,1.75,K(u,fm,2.6)));lab+=[T('21 relatives, aged 3 to 93',W/2,190,46,GLD,A(u,fm+.6))]
+        P.append(crowd(3,7,-3.9,.76,2.7,1.75,K(u,fm,2.6),('man','woman','girl','man','woman','boy')));lab+=[T('21 relatives, aged 3 to 93',W/2,190,46,GLD,A(u,fm+.6))]
     elif u<rs:
         k=K(u,wa+.4,3.0);y0=1.6
         x=np.linspace(-13,13,70);z=np.linspace(-4,3,16);X,Z=np.meshgrid(x,z);Y=y0+.13*np.sin(X*1.3+u*2)+.1*np.sin(Z*2+u*1.5);f=surf(np.stack([X,Y,Z],-1),rgb('4fb8e8'),.3,.8)
-        P+=[f,person(-3.6,'woman','8fb8ff',1.0,lerp(-1.4,-1.2,.5+.5*np.sin(u*1.4)),.6),person(3.6,'man','ffd38a',1.0,lerp(-1.4,-3.5,k),.6)]
+        P+=[f,person(-3.6,'woman','8fb8ff',1.0,lerp(-1.4,-1.2,.5+.5*np.sin(u*1.4)),.6,skin='tan',hair='dark',style='bun',fit='tee',pose='float'),person(3.6,'man','ffd38a',1.0,lerp(-1.4,-3.5,k),.6,skin='light',hair='brown',style='short',fit='tee',pose='float')]
         r=np.random.default_rng(3)
         for i in range(12):q=(u*.5+r.random())%1;P.append(memb([3.6+r.normal(0,.5),-3+q*4.4,.8],.09+.07*r.random(),rgb('bfe8ff'),.6))
         lab+=[T('most people float',scr(-3.6,0)[0],880,40,SOFT,A(u,wa)),T('very dense bones sink',scr(3.6,0)[0],905,40,GLD,A(u,wa))]
@@ -164,15 +170,17 @@ def s_huntington(u,d,t,c):
             x0,x1=360,1560;f=lambda v:x0+(x1-x0)*v/60;a=A(u,mo)
             lab+=[box((f(0)+f(36))/2,760,f(36)-f(0)-4,46,(80,190,140,255),a,8),box((f(36)+f(40))/2,760,f(40)-f(36)-4,46,(255,180,80,255),a*A(u,mid),8),box((f(40)+f(60))/2,760,f(60)-f(40)-4,46,(240,80,100,255),a*A(u,hi),8),poly([(f(n)-16,700),(f(n)+16,700),(f(n),730)],(255,255,255,255),a),T(str(n),f(n),668,48,WHT,a),T('36',f(36),812,34,SOFT,a),T('40',f(40),812,34,SOFT,a),T('repeats',f(18),812,34,SOFT,a)]
     elif u<nw:
-        P+=[person(0,'man','ffd38a',1.45,-3.7),glow([0,1.7,1.0],.75*(1+.1*np.sin(u*3)),RD,.9*A(u,c('It slowly')))]
+        sd=c('It slowly');P+=[person(0,'man','ffd38a',1.45,-3.7,skin='light',hair='grey',style='side',fit='shirt',pose='rest'),place(brain(),(-5.6,.7,0),1.45*K(u,th+.6,1)+.01,rot('y',.25*np.sin(u*.6)))]+[glow(v3(-5.6,.7,1.4)+v3(*q),.75*K(u,sd+.4*i,2.0)+.01,RD,.55+.15*np.sin(u*3+i)) for i,q in enumerate(((.1,.3,0),(-.9,.6,0),(.9,-.2,0)))];lab.append(T('the brain',scr(-5.6,0)[0],780,42,SOFT,A(u,th+1)))
         for j in range(2):P.append(place(helixH(4.4,0,0,r=.3,spin=u+j,hl=[(.35,.65,RD,.9)] if j==0 else None),(5.6,.9-j*1.7,0)))
         lab+=[T('one copy is enough',scr(5.6,0)[0],780,42,ROSE,A(u,c('It slowly')+1)),]
     elif u<ft:
-        P.append(person(-5.4,'woman','ff9fc0',1.45,-3.7));lab+=[T('Nancy Wexler',scr(-5.4,0)[0],190,42,GLD,A(u,nw))]
-        if u<lk:P.append(person(-1.6,'woman','c9a8ff',1.4*K(u,c('Her own mother'),1)+.01,-3.7,-1));lab+=[T('her mother',scr(-1.6,0,-1)[0],215,38,SOFT,A(u,c('Her own mother')+.4))]
+        P.append(person(-5.4,'woman','ff9fc0',1.45,-3.7,skin='fair',hair='blond',style='long',fit='jacket',pose='rest' if u<lk else 'talk',turn=.2));lab+=[T('Nancy Wexler',scr(-5.4,0)[0],190,42,GLD,A(u,nw))]
+        if u<lk:P.append(person(-1.6,'woman','c9a8ff',1.4*K(u,c('Her own mother'),1)+.01,-3.7,-1,skin='fair',hair='grey',style='bob',fit='dress',pose='clasp',turn=-.2));lab+=[T('her mother',scr(-1.6,0,-1)[0],215,38,SOFT,A(u,c('Her own mother')+.4))]
         else:
-            x=np.linspace(-3,13,60);z=np.linspace(-5,2,14);X,Z=np.meshgrid(x,z);e=((X-5.2)/6.0)**2+((Z+1.5)/3.6)**2;Y=-3.6+.07*np.sin(X*2+u*2)-3*(e>1);m=surf(np.stack([X,-3.6+.07*np.sin(X*2+u*2)+.05*np.sin(Z*3+u),Z],-1),rgb('3a8fc0'),.18,.7);q=m[:,1:4];P.append(m[((q[:,0]-5.2)/6.0)**2+((q[:,2]+1.5)/3.6)**2<1])
-            for i in range(5):P.append(person(1.6+i*2.4,('woman','man')[i%2],TINTS[i],(1.05,1.2,.8,1.15,.9)[i],-3.45,-5.6))
+            x=np.linspace(-2.6,17,90);z=np.linspace(-15,-2.6,26);X,Z=np.meshgrid(x,z);P.append(surf(np.stack([X,-3.35+.06*np.sin(X*2.1+u*2)+.05*np.sin(Z*3+u*1.3),Z],-1),rgb('2f86c0'),.16,.75))
+            sh=-2.6+.35*np.sin(x*.9)+.2*np.sin(x*2.3);f_=np.linspace(0,1,10)[:,None];P.append(surf(np.stack(np.broadcast_arrays(x[None],-3.3-.35*f_**2,sh[None]*(1-f_)+2.4*f_),-1),rgb('c9a56a')*.8,.05,.03))
+            for hx,hz in ((1.2,-8.5),(5.6,-10.5),(10.6,-8.8)):P.append(place(np.concatenate([slab((0,1.1,0),(2.0,1.1,1.4),rgb('d9805a')*.8),slab((0,1.85,.0),(2.5,.16,1.9),rgb('7a4a34'),rot('z',.12)),slab((-.3,1.0,.72),(.45,.75,.04),rgb('3a2a2a')),slab((0,.48,0),(2.6,.14,1.9),rgb('8a5f3c'))]+[cap([a_,.45,b_],[a_,-.5,b_],.07,rgb('6a4a34')) for a_ in (-1,1) for b_ in (-.7,.7)]),(hx,-3.1,hz),1.25))
+            for i in range(5):P.append(person(1.2+i*2.15,('woman','man','girl','man','woman')[i],TINTS[i],(1.0,1.08,.72,1.05,.98)[i],-2.95-(.12 if i==2 else 0),(-.6,-1.0,.3,-.9,-.5)[i],skin=('tan','brown','tan','olive','brown')[i],hair=('black','dark','black','grey','black')[i],v=i))
             lab+=[T('Lake Maracaibo, Venezuela',scr(5.2,0)[0],250,44,SKY,A(u,lk)),T('from 1979, every year',scr(5.2,0)[0],310,40,SOFT,A(u,c('From nineteen')))]
     elif u<ch or u>=fam:
         r=np.random.default_rng(12);k=K(u,ft,3.5) if u<ch else 1.;y=[230,370,510,650,790];pr=[960.];rows=[(960.,True)]
@@ -215,7 +223,7 @@ def s_virus(u,d,t,c):
 def s_lacks(u,d,t,c):
     P=[dust(t,(1,.8,.6))];lab=[];sm=c('A sample');us=c('Human cells');hs=c('Hers did');kp=c('They kept');nm=c('They were named');hp=c('They helped');no=c('But nobody');se=c('In twenty twenty');to=c('Today, asking');co=c('It is called consent');bh=c('Behind every')
     if u<hp or u>=bh:
-        z=u>=bh;P.append(person(-5.6,'woman','ffb98a',1.5,-3.8));P.append(glow([-5.6,.4,-2],4.2,GOLD,.25+.35*A(u,bh)));lab+=[T('Henrietta Lacks',scr(-5.6,0)[0],190,44,GLD,A(u,.6))]
+        z=u>=bh;P.append(person(-5.6,'woman','ffb98a',1.5,-3.8,skin='brown',hair='black',style='curls',fit='jacket',pose='hip',turn=.15));P.append(glow([-5.6,.4,-2],4.2,GOLD,.25+.35*A(u,bh)));lab+=[T('Henrietta Lacks',scr(-5.6,0)[0],190,44,GLD,A(u,.6))]
         if u>sm:
             n=90 if z else int(6*(1-K(u,us+1,1.4))) if u<hs else int(4+86*K(u,hs,kp+3-hs)**1.5);P.append(dish((3.6,-.1,0),n,1.25*K(u,sm,.8)+.01))
             lab+=[T('usually gone within days',scr(3.6,0)[0],872,42,SOFT,A(u,us,.5,hs)),T('still dividing',scr(3.6,0)[0],872,42,MINT,A(u,hs+.4,.5,nm)),T('HeLa',scr(3.6,0)[0],875,64,GLD,A(u,nm) if not z else 1)]
@@ -226,7 +234,7 @@ def s_lacks(u,d,t,c):
             if q>0:P.append(dish(((i%5-2)*4.2,(1-i//5)*2.55+.2,0),40+i*3,.52*q,i))
         lab+=[T('polio vaccine, and laboratories all over the world',W/2,895,42,SOFT,A(u,hp+1))]
     elif u<se:
-        P+=[person(-5.6,'woman','ffb98a',1.5,-3.8)];[P.append(person(2.0+i*2.3,('man','woman','woman')[i],TINTS[i],(1.1,1.2,1.0)[i],-3.0)) for i in range(3)];lab+=[T('Henrietta Lacks',scr(-5.6,0)[0],190,44,GLD,1),T('her family, for decades, did not know',scr(4.3,0)[0],880,40,SOFT,A(u,c('She died')+1))]
+        P+=[person(-5.6,'woman','ffb98a',1.5,-3.8,skin='brown',hair='black',style='curls',fit='jacket',pose='hip',turn=.15)];[P.append(person(2.0+i*2.3,('man','woman','woman')[i],TINTS[i],(1.1,1.2,1.0)[i],-3.0,v=i,skin=('brown','deep','brown')[i],hair='black',style=('crop','bun','tail')[i],pose=('rest','clasp','rest')[i])) for i in range(3)];lab+=[T('Henrietta Lacks',scr(-5.6,0)[0],190,44,GLD,1),T('her family, for decades, did not know',scr(4.3,0)[0],880,40,SOFT,A(u,c('She died')+1))]
     else:
         a=A(u,to);y=510;lab+=[box(W/2,y,900,470,(240,232,214,255),1,12),T('AGREEMENT' if u<to else 'CONSENT FORM',W/2,350,54,(28,24,30),1,'ExtraBold',True)]+[box(W/2-60*(i%2),430+i*50,700-120*(i%2),12,(170,160,146,255),1,5) for i in range(4)]
         if u<to:lab+=[T('2023',W/2,665,64,(150,60,40),A(u,se+.4),'ExtraBold',True)]
@@ -240,7 +248,7 @@ def s_cancer(u,d,t,c):
         n=min(60,int(1+2**(u*1.3)));q=fib(90)[:n];r=np.random.default_rng(1);p=np.array([[np.cos(i*2.4)*.62*np.sqrt(i),np.sin(i*2.4)*.55*np.sqrt(i),r.random()*.5] for i in range(n)]);P+=[cell(x,.72,'e86a6a',True,1+i%6) for i,x in enumerate(p)]
     elif u<one:
         j=K(u,ja+.6,.8);k=K(u,cu+.5,1.4);pr=.35+.35*np.sin(u*1.5)
-        P+=[pedal((-4.8,-.4,0),lerp(max(0,pr)*A(u,ac),1,j),'46d98c',1.7),pedal((4.8,-.4-k*.9,0),(1-pr)*(1-k)*A(u,br),'ff5a6a',1.7,k*.9)]
+        P+=[pedal((-4.8,-.5,0),lerp(max(0,pr)*A(u,ac),1,j),'46d98c',1.4),pedal((4.8,-.5-k*.3,0),(1-pr)*(1-k)*A(u,br),'ff5a6a',1.4,k*.9)]
         if j>0:P.append(glow([-4.8,-.4,.8],2.4,GRN,.6*j))
         if k<.5 and u>cu:P.append(scissors((4.8+1.6*(1-K(u,cu,.5)),3.1,.4),np.pi/2,.35*(1-k)))
         lab+=[T('accelerator genes',scr(-4.8,0)[0],845,46,MINT,A(u,ac)),T('“divide”',scr(-4.8,0)[0],898,38,SOFT,A(u,ac+.5,.5,on)),T('oncogene',scr(-4.8,0)[0],900,48,GLD,A(u,on+1)),T('brake genes',scr(4.8,0)[0],845,46,ROSE,A(u,br)),T('“stop”',scr(4.8,0)[0],898,38,SOFT,A(u,br+.5,.5,ts)),T('tumour suppressor',scr(4.8,0)[0],900,48,GLD,A(u,ts+1))]
@@ -259,7 +267,7 @@ def s_cancer(u,d,t,c):
     return out(np.concatenate(P),[np.sin(u*.1)*.5,.2,19],ap=1.1,lab=lab,bg=RED)
 def s_barcode(u,d,t,c):
     P=[dust(t)];lab=[];ph=c('In parts of');yo=c('You may have');ne=c('Your neighbour');jf=c('In September');saw=c('He saw that');so=c('Sort the pieces');fp=c('He called it');bo=c('The first real');yes=c('The stripes said')
-    if u<ph:P+=[person((i-2)*4,('man','woman')[i%2],TINTS[i],1.2,-3.2) for i in range(5)]
+    if u<ph:P+=[person((i-2)*4,('man','woman')[i%2],TINTS[i],1.2,-3.2,v=i+1) for i in range(5)]
     elif u<jf:
         for j,(n,y,nm,t0,cl_) in enumerate(((9,370,'you: 9 times',yo,(110,200,255)),(14,620,'your neighbour: 14 times',ne,(255,180,110)))):
             a0=ph if j==0 else ne
@@ -267,20 +275,22 @@ def s_barcode(u,d,t,c):
                 a=A(u,a0+.12*i);lab+=[box(270+i*106,y,98,84,cl_+(255,),a,10),T('CATG',270+i*106,y,30,(20,24,44),a,'ExtraBold',True)]
             lab+=[T(nm,270+53*(n-1),y+105,44,SOFT,A(u,t0))]
     elif u<bo:
-        P.append(person(-8.0,'man','ffd38a',1.45,-3.8));lab+=[T('Alec Jeffreys',scr(-8.0,0)[0],200,42,GLD,A(u,jf+.6))]
+        P.append(person(-8.0,'man','ffd38a',1.45,-3.8,skin='fair',hair='dark',style='curly',fit='coat',pose='point' if u>saw else 'hold',turn=.3));lab+=[T('Alec Jeffreys',scr(-8.0,0)[0],200,42,GLD,A(u,jf+.6))]
         kid=np.sort(np.r_[BAR[0][::2],BAR[1][1::2]]);tt=((BAR[0],'mother',(255,150,195)),(BAR[1],'father',(140,205,255)),(BAR[2],'stranger',(200,205,220)))
         for i,(b,nm,cl_) in enumerate(tt):lab+=lane(760+i*300+(300 if i==2 else 0),250,760,b,A(u,jf+.8+i*.3),nm,cl_)
         a=A(u,saw+1.2);lab+=lane(1360,250,760,[],a,'child')+strip(BAR[0][::2],(1360,(250,760)),a,190,(255,150,195))+strip(BAR[1][1::2],(1360,(250,760)),a,190,(140,205,255))
         if u>so:lab+=[T('long',585,250,32,SOFT,A(u,so)),T('short',582,760,32,SOFT,A(u,so)),seg(585,285,585,725,(160,180,230,255),4,A(u,so),0,16)]
     else:
-        k=A(u,bo);lab+=lane(720,250,760,BAR[4],k,'family',(255,214,110),230)+lane(1200,250,760,BAR[4][[0,2,3,5,6,8]],k,'the boy',(255,214,110),230);P+=[person(-9.2,'woman','ff9fc0',1.15,-3.4),person(9.2,'man','ffd38a',.8,-3.4)]
+        k=A(u,bo);lab+=lane(720,250,760,BAR[4],k,'family',(255,214,110),230)+lane(1200,250,760,BAR[4][[0,2,3,5,6,8]],k,'the boy',(255,214,110),230);P+=[person(-9.0,'woman','ff9fc0',1.15,-3.4,skin='brown',hair='black',style='long',fit='dress',pose='clasp',turn=.25),person(9.0,'boy','ffd38a',.9,-3.6,skin='brown',hair='black',style='curly',fit='tee',pose='rest',turn=-.25)]
         for i,j in enumerate((0,2,3,5,6,8)):y=250+510*BAR[4][j];lab.append(seg(860,y,1060,y,(120,240,170,255),5,A(u,yes+.15*i-.6),12))
     lab+=heads(u,c,('Typos can also','typos can tell people apart'),('In parts of','a short phrase, repeated'),('You may','you: nine'),('Your neigh','your neighbour: fourteen'),('In September','September 1984, Leicester'),('He saw that','each different, but shared in families',56),('Sort the','sort by length: a kind of barcode',58),('He called it','DNA FINGERPRINTING',84,GLD),('The first real','the first case was not a crime'),('It was a boy','a boy, and a family to prove'),('The stripes said','the stripes said yes',64,MINT),y=90)
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=TEAL)
 def s_enderby(u,d,t,c):
     P=[dust(t)];lab=[];tw=c('Near Leicester');cf=c('A local teen');wp=c('The police wanted');jc=c('Jeffreys comp');sa=c('The same person');nh=c('And it was not him');fr=c('The first person');th=c('So the police');nm=c('No one matched');ov=c('Then someone');cp=c('That man was');ma=c('His pattern');pt=c('A pattern can');fre=c('It can also');X=(520,960,1400)
     if u<jc:
-        P.append(person(0,'man','8fb8ff',1.15*K(u,cf,1)+.01,-3.1))
+        k=K(u,cf-.6,.6)
+        if k<1:P.append(telephone((0,-.5,0),u if u<tw else 0.,1.35*(1-k)+.001))
+        P.append(person(0,'man','8fb8ff',1.15*K(u,cf,1)+.01,-3.1,skin='light',hair='dark',style='short',fit='jumper',pose='rest',yaw=np.pi-.35))
         for i in range(2):lab+=[box(420+i*1080,470,330,230,(14,20,48,225),A(u,tw+.4+i*.8),16,(255,150,120,255),3),T('case %d'%(i+1),420+i*1080,440,54,WHT,A(u,tw+.4+i*.8)),T(('1983','1986')[i],420+i*1080,515,46,SOFT,A(u,tw+.4+i*.8))]
         lab+=[T('confessed to one',W/2,900,42,SOFT,A(u,cf+.8)),T('?',420,650,90,GLD,A(u,wp)),T('?',1500,650,90,GLD,A(u,wp))]
     elif u<th or u>=pt:
@@ -302,7 +312,7 @@ def s_courts(u,d,t,c):
     if u<sn:
         f=lambda t0:np.exp(-(((u-t0)-1.2)/.25)**2);P+=[gavel((-7.0,-.9,0),1.25*K(u,en,.8)+.01,f(en)),gavel((6.0,-.9,0),1.25*K(u,fl,.8)+.01,f(fl))]
         if u<en:lab+=[box(W/2,500,640,250,(14,20,48,225),A(u,.3,.6,en-.2),18,(255,214,110,255),3),T('January 1988',W/2,460,60,WHT,A(u,.3,.6,en-.2)),T('the first?' if u<c('It was not') else 'not quite the first',W/2,545,48,GLD,A(u,.3,.6,en-.2))]
-        lab+=[box(W/2,330,420,190,(240,232,214,255),A(u,en,.5,fl-.1),12),box(W/2,262,420,54,(200,60,60,255),A(u,en,.5,fl-.1),10),T('NOVEMBER',W/2,262,38,WHT,A(u,en,.5,fl-.1),'ExtraBold',True),T('1987',W/2,350,84,(28,24,30),A(u,en,.5,fl-.1),'ExtraBold',True),T('England',scr(-6.8,0)[0],815,50,GLD,A(u,en+.6)),T('Florida',scr(6.0,0)[0],815,50,GLD,A(u,fl+.6))]
+        lab+=[box(W/2,330,420,190,(240,232,214,255),A(u,en,.5,fl-.1),12),box(W/2,262,420,54,(200,60,60,255),A(u,en,.5,fl-.1),10),T('NOVEMBER',W/2,262,38,WHT,A(u,en,.5,fl-.1),'ExtraBold',True),T('1987',W/2,350,84,(28,24,30),A(u,en,.5,fl-.1),'ExtraBold',True),T('England',scr(-6.8,0)[0],850,50,GLD,A(u,en+.6)),T('Florida',scr(6.0,0)[0],850,50,GLD,A(u,fl+.6))]
     elif u<ch:
         r=np.random.default_rng(3);k=K(u,tw,2.5)
         for i in range(23):
@@ -312,7 +322,7 @@ def s_courts(u,d,t,c):
     elif u<re:
         b=BAR[8];lab+=lane(560,260,700,b,1,'sample',(120,255,210))+lane(1360,260,700,b,1,'person',(120,255,210))+[seg(690,260+440*v,1230,260+440*v,(120,240,170,190),4,A(u,ch),12) for v in b]+[box(W/2,480,430,120,(14,20,48,250),A(u,ma),16,(255,214,110,255),3),T('how unlikely?',W/2,480,50,GLD,A(u,ma)),T('how did it get there? DNA cannot say',W/2,870,46,ROSE,A(u,do))]
     else:
-        P+=[person(-5.4,'woman','8fb8ff',1.3,-3.0),person(5.4,'man','ffd38a',1.3,-3.0),place(helixH(5.4,0,0,r=.6,spin=u*.6),(0,.4,0),1,rot('z',np.pi/2))];lab+=[T('handle it carefully',scr(-5.4,0)[0],880,42,SOFT,A(u,pe)),T('explain it honestly',scr(5.4,0)[0],880,42,SOFT,A(u,pe+.8))]
+        P+=[person(-5.4,'woman','8fb8ff',1.3,-3.0,skin='tan',hair='black',style='bun',fit='coat',pose='hold',turn=.25),person(5.4,'man','ffd38a',1.3,-3.0,skin='fair',hair='grey',style='side',fit='jacket',pose='talk',turn=-.2),place(helixH(5.4,0,0,r=.6,spin=u*.6),(0,.4,0),1,rot('z',np.pi/2))];lab+=[T('handle it carefully',scr(-5.4,0)[0],880,42,SOFT,A(u,pe)),T('explain it honestly',scr(5.4,0)[0],880,42,SOFT,A(u,pe+.8))]
     lab+=heads(u,c,('You may hear','the first conviction with DNA?'),('It was not','not quite'),('In November','Robert Melias, England'),('At around the same','…and Tommie Lee Andrews, Florida',58),('Since then','the method has changed'),('Today it','short repeats at about 20 places'),('And the answer','always a chance, not a certainty',58,GLD),('A match says','a match says how unlikely another fit is',52),('It does not say','it does not say how it got there',56),('So remember','DNA evidence is strong…',60,GLD),('But people','…in careful hands',60),y=90)
     return out(np.concatenate(P),[0,.2,19],ap=1.1,lab=lab,bg=DARK if u<sn else BLUE)
 def wall(n):
@@ -326,7 +336,7 @@ _wall=lru_cache(None)(wall)
 def s_recap(u,d,t,c):
     P=[dust(t)];lab=[];n=c('Now a made-up');b=c('But think about');by=c('One typo at');wb=c('The whole book has');pr=c('Printed out');no=c('No person');who=c('So who, or');nx=c('Next time');eye=[0,.2,19];tg=(0,0,0)
     if u<n:
-        P.append(duplex(line3((10.3,-8,-2),(10.3,8,-2)),.9,u*.5))
+        P.append(duplex(line3((9.6,-3.6,-1),(9.6,4.0,-1)),.8,u*.5))
         lab=glossary(u,[(c('A typo can break'),'a typo','breaks a brake, or jams an accelerator'),(c('The same typo'),'the same typo','can harm, or protect'),(c('A repeat is'),'a repeat','a stutter; its length can matter'),(c('A virus is'),'a virus','a page that borrows the reader'),(c('And repeats'),'repeats','tell one person from another')],210,118)
     elif u<b:lab=news(u,n,'Scientists find the superhero gene',270)+decode(u,[(c('Superhero usually'),'“superhero”','usually a brake that broke'),(c('Find often'),'“find”','one family, or even one person'),(c('And gene means'),'“the gene”','one spelling of a recipe we all have')],510)
     elif u<pr:

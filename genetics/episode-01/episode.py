@@ -306,7 +306,7 @@ def s_chrom(u,d,t,c):
         eye=[np.sin(u*.2)*2,0,19]
     else:
         k=ease((u-c[12])/1.5);fk=ease((u-c[13])/3)
-        if fk<1:q=2.0*(1-fk)+.001;cl=tuple(DAD[i%2] for i in range(9));parts+=[kit.chromatid((0,-.3,0),cl,-1,q),kit.chromatid((lerp(2.6,0,k),-.3,0),cl,1,q)]
+        if fk<1:q=1.85*(1-fk)+.001;cl=tuple(DAD[i%2] for i in range(9));parts+=[kit.chromatid((0,-.05,0),cl,-1,q),kit.chromatid((lerp(2.6,0,k),-.05,0),cl,1,q)]
         if u>=c[13]:parts+=[memb([0,-.3,0],4.1*fk+.01,rgb('9a6bff'),.3,[[4,4,4]])]+[kit.tube(w*fk*.8+[0,-.3,0],.075,rgb(DAD[j%2] if j%3 else MUM[0]),.35) for j,w in enumerate(LOOSE)]
         lab=[L('the famous X shape',100,c[11],u,62,t1=c[12]),L('just copied, squeezed tight, still joined',100,c[12],u,52,t1=c[13]),L('most of the time: spread out loosely',100,c[13],u,56)]
         eye=[np.sin(u*.3)*2,0,17]

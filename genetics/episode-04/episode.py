@@ -54,7 +54,8 @@ def s_typos(u,d,t,c):
         P.append(duplex(gline(u,0),.55,0,hl=[(.72,.86,GOLD,.4)]));P.append(glow([-5.5,0,.6],1.1,rgb('ff4a5a'),.9));lab+=[T('typo',scr(-5.5,0)[0],690,42,ROSE),T('recipe',scr(7.6,0)[0],690,42,GLD)]
     else:
         for i in range(90):
-            x,y=((i%15)-7)*1.35,(2-(i//15))*1.0+.3;k=K(u,end+i*.02,.5);bd=i in(17,52,71,38);gd=i==64;cc=rgb('5ff09a') if gd and u>c('And once') else rgb('ff4a5a') if bd and u>c('Some do harm') else rgb('6f7fae');P.append(sph([x,y,0],.36*k+.01,cc,.2 if cc[0]==rgb('6f7fae')[0] else .8))
+            x,y=((i%15)-7)*1.35,(2-(i//15))*1.0+.9;k=K(u,end+i*.02,.5);bd=i in(17,52,71,38);gd=i==64;cc=rgb('5ff09a') if gd and u>c('And once') else rgb('ff4a5a') if bd and u>c('Some do harm') else rgb('6f7fae');P.append(sph([x,y,0],.36*k+.01,cc,.2 if cc[0]==rgb('6f7fae')[0] else .8))
+    if u>=end:lab+=tag('no real effect',560,880,A(u,end+1.2),36,color=(170,185,240))+tag('harm',960,880,A(u,c('Some do harm')),36,color=ROSE)+tag('help',1290,880,A(u,c('And once')),36,color=MINT)
     lab+=heads(u,c,('A change in the','a change in the letters'),('A mutation','MUTATION',90,GLD),('In films','in films: monsters'),('In biology','in biology: a change in the text'),('Some swap','one letter swapped'),('Often, that','often: nothing you would notice'),('Many land','many land far from any recipe'),('And remember, several','same meaning, different spelling'),('But a swap can','or the wrong bead, or a stop'),('Then there are','letters lost, letters added'),('Lose one letter','lose one, and every word shifts'),('That is called','FRAMESHIFT',84,ROSE),('So most mut','most: harmless, or nearly so'),('Some do harm','some do harm',62,ROSE),('And once','once in a while, one helps',62,MINT))
     return out(np.concatenate(P),[np.sin(u*.12)*1.0,.2,19],ap=1.3,lab=lab)
 def gline(u,y=0,x0=-13,x1=13,wob=.25,n=90,z=0):
@@ -77,7 +78,7 @@ def s_variants(u,d,t,c):
         for k,y in enumerate((2.6,.6,-1.4,-3.2)):
             P.append(duplex(gline(u*.6+k,y,-14,14),.34,0,dim=.8))
             for i in range(9):
-                x=((i*3.1+k*1.3+r.random()*1.4-u*.25)%27)-13.5;P.append(glow([x,y+np.sin(x*.55+(u*.6+k)*.3)*.25,.4],.75,GOLD if (i+k)%9 else rgb('ff6a7a'),.85))
+                x=((i*3.1+k*1.3+r.random()*1.4-u*.25)%27)-13.5;P.append(glow([x,y+np.sin(x*.55+(u*.6+k)*.3)*.25,.4],.55,GOLD if (i+k)%9 else rgb('ff6a7a'),.7));P.append(sph([x,y+np.sin(x*.55+(u*.6+k)*.3)*.25,.35],.17,GOLD if (i+k)%9 else rgb('ff6a7a'),.7))
     lab+=heads(u,c,('Now lay two','two copies, side by side'),('Line after','line after line, they match'),('Then, about once','a difference, about 1 in 1,000 letters',58,GLD),('A spelling','VARIANT  =  a different spelling',72,GLD),('When it is','SNP  =  a common one-letter difference',62,GLD),('Across the whole','4 to 5 million in each person',66),('Most have','most have no effect on health',60,MINT),('So if a headline','“scientists found a variant”',60),('Picture a','not broken, just spelled differently',58),('Everyone is','everyone is full of them',62,MINT))
     return out(np.concatenate(P),[0,.2,19],ap=1.2,lab=lab)
 NT5={(l,f):nt_simple(l,f,0) for l in 'ATCG' for f in (0,1)}
@@ -100,7 +101,7 @@ def s_repair(u,d,t,c):
     for a,b in zip(top[:-1],top[1:]):
         if a and b:P.append(cap(a,b,.14,BACK,.2))
     P.append(tube(np.array(bot),.14,BACK,.2))
-    if rp-.2<u:P+=[blob((mx,.2,-1.9),2.1,'5fc8a0',21,n=11),blob((mx+1.3,2.9,-1.0),.8,'7ce0b8',22,n=7)]
+    if rp-.2<u:P.append(place(_clamp(),(mx,0,0),1,rot('z',.02*np.sin(u*3))))
     if hurt>0 and u<c('So why are'):
         s=A(u,c('Sunlight damages'),.6,c('Even ordinary'));P.append(glow([-8.5,5.0,-2],3.4,rgb('ffd25e'),.9*s))
         for j in range(5):
@@ -109,6 +110,12 @@ def s_repair(u,d,t,c):
         for j in range(14):P.append(glow(v3(8.8-((u*.8+j*.5)%6),3.6+np.sin(j*2+u)*.8,-1),1.1,rgb('8a90a8'),.28*m))
     lab+=heads(u,c,('Typos do not','damage happens all the time'),('Sunlight','sunlight'),('So does smoke','smoke'),('Even ordinary','thousands of times a day, in every cell',54,ROSE),('So why','so why are we not a mess?'),('Because your','proofreaders',72,MINT),('Repair machines','feeling for bumps'),('They find','find it, cut it out'),('Then they use','copy the opposite strand',58,MINT),('Nearly all','nearly all of it is mended',60,MINT),('The few','the few that slip through: typos',56,GLD))
     return out(np.concatenate(P),[np.sin(u*.12)*1.2,.5,19],ap=1.3,lab=lab)
+@lru_cache(None)
+def _clamp():
+    """repair machine: two jaws, above and below the ladder, joined behind it"""
+    q=rgb('3fbf98');r=np.random.default_rng(21);o=[(shapes.ell((0,3.05,-.2),(1.9,.85,1.1)),q,.01),(shapes.ell((0,-3.0,-.2),(1.8,.8,1.1)),q*.9,.01),(shapes.ell((0,0,-2.2),(1.5,3.2,.75)),q*.8,.7)]
+    o+=[(shapes.ell((x,sy*(3.35+.2*r.random()),.2),(.6,.5,.7)),q*(.85+.35*r.random()),.3) for sy in (-1,1) for x in (-1.25,0,1.25)]+[(shapes.ell((sx*1.0,2.35,.45),(.3,.5,.3)),q*1.25,.2) for sx in (-1,1)]
+    return shapes.mesh(o,.075,.07,None,.35)
 PAIRS=[((MUM,)*4,1.0),((DAD,)*4,1.0),((MUM,)*3,.72),((DAD,)*3,.72)]
 def s_mitosis(u,d,t,c):
     P=[dust(t)];lab=[];cp=c('The copies stay');ln=c('Then the cell lines');pl=c('Fine cables');pc=c('The cell pinches');two=c('Now there are')
@@ -126,7 +133,7 @@ def s_mitosis(u,d,t,c):
             if ap>0 and sp<.4 or (al>.9 and sp<=0):P.append(tube(line3(v3(sx*4.2,.1,.0),q+v3(sx*.25,0,0),10),.035,rgb('bfe8d8'),.35*(1-sp)))
     if al>.9 and sp<.4:P+=[sph([sx*4.2,.1,0],.22,rgb('bfe8d8'),.6) for sx in (-1,1)]
     lab+=heads(u,c,('When you grow','growing, healing: cells divide'),('First, the cell','copy all 46 volumes'),('The copies stay','copies stay joined'),('That is the famous','the famous X shape',62,GLD),('Then the cell','line up along the middle'),('Fine cables','cables pull the copies apart'),('The cell pinches','the cell pinches in two'),('Now there','two cells, each with the full set'),('This is called','MITOSIS',90,GLD),('Think of it','careful photocopying',62),('In principle','nothing shuffled, nothing lost',60,MINT))
-    if u<two:lab+=[T('only 4 of the 46 shown',1640,560,32,SOFT,A(u,c('First, the cell')+.6,.5,two))]
+    if u<two:lab+=[T('only 4 of the 46 shown',1600,560,40,SOFT,A(u,c('First, the cell')+.6,.5,two))]
     return out(np.concatenate(P),[np.sin(u*.15)*1.0,.3,18.5],ap=1.2,lab=lab,bg=WARM)
 def s_meiosis(u,d,t,c):
     P=[dust(t)];lab=[];one=c('So they carry');ld=c('The edition from');sw=c('Whole passages');sp=c('Then the pairs');fr=c('The result is');nt=c('No two are')
@@ -153,21 +160,21 @@ def s_meiosis(u,d,t,c):
         lab+=[T('from your mother',lerp(620,520,s1),880,40,PINK,A(u,ld+.5,.5,sw)),T('from your father',lerp(1300,1400,s1),880,40,SKY,A(u,ld+.5,.5,sw))]
     lab+=heads(u,c,('But eggs','eggs and sperm are different'),('If each carried','two editions each? the child would have four',52,ROSE),('So they carry','one volume of each chapter'),('And on the way','first, something wonderful'),('The edition from','they lie side by side…'),('Whole passages','…and swap passages',62,GLD),('This is called recom','RECOMBINATION',86,GLD),('Then the pairs','split at random, then split again'),('The result','four cells, four new mixtures',60,MINT),('This is called meiosis','MEIOSIS',90,GLD),('No two are','no two are likely ever the same',58),('That is why','why you differ from your siblings',58,MINT))
     return out(np.concatenate(P),[np.sin(u*.12)*.8,.3,18.8],ap=1.2,lab=lab,bg=WARM)
-def patchlit(P,f,col,em=.9):
-    q=P.copy();m=f(q);q[m,8:11]=lerp(q[m,8:11],np.array(col,float),.85);q[m,11]=em;return q
+def patchlit(P,f,col,em=.9,k=.85):
+    q=P.copy();m=f(q);q[m,8:11]=lerp(q[m,8:11],np.array(col,float),k);q[m,11]=em;return q
 def s_germline(u,d,t,c):
     P=[dust(t)];lab=[];sk=c('Say it happens');gm=c('Now say it');ch=c('Then it can be');sx=c('On average');RD=rgb('ff4a5a')
     a=1-K(u,sx,.8)
     if u<sx:
-        g1=person(-7.4,'woman','8fb8ff',1.35,-2.9);g2=person(3.4,'man','ffd38a',1.35,-2.9)
+        g1=person(-7.4,'woman','8fb8ff',1.35,-2.9,skin='olive',hair='dark',style='long',fit='dress',pose='rest',turn=.2);g2=person(3.4,'man','ffd38a',1.35,-2.9,skin='brown',hair='black',style='crop',fit='shirt',pose='rest',turn=.2)
         s=K(u,sk+.6,.8);rr=.12+.2*K(u,c('When that cell'),3)
         if s>0:p=v3(-7.4-.36*1.35,-2.9+2.6*1.35,.25);g1=patchlit(g1,lambda q:np.linalg.norm(q[:,1:4]-p,axis=1)<rr*1.35+.1,RD);P.append(glow(p+[0,0,.5],.35+rr*2,RD,.7))
-        P+=[g1,person(-3.9,'man','8fb8ff',.82,-2.9)]
+        P+=[g1,person(-3.9,'boy','9fe8c8',.85,-3.18,skin='olive',hair='dark',style='side',fit='tee',pose='rest',turn=-.2)]
         P.append(g2)
-        kid=person(7.0,'woman','ffd38a',.82,-2.9)
+        kid=person(7.0,'girl','ffd38a',.85,-3.18,skin='brown',hair='black',style='curls',fit='dress',pose='rest',turn=-.2)
         if u>gm:
             e=v3(5.3,1.2,.5);v=A(u,gm+.6);P+=[memb(e,.85*v+.01,rgb('ffc6a0'),.6,[[1,2,3]]),sph(e,.18*v+.01,RD,1.0),glow(e,1.0,RD,.7*v)]
-        if u>ch:k=K(u,ch+.6,1.6);kid=patchlit(kid,lambda q:q[:,2]<-3.3+4.9*k,RD,.35);P.append(glow([7.0,-1.3,-.5],2.6,RD,.35*k))
+        if u>ch:k=K(u,ch+.6,1.6);kid=patchlit(kid,lambda q:q[:,2]<-3.8+4.9*k,RD,.25,.45);P.append(glow([7.0,-1.3,-.5],2.6,RD,.35*k))
         P.append(kid)
         lab+=[T('SOMATIC: stays with you',scr(-5.8,0)[0],235,44,SKY,A(u,c('That is called a som'))),T('GERMLINE: can be passed on',scr(5.0,0)[0],235,44,GLD,A(u,c('That is called a germ'))),T('parent',scr(-7.4,0)[0],868,32,SOFT,A(u,sk)),T('child',scr(-3.9,0)[0],868,32,SOFT,A(u,sk)),T('parent',scr(3.4,0)[0],868,32,SOFT,A(u,gm)),T('child',scr(7.0,0)[0],868,32,SOFT,A(u,gm))]
     else:
@@ -180,7 +187,7 @@ def s_mendel(u,d,t,c):
     G=(rgb('060b0a'),rgb('1f4034'));P=[dust(t,(.7,1,.6)),slab((0,-4.7,-3),(40,.8,12),rgb('3a2a1c'),em=.02)];lab=[];X=c('He took plants');f1=c('Every one of');f2=c('And in the grand');ct=c('He counted');hid=c('It was hidden');pub=c('He published')
     sw=lambda i:np.sin(u*1.1+i)*.06
     if u<X:
-        P.append(person(-5.8,'man','ffd9a0',1.45,-3.7))
+        P.append(person(-5.8,'man','ffd9a0',1.45,-3.5,skin='fair',hair='brown',style='short',fit='habit',pose='talk',turn=.25))
         for i in range(14):P.append(flower((-2.4+(i%7)*1.75,.0-(i//7)*1.5+.2*np.sin(i*3),-1.5+(i//7)*2.0),VIO if i%3 else WHI,.85,3.6,sw(i)))
         lab+=[L('Gregor Mendel',215,c('In the eighteen'),u,44,GLD,scr(-5.8,0)[0])]
     elif u<f2:
@@ -224,7 +231,7 @@ def s_many(u,d,t,c):
         P.append(person(0,'woman','ff9fc0',1.3,-3.4,1.5))
     elif u<st:
         k=K(u,ht,1.2)
-        for i in range(6):P.append(person((i-2.5)*3.0,('man','woman')[i%2],('8fb8ff','ffd38a','ff9fc0')[i%3],(1.0+.09*i)*k+.01,-3.7))
+        for i in range(6):P.append(person((i-2.5)*3.0,('man','woman')[i%2],('8fb8ff','ffd38a','ff9fc0')[i%3],(1.0+.09*i)*k+.01,-3.7,v=i,detail=1))
     elif u<rg:
         for i in range(48):
             x=150+(i%24)*70.5;y=370+(i//24)*300;v=.5+.32*np.sin(i*2.4)+.12*np.sin(u*.9+i*1.7)*A(u,st);a=A(u,st+i*.04)
@@ -232,7 +239,7 @@ def s_many(u,d,t,c):
     elif u<hl:
         xs=np.linspace(-3,3,19);k=K(u,rg,1.6);sp=1+.25*K(u,fd,2)
         for i,x in enumerate(xs[1::3]):
-            s=.88+.06*x;P.append(person(x*2.75,('man','woman')[i%2],('8fb8ff','ffd38a','ff9fc0')[i%3],s*k+.01,-4.0))
+            s=.88+.06*x;P.append(person(x*2.75,('man','woman')[i%2],('8fb8ff','ffd38a','ff9fc0')[i%3],s*k+.01,-4.0,v=i,detail=1))
         for i,x in enumerate(xs):h=270*np.exp(-x*x/(2.0*sp*sp))*k;lab.append(box(960+x*225*.98,520-h/2+0,74,max(4,h),(110,170,255,190),1,8))
         for i,s in enumerate(('food','illness','childhood')):lab+=tag(s,1500,250+i*78,A(u,fd+.4+i*.5),36,color=MINT)
         lab+=[T('short',300,585,36,SOFT,k),T('tall',1620,585,36,SOFT,k)]
@@ -260,8 +267,8 @@ def s_booklet(u,d,t,c):
     else:
         for i in range(6):
             k=K(u,ln-.3+i*.55,.8)
-            if k>0:P.append(person(7.0-i*2.75,'woman',('ff9fc0','ffd38a','8fb8ff')[i%3],1.3*lerp(.7,1,k),-3.6,-i*.7));P.append(glow([7.0-i*2.75,.2,-i*.7+.6],.7,GOLD,.9*k))
-        P.append(tube(line3((7.0,.2,.6),(7.0-5*2.75,.2,-2.9),40)[:max(2,int(40*K(u,ln,3.2)))],.05,GOLD,.9));lab+=[T('you',scr(7,0)[0],215,40,GLD,A(u,ln)),T('mother',scr(4.0,0)[0],240,36,SOFT,A(u,ln+.7)),T('her mother…',scr(1.1,0)[0],265,36,SOFT,A(u,ln+1.4))];eye=[0,.2,18.5]
+            if k>0:P.append(person(7.0-i*2.75,'woman',('ff9fc0','ffd38a','8fb8ff','9fe8c8','c9a8ff','ffb98a')[i],1.3*lerp(.7,1,k),-3.6,-i*.7,skin='light',hair=('brown','dark','grey','brown','grey','dark')[i],style=('long','bob','bun','tail','bun','long')[i],fit=('jumper','shirt','dress','dress','dress','dress')[i],pose=('talk','rest','clasp','hip','clasp','rest')[i],turn=(-.25,.2,.2,-.1,.25,.2)[i]));P.append(glow([7.0-i*2.75,-.65,-i*.7+.6],.7,GOLD,.9*k))
+        P.append(tube(line3((7.0,-.65,.9),(7.0-5*2.75,-.65,-2.6),40)[:max(2,int(40*K(u,ln,3.2)))],.05,GOLD,.9));lab+=[T('you',scr(7,0)[0],215,40,GLD,A(u,ln)),T('mother',scr(4.0,0)[0],240,36,SOFT,A(u,ln+.7)),T('her mother…',scr(1.1,0)[0],265,36,SOFT,A(u,ln+1.4))];eye=[0,.2,18.5]
     lab+=heads(u,c,('Remember the','the small extra booklet'),('Your cells','MITOCHONDRIA  =  power stations',66,GLD),('They turn','food into usable energy'),('And they keep','a tiny book of their own'),('When egg','whose booklet does a baby get?'),('So this booklet','almost always, your mother’s',62,PINK),('And hers','and hers from her mother'),('It is a thread','a thread through the women of your family',52,MINT))
     return out(np.concatenate(P),eye,ap=1.3,lab=lab,bg=WARM)
 @lru_cache(None)
@@ -280,7 +287,7 @@ def cob(speck):
 def s_jumping(u,d,t,c):
     P=[dust(t,(1,.8,.5))];lab=[];jp=c('Pieces of DNA');yr=c('For years');fo=c('Then others');nb=c('In nineteen eighty');hf=c('Today we know')
     if u<jp:
-        k=K(u,c('She looked'),1.8);P+=[person(-6.6,'woman','ffd9a0',1.45,-3.7),place(cob(True),(2.6,.2,0),lerp(.8,1.25,k),rot('z',.25)@rot('x',u*.35))]
+        k=K(u,c('She looked'),1.8);P+=[person(-6.6,'woman','ffd9a0',1.45,-3.7,skin='fair',hair='dark',style='bob',fit='coat',pose='talk',turn=.3),place(cob(True),(2.6,.2,0),lerp(.8,1.25,k),rot('z',.25)@rot('x',u*.35))]
         lab+=[L('Barbara McClintock',190,c('In the nineteen forties'),u,42,GLD,scr(-6.4,0)[0])]
     elif u<yr:
         v=u-jp;ph=(v%3.4)/3.4;spots=(.18,.49,.85,.3);i=int(v/3.4)%4;a,b=spots[i],spots[(i+1)%4];path=gline(0,-1.0,-13,13,.2);k=ease((ph-.35)/.45);xa,xb=lerp(-13,13,a),lerp(-13,13,b)
@@ -297,7 +304,7 @@ def s_jumping(u,d,t,c):
         if k3>0:P.append(person(7.4,'man','8fb8ff',1.2*k3,-2.6))
         for x,s,k in ((-6.4,'maize',1),(-1.0,'bacteria',k1),(3.2,'flies',k2),(7.4,'us',k3)):lab.append(T(s,scr(x,0)[0],850,42,SOFT,k))
     elif u<hf:
-        P+=[person(-4.4,'woman','ffd9a0',1.45,-3.7)];a=np.linspace(0,2*np.pi,50);k=K(u,nb,1.2);P+=[cap([3.8,.0,-.12],[3.8,.0,.12],1.9*k+.01,rgb('e8b33a'),.15),tube(np.stack([3.8+1.75*np.cos(a),1.75*np.sin(a),np.full(50,1.5)],1),.09,rgb('ffe08a'),.4)]
+        P+=[person(-4.4,'woman','ffd9a0',1.45,-3.7,skin='fair',hair='grey',style='bob',fit='shirt',pose='clasp',turn=.2)];a=np.linspace(0,2*np.pi,50);k=K(u,nb,1.2);P+=[cap([3.8,.0,-.12],[3.8,.0,.12],1.9*k+.01,rgb('e8b33a'),.15),tube(np.stack([3.8+1.75*np.cos(a),1.75*np.sin(a),np.full(50,1.5)],1),.09,rgb('ffe08a'),.4)]
         X,Y=scr(3.8,0,1.6);lab+=[T('1983',X,Y,96,(86,56,10),k,'ExtraBold',True),T('Nobel Prize, unshared',X,790,44,GLD,k),T('Barbara McClintock',scr(-4.4,0)[0],200,42,GLD,1)]
     else:
         k=K(u,hf+.6,2.0);n=22;br=A(u,c('Almost all of them'))
@@ -321,7 +328,7 @@ def fly(pos,s,u):
 def s_recap(u,d,t,c):
     P=[dust(t)];lab=[];n=c('Now a made-up');v=c('But there are a few')
     if u<n:
-        P.append(duplex(line3((10.3,-8,-2),(10.3,8,-2)),.9,u*.5))
+        P.append(duplex(line3((9.4,-3.6,-1),(9.4,4.0,-1)),.85,u*.5))
         lab=glossary(u,[(c('A mutation is'),'mutation','a change in the text'),(c('A variant is'),'variant','a different spelling'),(c('Mitosis is'),'mitosis','careful copying'),(c('Meiosis is'),'meiosis','shuffling, for eggs and sperm'),(c('Alleles are'),'alleles','versions of the same recipe'),(c('Polygenic means'),'polygenic','many genes, each a small say')],190,112)
     elif u<v:lab=news(u,n,'Scientists discover the gene for being late',270)+decode(u,[(c('The gene for should'),'“the gene for…”','an alarm bell'),(c('More likely'),'more likely','a variant, slightly more common'),(c('And your alarm'),'other causes','your alarm clock matters more')],510)
     else:
@@ -331,7 +338,7 @@ def s_recap(u,d,t,c):
         if k>0:
             P.append(muscle((-5.7,.1,0),1.0*k,1.5,rot('z',.45)@rot('x',w)))
         k=A(u,bn)
-        if k>0:P.append(place(shapes.mesh([(shapes.cone((0,-1.9,0),(0,1.9,0),.55,.55),rgb('efe6d2'),.02),(shapes.ell((-.45,2.15,0),(.72,.66,.65)),rgb('efe6d2'),.3),(shapes.ell((.45,2.15,0),(.72,.66,.65)),rgb('efe6d2'),.2),(shapes.ell((-.45,-2.15,0),(.72,.66,.65)),rgb('efe6d2'),.3),(shapes.ell((.45,-2.15,0),(.72,.66,.65)),rgb('efe6d2'),.2)],.09,.06,None,.2),(5,-.1,0),1.05*k,rot('z',.5)))
+        if k>0:P.append(place(bone(),(5,-.1,0),1.05*k,rot('z',.5)))
         if u>q:P+=[person(0,'man','ffe08a',1.5,-3.7,.5),glow([0,0,-3],4.5,GOLD,.22*A(u,q))]
         lab=[T('enormous muscles',scr(-5.7,0)[0],845,42,ROSE,A(u,ms)),T('hard-to-break bones',scr(5,0)[0],845,42,SOFT,A(u,bn))]+heads(u,c,('But there are a few','a few dramatic, single typos'),('A child with',''),('So could','could a typo give you superpowers?',62,GLD),('Next time','NEXT: SUPERPOWERS AND BROKEN WORDS',68,LILAC))
     return out(np.concatenate(P),[0,.2,19],ap=1.2,lab=lab)

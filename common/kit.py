@@ -264,7 +264,7 @@ def pocket(gap=.95,col='5aa8ff'):
     return shapes.mesh([(shapes.ell((1.75*np.cos(x),1.75*np.sin(x),.15*np.sin(5*x)),r.uniform(.68,.98,3)),q*(.8+.4*r.random()),.3) for x in a]+[(shapes.ell((2.35*np.cos(x),2.35*np.sin(x),.3*np.cos(3*x)),r.uniform(.5,.8,3)),q*(.8+.4*r.random()),.3) for x in a[1:-1:2]],.07,.06,None,.3)
 @lru_cache(None)
 def _chromatid(cols,side,h):
-    n=len(cols);y=np.linspace(-1.6,1.6,n+1)*h;bend=lambda q:side*(.30+.42*(abs(q)/1.6/h)**1.6*h)
+    n=len(cols);y=np.linspace(-1.6,1.6,n+1)*h;bend=lambda q:side*(.215+.42*(abs(q)/1.6/h)**1.6*h)
     return shapes.mesh([(shapes.cone((bend(y[i]),y[i],0),(bend(y[i+1]),y[i+1],0),.3-.07*(abs(y[i])<.25),.3-.07*(abs(y[i+1])<.25)),rgb(cols[i]),.09) for i in range(n)],.05,.08,None,.25)
 def chromatid(pos,cols,side=1,s=1.,M=I3,h=1.):
     """one copy of a chapter, cols listed from bottom to top"""
@@ -303,10 +303,14 @@ def _shell():
     return shapes.mesh([(half(*hollow(c(1.2),c(1.02))),rgb('e8692a'),.01)],.05,.1,None,.25)
 @lru_cache(None)
 def _muscle(thick):
-    q=rgb('d8455f');o=[]
-    for i in range(9):
-        a=i*2.39996;r=.42*np.sqrt(i)*thick;o.append((shapes.ell((0,r*np.cos(a)*.8,r*np.sin(a)*.6),(2.7,.42*thick+.1,.42*thick+.1)),q*(.8+.4*((i*7)%5)/5),.05))
-    o+=[(shapes.cone((sx*2.2,0,0),(sx*3.3,0,0),.28,.2),rgb('efe0d0'),.25) for sx in (-1,1)];return shapes.mesh(o,.06,.05,None,.25)
+    """a whole muscle: fibres running lengthways, thickest in the middle, a pale tendon at each end"""
+    q=rgb('d23a48');w=.62*thick+.12;tn=rgb('efe2d0')
+    def paint(p,n,col):
+        a=np.arctan2(p[:,2],p[:,1]+.001);red=np.clip((2.45-np.abs(p[:,0]))/.35,0,1);g=np.sin(a*11+1.2*np.sin(p[:,0]*.9))
+        c=q*(.86+.2*g+.12*shapes._noise(p*[.6,3,3],2.))[:,None];return tn*(1-red)[:,None]*(.9+.12*np.sin(a*9))[:,None]+c*red[:,None]
+    f0,lo,hi=shapes.ell((0,0,0),(2.75,w*1.18,w))
+    f=lambda p:f0(p)+.022*np.sin(np.arctan2(p[:,2],p[:,1]+.001)*11+1.2*np.sin(p[:,0]*.9))*np.clip(1-np.abs(p[:,0])/2.6,0,1)
+    return shapes.mesh([((f,lo,hi),q,.01),(shapes.ell((.35,w*.45,.05),(1.5,w*.75,w*.8)),q,.25)]+[(shapes.cone((sx*2.2,0,0),(sx*3.5,0,0),.27,.17),tn,.35) for sx in (-1,1)],.05,.06,paint,.4)
 def muscle(pos,s=1.,thick=1.,M=I3):return place(_muscle(round(thick,1)),pos,s,M)
 def mito(pos,s=1.,M=I3,cut=False):
     """power station; cut opens it to show the folds and the ring booklet"""
@@ -406,6 +410,32 @@ def food(kind):
     o=[]
     for x,y,a in ((-.75,.25,.4),(.1,.5,-.5),(.8,.05,.9),(-.3,-.45,-.2),(.55,-.6,.3)):o.append(place(shapes.mesh([(shapes.cone((-.24,0,0),(0,.12,0),.25,.27),rgb('a83a34'),.01),(shapes.cone((0,.12,0),(.26,0,0),.27,.25),rgb('a83a34'),.1),(shapes.ell((0,-.14,.12),(.1,.05,.1)),rgb('f0d8c0'),.03)],.03,.07,None,.7),(x,y,0),1.15,rot('z',a)))
     return np.concatenate(o)
+@lru_cache(None)
+def bone():
+    """long bone, upright, about 5 tall"""
+    q=rgb('efe6d2');return shapes.mesh([(shapes.cone((0,-1.9,0),(0,1.9,0),.5,.5),q,.02)]+[(shapes.ell((sx*.45,sy*2.15,0),(.72,.66,.65)),q,.28) for sx in (-1,1) for sy in (-1,1)],.08,.06,None,.2)
+@lru_cache(None)
+def brain():
+    """brain from the side, folded surface, about 3 wide"""
+    q=rgb('e8a0a0')
+    def fold(p):return np.sin(5.2*p[:,0]+2.6*np.sin(3.1*p[:,1]+1.3*p[:,2])+1.7*np.sin(2.3*p[:,2]))*np.cos(1.1*p[:,1]*3+1.9*np.sin(2.2*p[:,0]))
+    def paint(p,n,col):k=np.clip((-.25-fold(p))/.5,0,1)*(p[:,1]>-.75);return col*(1-.5*k)[:,None]
+    f0,lo,hi=shapes.ell((0,.1,0),(1.6,1.15,1.05));f=lambda p:f0(p)-.055*np.tanh(2.5*fold(p))
+    return shapes.mesh([((f,lo-.1,hi+.1),q,.01),(shapes.ell((.55,-.55,0),(.85,.45,.75)),q*.96,.12),(shapes.ell((-1.0,-.85,0),(.62,.42,.6)),q*.82,.05),(shapes.cone((-.35,-.7,0),(-.5,-1.75,0),.3,.2),q*.9,.1)],.045,.07,paint,.35)
+@lru_cache(None)
+def _phone():
+    q=rgb('a8232f');w=rgb('f0ead8');a=np.arange(10)*.52+.6
+    b=shapes.mesh([(shapes.cone((-1.0,-.75,0),(1.0,-.75,0),.62,.62),q,.01),(shapes.cone((-.7,-.1,-.15),(.7,-.1,-.15),.5,.5),q,.5),(shapes.cone((-.75,.4,-.15),(-.75,.62,-.15),.16,.2),q,.1),(shapes.cone((.75,.4,-.15),(.75,.62,-.15),.16,.2),q,.1)],.05,.06,None,.6)
+    return np.concatenate([b,cap([0,-.42,.42],[0,-.4,.52],.56,w*.9,.1),sph(np.stack([.38*np.cos(a),-.38+.38*np.sin(a),0*a+1.02],1),.085,rgb('2a2430'),.0),sph([0,-.38,1.03],.13,q,.1)])
+@lru_cache(None)
+def _handset():
+    q=rgb('a8232f');return shapes.mesh([(shapes.cone((-1.25,0,0),(1.25,0,0),.2,.2),q,.01),(shapes.ell((-1.35,-.2,0),(.42,.36,.42)),q,.18),(shapes.ell((1.35,-.2,0),(.42,.36,.42)),q,.18)],.05,.06,None,.6)
+def telephone(pos,u,s=1.):
+    """desk telephone; the handset jumps while it rings"""
+    r=(np.sin(u*2.2)>-.2);j=.06*np.sin(u*55)*r;o=[place(_phone(),(0,0,0)),place(_handset(),(j,1.0+.1*r*abs(np.sin(u*27)),-.1),1.,rot('z',.03*np.sin(u*48)*r))]
+    for k in (1,2,3):
+        for sx in (-1,1):a=np.linspace(-.5,.5,12);o.append(tube(np.stack([sx*(1.6+.45*k)*np.cos(a)+sx*.25,.9+(1.2+.35*k)*np.sin(a),0*a],1),.045,GOLD,.9*r*(.5+.5*np.sin(u*9-k))+.02))
+    return place(np.concatenate(o),pos,s)
 @lru_cache(None)
 def liver():
     """organ with a large and a small lobe, a notch between them, and the gall bladder below"""

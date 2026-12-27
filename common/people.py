@@ -88,7 +88,7 @@ def _body(kind,skin,fit,pose,tint,build,h):
     if build=='expecting':P+=[(ell((0,b['wa']-.08,.2),(.29,.36,.33)),top,.12)]
     # arms: shoulder, elbow, wrist
     ps=dict(rest=[((.13,-1,-.06),(.03,-1,.22))]*2,hip=[((.13,-1,-.06),(.03,-1,.22)),((.62,-.8,-.12),(-.72,-.55,.42))],clasp=[((.14,-1,.08),(-.52,-.28,.72))]*2,talk=[((.12,-1,-.05),(.03,-1,.25)),((.2,-1,.12),(.22,.52,.8))],
-            point=[((.12,-1,-.05),(.03,-1,.25)),((.75,-.45,.25),(.92,.32,.25))],hold=[((.14,-1,.1),(-.3,.12,.9))]*2,wave=[((.12,-1,-.05),(.03,-1,.25)),((.8,-.5,.1),(.2,1,.15))])['rest' if pose[:4]=='walk' else pose]
+            float=[((.75,-.15,.2),(.8,.35,.1))]*2,point=[((.12,-1,-.05),(.03,-1,.25)),((.75,-.45,.25),(.92,.32,.25))],hold=[((.14,-1,.1),(-.3,.12,.9))]*2,wave=[((.12,-1,-.05),(.03,-1,.25)),((.8,-.5,.1),(.2,1,.15))])['rest' if pose[:4]=='walk' else pose]
     step=int(pose[4:])/8*2*np.pi if pose[:4]=='walk' else None
     if step is not None:ps=[((.75,-.55,.1),(.35,.75,.35))]*2 if kind=='toddler' else [((.13,-1,-.5*q*np.sin(step)),(.03,-1,.35-.5*q*np.sin(step))) for q in(-1,1)]
     bare=fit=='tee' or(fit=='dress' and w);ar=b['ar']*(1.38 if g>1 else 1)
@@ -145,10 +145,10 @@ def _person(kind,tint,v,far,look):
     skin,hair,style,fit,pose=(o.get(k,d) for k,d in (('skin',skin),('hair',hair),('style',style),('fit',fit),('pose',pose)));turn=o.get('turn',(-.22,0,.18)[int(r.integers(3))])
     b=_limbs(kind);H=head(skin,hair,style,kind in('boy','girl','toddler'),False,(.0125,.016,.024)[far]).copy();H=_yaw(H,turn);H[:,1:4]=H[:,1:4]*b['hs']+np.array([0,b['hy'],.02],np.float32)
     return np.concatenate([_body(kind,skin,fit,pose,tint,o.get('build',''),(.02,.028,.045)[far]),H])
-def person(base,kind,tint,s=1.0,v=0,far=None,yaw=0.,**look):
+def person(base,kind,tint,s=1.0,v=0,detail=None,yaw=0.,**look):
     """kind: man, woman, boy, girl, toddler. look: skin, hair, style, fit, pose, turn (head), build. yaw turns the whole figure.
-    far=True uses a coarser mesh for crowds (automatic for small figures)."""
-    P=_yaw(_person(kind,tint,v,(2 if s<.7 else 1 if s<1.05 else 0) if far is None else int(far)*2,tuple(sorted(look.items()))),yaw).copy();P[:,1:4]=P[:,1:4]*s+np.array(base,np.float32);return P
+    detail 0 is the finest mesh, 2 the coarsest (chosen from the size when not given; set it when the size changes)."""
+    P=_yaw(_person(kind,tint,v,(2 if s<.7 else 1 if s<1.05 else 0) if detail is None else detail,tuple(sorted(look.items()))),yaw).copy();P[:,1:4]=P[:,1:4]*s+np.array(base,np.float32);return P
 # ---------- a sleeping baby on its back, head at -x, face up (+z), about 3 long ----------
 @lru_cache(None)
 def _onesie(skin):

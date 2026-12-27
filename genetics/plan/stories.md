@@ -28,8 +28,8 @@ Most pages were read only as summaries or search results. Open each before relea
 - Under 2% of DNA codes for protein, about 20,000 genes: read, https://www.genome.gov/dna-day/15-ways/genomes-at-work
 - Hunger Winter siblings, IGF2 tag 5.2% lower (0.488 against 0.515), 60 people conceived in the famine, mean age 58, average ration 667 kcal, cause not proven: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC2579375
 - Early exposure and more obesity and heart disease (an association): abstract read, https://pubmed.ncbi.nlm.nih.gov/16876341/
-- Most tags wiped in egg/sperm and early embryo; inheritance across generations in people unsettled: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6065375
-- Enhancers hundreds of thousands of letters away: listed, https://pmc.ncbi.nlm.nih.gov/articles/PMC6566905
+- Extensive resetting when eggs, sperm and early embryos form; inheritance across generations in people "not (yet) conclusive": read, that "most" tags are wiped is textbook knowledge, https://pmc.ncbi.nlm.nih.gov/articles/PMC6065375
+- Enhancers up to hundreds or thousands of kilobases away, looping as the model: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC6566905
 - Mouse has about the same number of protein genes; not quite two turns per spool: textbook knowledge, no source opened.
 
 ### Episode 3
@@ -87,7 +87,6 @@ Most pages were read only as summaries or search results. Open each before relea
 
 ### Still to verify before release
 - Episode 1: DNA length and genome size, Franklin's photograph wording.
-- Episode 2: that inheritance of tags across generations in people is unsettled, and the enhancer distance (sources listed, not opened).
 - Episode 5: the exact day of the Andrews conviction (not spoken), and the count of 20 places compared today.
 - Episode 6: the research paper behind the Stanford AI agents, and that some groups are missing from genetic data.
 - Episode 7: Victoria Gray's 2019 treatment date, hospital stay and price of Casgevy, and where DNA screening is required.

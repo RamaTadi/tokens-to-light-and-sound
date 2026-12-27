@@ -2,6 +2,7 @@
 Each room returns (prims, light); pass the light as the third part of bg, or let `inside` build the frame."""
 from sets import *
 import sets
+from mini import unit
 from sets import _flask,_lantern
 FL=-3.8
 _sky=dict(day=('9fd0e8',.75,.55),dawn=('f0b98a',.7,.5),grey=('8fa0b4',.45,.3),night=('27406e',.45,.22))
@@ -199,3 +200,65 @@ def _top(cloth):
 def tabletop(u,cloth='2f6f70',cool=0.):
     """returns (prims, light): the table top is the plane y=0, use a camera that looks down at it"""
     k=lerp(np.array([2.2,1.75,1.25]),np.array([1.0,1.1,1.45]),cool);return np.concatenate([_top(cloth),lamp((-7,5,4),C_('ffb466')*(1.1-.8*cool),14.),lamp((7,5,-4),C_('ffb466')*(.8-.6*cool),14.),rimlight((.6,.4,-.6),C_('ffd0a0')*.6)]),dict(dir=(-.5,.78,.38),key=tuple(k),fill=(.24,.24,.34),shadow=1.,reach=15.,exposure=1.)
+# ---------- small shared pieces ----------
+@lru_cache(None)
+def letter(ch,col,n=26):
+    """a letter two units high, sewn from short rods (any character of the caption font)"""
+    from PIL import Image,ImageDraw
+    import film
+    f=film.F(n*4,'ExtraBold');w=int(f.getlength(ch))+8;im=Image.new('L',(w,n*5),0);ImageDraw.Draw(im).text((4,0),ch,fill=255,font=f);im=im.crop(im.getbbox());a=np.asarray(im.resize((max(3,round(im.width*n/im.height)),n),Image.LANCZOS))>120
+    A=[];B=[];h,w=a.shape;q=2./h
+    for j in range(h):
+        i=0
+        while i<w:
+            if a[j,i]:
+                k=i
+                while k+1<w and a[j,k+1]:k+=1
+                A.append(((i+.7-w/2)*q,(h/2-j-.5)*q,0));B.append(((k+.3-w/2)*q,(h/2-j-.5)*q,0));i=k
+            i+=1
+    return cap(np.array(A),np.array(B),q*.95,C_(col),.04)
+def rug(x0,x1,z=0.,dp=4.,fl=FL,col='8a4a5a'):
+    """felt rug, so that people on the plain cloth have something to stand on"""
+    a=np.linspace(0,2*np.pi,90);c=V3((x0+x1)/2,fl,z);r=np.sqrt(np.linspace(0,1,7));e=np.sign(np.cos(a))*abs(np.cos(a))**.5;f=np.sign(np.sin(a))*abs(np.sin(a))**.5
+    X=np.stack(np.broadcast_arrays(c[0]+r[:,None]*e*(x1-x0)/2,fl-.03-.0*r[:,None]*e,z+r[:,None]*f*dp/2),-1);g=grid(X,C_(col),.05,.03);g[:,4:7]*=np.sign(g[:,5:6]+1e-9)
+    return np.concatenate([mat(g,'knit'),stitches(np.stack([c[0]+.92*e*(x1-x0)/2,0*e+fl+.02,z+.88*f*dp/2],1),CREAM,.24,.16,.03)])
+def pot(x,z=0.,s=1.,fl=FL,col='b5653f'):
+    return mat(lathe([(.02,0),(.42,.02),(.55,.75),(.64,.78),(.64,.96),(.5,.96),(.45,.85),(0,.85)],C_(col),(x,fl,z),28,I3*s),'clay')
+def potted(x,z,h,col,s=1.,sway=0.,ps=1.,fl=FL):
+    """pea flower whose stem grows out of a clay pot; h is the height of the bloom above the floor"""
+    return np.concatenate([pot(x,z,ps,fl),flower((x,fl+h,z),col,s,(h-.8*ps)/s,sway)])
+@lru_cache(None)
+def block(l,col='e8d3a6',ink='4a2412'):
+    """wooden letter block, one unit wide"""
+    return np.concatenate([mat(blocks([(0,0,0)],[(.94,.94,.6)],C_(col,.95),.09,gloss=.5),'wood'),mat(blocks([(0,0,.29)],[(.78,.78,.06)],C_(col,1.12),.05),'paint'),place(letter(l,ink),(0,0,.36),.33)])
+BLOCK=dict(A=('9fd8b0','0e3c20'),T=('f0a0a0','6a1018'),G=('f0d080','5a3a08'),C=('a0c4f0','122c62'))
+def base(l):
+    """the block of one DNA letter, in that letter's colour"""
+    return block(l,*BLOCK[l])
+# ---------- island: dry volcanic ground beside the sea ----------
+@lru_cache(None)
+def _isle(dry):
+    r=np.random.default_rng(12);o=[];x=np.linspace(-26,26,80);z=np.linspace(-13,9,40);h=lambda a,b:FL-.03+.06*np.sin(a*1.3)*np.cos(b*1.1)-np.clip(-8.5-b,0,9)*.35
+    X=np.stack(np.broadcast_arrays(x[None],h(x[None],z[:,None]),z[:,None]),-1);c1,c2=(C_('c8a068'),C_('a87a4a')) if dry else (C_('a8a45e'),C_('8a8a4a'));k=(.5+.5*np.sin(X[...,0]*.9+1.7*np.sin(X[...,2]*.8)))[...,None];g=grid(X,lerp(c1,c2,k)*(.9+.12*r.random(X.shape[:2]+(1,))),.03,.03);g[:,4:7]*=np.sign(g[:,5:6]+1e-9);o.append(mat(g,'clay' if dry else 'cloth'))
+    for a,b,s in ((-13,-5,2.2),(-11,-6.4,1.5),(12.6,-5.4,2.4),(10.4,-6.6,1.4),(-4,-7.4,1.),(5.4,-7.6,1.2),(-9.6,3.2,.7),(9.8,3.6,.8)):
+        d=fib(9)*[1,.6,.8]*s*.42;o.append(mat(shapes.mesh([(shapes.ell(tuple(q),(s*.62,s*.5,s*.55)),C_('5a4a48')*(.8+.3*r.random()),.12*s) for q in d],.11*max(.6,s*.5),.1,None,.1),'stone'));o[-1]=place(o[-1],(a,FL+.25*s,b))
+    n=300;q=r.random((n,2))*[40,11]-[20,5];o.append(mat(sph(np.c_[q[:,0],np.full(n,FL+.02),q[:,1]],.04+.08*r.random(n),C_('7a5a4a')*(.6+.6*r.random((n,1))),.03),'stone'))
+    if not dry:
+        n=260;q=r.random((n,2))*[40,9]-[20,6];a=np.c_[q[:,0],np.full(n,FL),q[:,1]];o.append(mat(cap(a,a+np.c_[r.normal(0,.12,n),.25+.35*r.random(n),r.normal(0,.1,n)],.035,C_('7f9a4a')*(.7+.5*r.random((n,1))),.04),'cloth'))
+    else:
+        for i in range(26):
+            a=V3(r.uniform(-15,15),FL+.05,r.uniform(-4,5));q=[a]
+            for j in range(5):q.append(q[-1]+V3(r.uniform(-.5,.9),0,r.uniform(-.35,.35)))
+            o.append(cap(np.array(q[:-1]),np.array(q[1:]),.03,C_('5a3a28'),.0))
+    return np.concatenate(o)
+def isle(u,dry=False):
+    """open island ground with rocks, the sea and another island behind; dry: cracked and brown"""
+    sky='f0c890' if dry else 'a9d8e8';P=[_isle(dry),mat(blocks([(0,8.,-34.)],[(150,64,.2)],C_(sky,.8),.02,em=.35),'cloth')]
+    x=np.linspace(-46,46,120);z=np.linspace(-32,-10,16);X=np.stack(np.broadcast_arrays(x[None],FL-1.0+.10*np.sin(x*1.4+u*1.1)[None]+.07*np.sin(z*2.2+u)[:,None],z[:,None]),-1);P.append(grid(X,C_('2f8a9f' if not dry else '3f7f8a',.75),.12,.5))
+    for a,s in ((-17,5.5),(13,8.)):
+        v=np.linspace(-1,1,30);X=np.stack(np.broadcast_arrays(a+v[None]*s*1.5,FL-1.+(np.exp(-(v*1.9)**2)*s*.52)[None]*np.linspace(0,1,6)[:,None],-30.+0*v[None]),-1);P.append(mat(grid(X,C_('6f7f7a' if not dry else '9a7a5a',.8),.15,.02),'cloth'))
+    P+=[rimlight((.65,.45,-.6),C_('ffe0a0')*.8)];L=dict(key=(2.35,2.0,1.5),fill=(.34,.37,.44)) if not dry else dict(key=(2.7,2.05,1.25),fill=(.34,.28,.28))
+    return np.concatenate(P),dict(L,dir=(-.5,.68,.6),shadow=1.,reach=20.,exposure=.95)
+def px(p,eye,tg=(0,0,0),fov=38):
+    """where the point p lands on the 1920 x 1080 picture for this camera"""
+    e=np.asarray(eye,float);f=unit(np.asarray(tg,float)-e);r=unit(np.cross(f,[0,1,0]));w=np.cross(r,f);d=np.asarray(p,float)-e;k=540/np.tan(np.radians(fov/2))/(d@f);return 960+(d@r)*k,540-(d@w)*k

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Join the finished episodes into one film, with a title card and a chapter marker before each one.
 # Usage, in this folder with ./rend compiled: bash merge.sh <folder with episode-01.mp4 ...> <output folder>
-# Writes film.mp4 (1080p, compressed a little more than the episodes: at CRF=26 and 96k sound eight episodes stay under the project folder's
-# limit of about 500 MB) and film-720p.mp4 (smaller). The parts are joined as they are before that encode, so the cards need the same encoder
+# Writes film.mp4 (1080p, compressed a little more than the episodes: at CRF=26 and 96k sound the eight episodes are 509 MB, just under the project folder's
+# limit: 509 MB was accepted, 525 MB refused) and film-720p.mp4 (smaller). The parts are joined as they are before that encode, so the cards need the same encoder
 # settings as the episodes; check that with the extradata hash if those settings change. Takes about 45 minutes on 4 cores.
 set -e
 IN=$(realpath "$1"); OUT=$(realpath "$2"); FF="ffmpeg -v error -y"

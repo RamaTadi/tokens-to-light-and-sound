@@ -13,7 +13,7 @@ Public repo: keep personal details, work material and private links out. Commit 
 - All eight are coded in the style the owner chose, **Keeper's Miniature**: a handmade world of felt, yarn, clay and painted wood. People stand in full rooms; diagrams hang in front of quilted felt.
 - The concepts were reviewed for technical errors and the scripts for storytelling before the scenes were redrawn (2026-12-27). Facts and sources: `genetics/plan/stories.md`.
 - Re-render only when asked, one episode at a time.
-- The film of all episodes with title cards is joined by `genetics/film/merge.sh` from the finished MP4s. The one delivered so far has the old seven episodes; at full quality eight will not fit the shared folder's limit of about 500 MB.
+- The film of all episodes with title cards is joined by `genetics/film/merge.sh` from the finished MP4s. At full quality all eight are about 670 MB, over the shared folder's limit of about 500 MB, so it compresses the joined film slightly.
 
 ## Look rules (from review)
 - Read `common/DESIGN.md` before drawing or changing any scene, and finish with its check loop. In short: Keeper's Miniature style, recognisable without its label, a real place with light from one source, foreground and background, varied people, one hero shot per part, and a fresh reviewer who looks at the frames.

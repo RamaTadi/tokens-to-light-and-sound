@@ -1,341 +1,563 @@
-"""Episode 6: AI reads the book (sequencing, reference genome, AlphaFold, DNA language models, AI agents, testing)."""
+"""Episode 6: Darwin's missing page (natural selection, and four tests of it written in DNA)."""
 import os,sys
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','common'))
 from kit import *
-RD=rgb('ff4a5a');GRN=rgb('46d98c');TINTS=('8fb8ff','ffd38a','ff9fc0','9fe8c8','c9a8ff')
-CONF=[rgb('1f5ae0'),rgb('5cc8f2'),rgb('ffd93b'),rgb('ff8438')]
-HEXB={'A':(70,205,130),'T':(255,105,150),'C':(80,170,255),'G':(255,205,80)}
+from creatures import *
+import rooms,sets
+from rooms import FL,block,base
+from mini import torus,lathe,blocks,stitches,grid
+NONE=np.zeros((0,13),np.float32);BRASS=rgb('c9973f');RD=rgb('ff4a5a');CORAL=rgb('ff6a5a');BIG=rgb('d9743a');SMALL=rgb('3f9fc8')
+def hop(a,b,k,h=1.):return lerp(np.array(a,float),np.array(b,float),k)+v3(0,np.sin(np.clip(k,0,1)*np.pi)*h,0)
+def paper(w,h,col='f3ead6'):return mat(blocks([(0,0,0)],[(w,h,.05)],rgb(col),.02),'paper')
+def ink(x0,x1,y,z=.05,r=.035,col='6a5a50'):return cap([x0,y,z],[x1,y,z],r,rgb(col),.02)
 # ---------- props ----------
-def conf(i,soft=(.36,.5)):
-    n=260;f=np.linspace(0,1,n);d=np.minimum(np.abs(f-np.mean(soft))/((soft[1]-soft[0])/2),3);d=np.where(d<1,0,d-1);e=np.minimum(f,1-f)/.05;v=np.clip(np.minimum(d*1.5,e),0,1)
-    return np.array([CONF[3 if a<.3 else 2 if a<.6 else 1 if a<.9 else 0] for a in v])
-def _rbox(c,b,r):
-    c=np.array(c,np.float32);b=np.array(b,np.float32)-r
-    def f(p):q=np.abs(p-c)-b;return np.linalg.norm(np.maximum(q,0),axis=1)+np.minimum(q.max(1),0)-r
-    return f,c-b-r,c+b+r
 @lru_cache(None)
-def _bot(col):
-    """helper program drawn as a small rounded machine with a dark screen"""
-    w=rgb('dfe6f7');q=rgb(col)
-    return np.concatenate([shapes.mesh([(_rbox((0,.32,0),(.92,.68,.6),.34),w,.01),(shapes.cone((0,-.45,0),(0,-.75,0),.55,.36),q,.1),(shapes.cone((-1.0,.32,0),(1.0,.32,0),.26,.26),q,.03),(shapes.cone((0,.95,0),(0,1.3,0),.06,.05),w,.03)],.045,.07,None,.45),
-        shapes.mesh([(_rbox((0,.32,.5),(.7,.46,.16),.14),rgb('0c1430'),.01)],.04,.1,None,.6),sph([0,1.38,0],.13,q,1.0)])
-def _icon(role,u):
-    """what each helper holds: a list, a protein, code, a magnifying glass"""
-    if role=='leader':
-        o=[slab((0,0,0),(1.0,1.3,.08),rgb('f2ead6'),em=.2),slab((0,.68,.05),(.42,.14,.1),rgb('8a93b8'))]
-        for i in range(3):o+=[cap([-.12,.35-.35*i,.07],[.36,.35-.35*i,.07],.035,rgb('5a6488'),.1),sph([-.32,.35-.35*i,.07],.075,GRN,.7)]
-        return np.concatenate(o)
-    if role=='biologist':return ribbon(6,(0,0,0),.33,u*.6,rgb('5fe0b0'))
-    if role=='programmer':
-        o=[slab((0,0,0),(1.5,1.05,.08),rgb('0c1430'),em=.15,gloss=.4),slab((0,-.6,.3),(1.6,.07,.7),rgb('8a93b8'))]
-        for i,(a,b) in enumerate(((-.6,.1),(-.4,.5),(-.4,.2),(-.6,-.1))):o.append(cap([a,.33-.22*i,.07],[b,.33-.22*i,.07],.04,(ICE,GRN,GOLD,ICE)[i],.8))
-        return np.concatenate(o)
-    a=np.linspace(0,2*np.pi,40);return np.concatenate([tube(np.stack([.48*np.cos(a),.48*np.sin(a)+.15,0*a],1),.085,GOLD,.3),memb([0,.15,0],.46,rgb('bfe6ff'),.3),cap([.36,-.23,0],[.75,-.72,0],.11,rgb('8a5a3a'),.1)])
-def agent(pos,s=1.,col='7ad0ff',u=0.,role=None):
-    """helper program: a rounded machine that hovers, with two lights for eyes and the tool of its role"""
-    bl=.12 if np.sin(u*1.1+pos[0]*3)<.985 else .03;x=.08*np.sin(u*.8+pos[0]);o=[_bot(col)]+[cap([sx*.27+x,.32-bl,.68],[sx*.27+x,.32+bl,.68],.085,ICE,1.1) for sx in (-1,1)]
-    if role:o.append(place(_icon(role,u),(1.35,-.35,.55),.8,rot('y',-.2)))
-    return place(np.concatenate(o),np.array(pos,float)+[0,.09*np.sin(u*1.7+pos[0]),0],s,rot('y',.18*np.sin(u*.6+pos[0]))@rot('x',.06))
+def sieve():
+    """turned wooden ring with a woven bottom, seen a little from above; radius 2"""
+    o=[mat(lathe([(1.95,-.38),(2.12,-.36),(2.12,.36),(1.95,.38),(1.95,-.38)],rgb('b9793f'),(0,0,0),70,gloss=.6),'wood')]+[torus((0,y,0),2.14,.05,BRASS,M=rot('x',np.pi/2),n=70,k=8,gloss=.8) for y in (-.2,.2)]
+    v=np.arange(-1.75,1.8,.35)
+    for a in v:
+        w=np.sqrt(max(.01,1.95**2-a*a));o+=[cap([a,-.3,-w],[a,-.3,w],.03,rgb('d8c49a'),.05),cap([-w,-.3,a],[w,-.3,a],.03,rgb('d8c49a'),.05)]
+    return np.concatenate(o)
 @lru_cache(None)
-def _glass():
-    a=np.linspace(0,2*np.pi,40);b=np.linspace(np.pi,2*np.pi,20);q=rgb('cfe6ff')
-    side=np.concatenate([[[-.5,1.6,0]],np.stack([.5*np.cos(b),-1.1+.5*np.sin(b),0*b],1),[[.5,1.6,0]]])
-    return np.concatenate([tube(side,.045,q,.35),tube(np.stack([.54*np.cos(a),1.6+.13*np.sin(a),.2*np.sin(a)],1),.06,q,.4)])
-def test_tubes(pos,n,good,k,u,s=1.):
-    """rack of test tubes, one designed protein in each; the good ones light up by k"""
-    o=[slab((0,.55,-.35),(n*1.55+.4,.2,.5),rgb('8a5a3a')),slab((0,-1.75,-.2),(n*1.55+.4,.24,.9),rgb('7a4a2e'))]+[slab((sx*(n*1.55+.4)/2,-.6,-.3),(.2,2.6,.6),rgb('7a4a2e')) for sx in (-1,1)]
-    for i in range(n):
-        x=(i-(n-1)/2)*1.55;g=i in good;o+=[place(_glass(),(x,0,.2)),ribbon(6+i,(x,-.75,.1),.27,u*.5+i,lerp(rgb('8a93c8'),rgb('46d98c'),k) if g else rgb('8a93c8'))]
-        if g:o.append(glow([x,-.75,.3],1.1,GRN,.7*k+.001))
+def _slot():
+    """walnut and brass slot machine without its drums; about 4 wide, base at y=0"""
+    w=rgb('6a3a24');o=[mat(blocks([(0,.35,0),(0,2.6,-.35),(0,4.7,-.2)],[(4.4,.7,2.4),(4.0,4.,1.5),(4.2,.5,1.9)],w,.14,gloss=.6),'wood'),mat(blocks([(0,3.0,.43)],[(3.5,1.9,.12)],BRASS,.08,gloss=.9),'paint'),mat(blocks([(0,1.35,.5)],[(2.6,.7,.12)],BRASS*.8,.06,gloss=.9),'paint'),mat(blocks([(0,.8,1.1)],[(2.6,.16,1.0)],BRASS,.05,gloss=.9),'paint')]
+    o+=[mat(blocks([(x,3.0,.5)],[(.98,1.5,.06)],rgb('f3ead6'),.03),'paper') for x in (-1.1,0,1.1)]
+    o+=[sph([x,4.72,.8],.13,rgb('ffd98a'),1.) for x in np.linspace(-1.7,1.7,7)];return np.concatenate(o)
+def slot(pos,s,spin,win,pull):
+    """spin: turns of the drums; win: 0..1 shows three stars"""
+    o=[_slot()];C=('d8432f','3f8f8c','c98a2e','7a5ac0','4f9a4a')
+    for i,x in enumerate((-1.1,0,1.1)):
+        f=(spin*(1+.23*i))%1 if win<.5 else 0.
+        for j in (-1,0,1):
+            y=3.0+(j+f-.0)*.72
+            if abs(y-3.0)>.62:continue
+            k=(int(spin*(1+.23*i))+j+i*2)%5;sc=.27*(1-.35*abs(y-3.))
+            if win>=.5 and j==0:a=np.arange(11)*np.pi/5+np.pi/2;q=np.stack([np.cos(a),np.sin(a)],1)*np.where(np.arange(11)%2,.13,.32)[:,None];o.append(cap(np.c_[q[:-1]+[x,3.0],np.full(10,.58)],np.c_[q[1:]+[x,3.0],np.full(10,.58)],.05,rgb('e8a020'),.4));o.append(sph([x,3.0,.58],.16,rgb('ffc83a'),.5))
+            elif win<.5:o.append(sph([x,y,.56],sc,rgb(C[k]),.1))
+    M=rot('x',1.1*pull);o+=[place(np.concatenate([cap([0,0,0],[0,1.9,0],.1,BRASS,.1),sph([0,2.05,0],.27,rgb('c8322f'),.15)]),(2.35,1.9,0),1,M),sph([2.2,1.9,0],.25,BRASS*.8,.08)]
     return place(np.concatenate(o),pos,s)
 @lru_cache(None)
-def _bust():
-    """head and shoulders, centred"""
-    P=person(0,'woman','ff9fc0',1.,-3.45,skin='tan',hair='dark',style='bob',detail=0);k=(P[:,2].reshape(-1,3).min(1)>-.75).repeat(3);return P[k]
+def _tube():
+    a=np.linspace(0,2*np.pi,30);g=rgb('a8c4d8');o=[mat(lathe([(.02,0),(.3,.06),(.42,.25),(.42,1.5),(0,1.52)],rgb('e8c87a'),(0,0,-.05),28,gloss=.6),'paint')]
+    for y in (1.5,2.3):o.append(torus((0,y,0),.44,.03,g,M=rot('x',np.pi/2),n=30,k=8,em=.2,gloss=.9))
+    for x in (-.44,.44):o.append(cap([x,.3,0],[x,2.3,0],.022,g,.25))
+    return np.concatenate(o)
+def tubes(ns,y,z,k=1.,pos=None,s=1.):
+    """row of ten tubes, the i-th with ns[i] surviving beads"""
+    o=[];r=np.random.default_rng(4)
+    for i,n in enumerate(ns):
+        x=(i-4.5)*1.72;o.append(place(_tube(),(x,y,z),s))
+        m=int(round(n*k));a=r.random((20,2));q=np.c_[x+(np.arange(20)%3-1)*.22+.04*(a[:,0]-.5),y+.22+(np.arange(20)//3)*.21+.03*a[:,1],z+.56-.08*abs(np.arange(20)%3-1)]
+        if m:o.append(sph(q[:m],.115,CORAL,.35))
+    return np.concatenate(o)
+def balance_(pos,tilt,s=1.):
+    """brass balance, beam 7 wide; tilt +1: right pan down. Returns (prims, left pan point, right pan point)."""
+    a=-.2*tilt;o=[mat(lathe([(.02,0),(1.5,.03),(1.45,.2),(.5,.36),(.2,.6),(.14,2.4),(.22,2.6),(.13,2.8),(.13,4.4),(.26,4.55),(.0,4.7)],BRASS,(0,0,0),40,gloss=.9),'paint')];e=[v3(x*np.cos(a),4.4+x*np.sin(a),0) for x in (-3.5,3.5)]
+    o+=[cap(e[0],e[1],.11,BRASS,.06),sph(e,.18,BRASS*1.1,.08),cap([0,4.4,.15],v3(.0,4.4,.15)+rot('z',a)@v3(0,-1.1,0),.04,rgb('8e2f2f'),.1)];pan=[]
+    for q in e:
+        p=q-v3(0,2.5,0);pan.append(p);o.append(mat(lathe([(0,.0),(1.0,.05),(1.3,.2),(1.34,.22),(1.28,.12),(.9,-.04),(0,-.06)],BRASS*1.05,p,44,gloss=.9),'paint'));o+=[cap(q,p+v3(1.28*np.cos(t),.2,1.28*np.sin(t)),.018,BRASS*.8,.1) for t in (.5,2.6,4.7)]
+    return place(np.concatenate(o),pos,s),np.array(pos)+pan[0]*s,np.array(pos)+pan[1]*s
 @lru_cache(None)
-def animal(kind):
-    e,c=shapes.ell,shapes.cone;dk=rgb('1a1420')
-    if kind=='mouse':
-        q=rgb('b9a79a');pk=rgb('f0a8a8');a=np.linspace(0,1,24)
-        return np.concatenate([shapes.mesh([(e((-.2,-.1,0),(.85,.6,.55)),q,.01),(e((.75,.1,0),(.48,.4,.4)),q,.2),(c((1.0,.05,0),(1.28,.0,0),.2,.07),q,.1),(e((.5,.55,.22),(.27,.3,.08)),pk,.03),(e((.62,.5,-.22),(.27,.3,.08)),q,.03)]+[(c((x,-.5,.2),(x+.12,-.68,.25),.1,.08),pk,.05) for x in (-.6,.4)],.035,.07,None,.12),sph([.95,.2,.33],.065,dk,0),sph([1.32,.0,0],.07,pk,.1),tube(np.stack([-1.0-.75*a,-.3+.35*np.sin(a*4),0*a],1),.05,pk,.08)])
-    if kind=='chicken':
-        q=rgb('f0e4d0');r_=rgb('e0483a');y=rgb('f0b040')
-        return np.concatenate([shapes.mesh([(e((-.1,-.15,0),(.75,.58,.5)),q,.01),(c((.35,.1,0),(.55,.72,0),.34,.22),q,.2),(e((.58,.85,0),(.27,.27,.25)),q,.05),(c((-.6,.05,0),(-1.05,.6,0),.3,.12),q,.15),(e((-.15,-.12,.42),(.45,.32,.12)),q*.8,.03),(e((.5,1.14,0),(.12,.14,.06)),r_,.03),(e((.66,1.12,0),(.1,.12,.06)),r_,.03),(e((.78,.62,0),(.08,.15,.07)),r_,.03),(c((.8,.86,0),(1.05,.8,0),.1,.02),y,.02)],.035,.07,None,.12),sph([.68,.93,.21],.05,dk,0)]+[cap([x,-.65,.1],[x,-1.05,.1],.05,y,.08) for x in (-.2,.15)]+[cap([x,-1.05,.1],[x+.22,-1.08,.15],.045,y,.08) for x in (-.2,.15)])
-    q=rgb('5fb0e8');fn=rgb('3a7ac8')
-    return np.concatenate([shapes.mesh([(e((.15,0,0),(1.0,.5,.32)),q,.01),(c((-.75,0,0),(-1.25,.48,0),.12,.09),fn,.08),(c((-.75,0,0),(-1.25,-.48,0),.12,.09),fn,.08),(e((.1,.5,0),(.45,.22,.06)),fn,.05),(e((.2,-.08,.3),(.24,.13,.06)),fn,.03)],.035,.07,None,.4),sph([.78,.1,.24],.1,rgb('ffffff'),.2),sph([.81,.1,.32],.055,dk,0)])
-def strip(s,x,y,al=1.,size=46,line=None,hot=()):
-    """paper strip with letters; x is the centre of the first letter"""
-    w=size*1.12;o=[box(x+(len(s)-1)*w/2,y,len(s)*w+16,size*1.5,(240,234,218,255),al,8,line,5)]
-    return o+[T(l,x+i*w,y,size,(200,30,50) if i in hot else tuple(int(v*.62) for v in HEXB[l]),al,'ExtraBold',True) for i,l in enumerate(s)]
-SEQ_='ATGGCTTTTGAAACTGCCATCAGG'
-def screen(x,y,w,h,al=1.):return [box(x,y,w,h,(12,20,44,235),al,22,(110,150,235,255),4)]
+def shield():
+    a=np.linspace(-1,1,30);w=lambda y:np.where(y>0,1.,np.sqrt(np.clip(1-y*y,0,1)));o=[]
+    for sc,z,c in ((1.,0,'c9973f'),(.86,.07,'3f9a78')):
+        y=np.linspace(-1.15,.9,24);W_=w(np.minimum(y,0)/1.16)*.85*sc;x=np.linspace(-1,1,16);X=np.stack(np.broadcast_arrays(x[None]*W_[:,None],y[:,None]*sc,z+.16*(1-x[None]**2)),-1);g=grid(X,rgb(c),.06,.4);g[:,4:7]*=np.sign(g[:,6:7]+1e-9);o.append(mat(g,'cloth'))
+    return np.concatenate(o)
+@lru_cache(None)
+def jar(R=1.,h=2.6):
+    g=rgb('b8d4e4');M=rot('x',np.pi/2);return np.concatenate([torus((0,y,0),R*q,.045,g,M=M,n=50,k=8,em=.2,gloss=.9) for y,q in ((.05,1.),(h*.86,1.),(h,.86),(h*.93,.9))]+[cap([R*np.cos(a),.05,R*np.sin(a)],[R*np.cos(a),h*.86,R*np.sin(a)],.018,g,.25) for a in np.linspace(0,2*np.pi,9)[:-1]])
+# ---------- the tree: every living thing is a tip, all at the same distance from the root; an illustration, not a data figure ----------
+TIPS=('bacterium','mushroom','flower','moth','fish','finch','mouse','monkey','human','ape')
+JOIN=((8,9,.62),(7,'a',.47),(6,'b',.36),(5,'c',.29),(4,'d',.23),(3,'e',.165),(1,'f',.12),(2,'g',.085),(0,'h',.045))
+def _nodes():
+    ang={i:np.pi*(.93-.86*i/9) for i in range(10)};N={i:(ang[i],1.) for i in range(10)};E=[];last=None
+    seq=[(8,9),(7,None),(6,None),(5,None),(4,None),(3,None),(1,None),(2,None),(0,None)]
+    for (a,b),(_,_,r) in zip(seq,JOIN):
+        b=last if b is None else b;k='abcdefghi'[len([q for q in N if isinstance(q,str)])];t=(N[a][0]+N[b][0])/2;t=t if last is None else lerp(N[b][0],N[a][0],.34);N[k]=(t,r);E+=[(k,a),(k,b)];last=k
+    return N,E,last
+_N,_E,_ROOT=_nodes()
+def tpos(t,r,R=1.):return v3(np.cos(t)*r*7.6,np.sin(t)*r*5.4+.25*0,0)*R
+def _branch(p,c):
+    (t0,r0),(t1,r1)=_N[p],_N[c];f=np.linspace(0,1,16);t=lerp(t0,t1,np.clip(f*2.4,0,1)**.8);r=lerp(r0,r1,f);return np.stack([np.cos(t)*r*7.6,np.sin(t)*r*5.4,.12*np.sin(f*7+t1*5)],1)
+PATHS=[(c,_N[p][1],_branch(p,c)) for p,c in _E]
+@lru_cache(None)
+def tree_wood():
+    o=[]
+    for c,r0,q in PATHS:
+        w=np.linspace(.30-.2*r0,.10 if not isinstance(c,int) else .075,len(q));o.append(mat(cap(q[:-1],q[1:],(w[:-1]+w[1:])/2,rgb('9a6238'),.04),'knit'))
+    p=tpos(*_N[_ROOT]);o.append(mat(cap([p,p+[0,-1.2,0]],[p+[0,-1.2,0],p+[0,-1.5,0]],.32,rgb('9a6238'),.04),'knit'));return np.concatenate(o)
+@lru_cache(None)
+def tip_icon(i):
+    k=TIPS[i]
+    if k=='bacterium':return np.concatenate([place(kit_cap('6fd08a'),(0,.2,0),.62,rot('z',.6)),tube(np.stack([np.linspace(-.5,-1.2,14),-.15+.13*np.sin(np.linspace(0,9,14)),0*np.linspace(0,1,14)],1),.04,rgb('6fd08a'),.1)])
+    if k=='mushroom':return np.concatenate([mat(lathe([(0,-.5),(.22,-.5),(.2,.1),(.0,.1)],rgb('f0e2c8'),(0,0,0),24),'clay'),mat(lathe([(.0,.0),(.7,.05),(.72,.16),(.5,.5),(.0,.68)],rgb('c8432f'),(0,0,0),32),'clay'),sph([[.3,.42,.38],[-.25,.5,.35],[.05,.2,.66],[-.5,.22,.42],[.55,.2,.38]],.09,CREAM,.1)])
+    if k=='flower':return place(kit_flower('9a5cf0'),(0,.2,0),.62)
+    if k=='moth':return place(moth(False),(0,.1,0),.6)
+    if k=='fish':return place(animal('fish'),(0,.1,0),.72)
+    if k=='finch':return place(finch(.5),(0,-.75,0),.72)
+    if k=='mouse':return place(animal('mouse'),(-.1,.1,0),.75)
+    if k=='human':return person(0,'girl','ffd38a',.52,-.75,0,skin='brown',hair='black',style='curly',fit='tee',pose='rest')
+    return place(primate(k),(0,-.72,0),.72)
+import kit as _k
+kit_cap=_k._cap;kit_flower=_k._flower;CREAM=rgb('f3ead6')
+def tree(u,k=1.,lit=None,glowup=0.,icons=1.):
+    """k grows the tree from the root; lit: set of tips to brighten; glowup 0..1 sends lamps to the tips"""
+    if k>=1:o=[tree_wood()]
+    else:
+        o=[]
+        for c,r0,q in PATHS:
+            r=np.linspace(r0,_N[c][1],len(q));m=int((r<=k*1.02).sum())
+            if m>1:o.append(mat(cap(q[:m-1],q[1:m],.13,rgb('9a6238'),.04),'knit'))
+    for i in range(10):
+        p=tpos(*_N[i]);out_=v3(np.cos(_N[i][0]),np.sin(_N[i][0]),0);a=ease((k-.9)/.1)*icons
+        if a>0:o.append(place(tip_icon(i),p+out_*.95+v3(0,.05,.1),a))
+        g=float(np.clip(glowup*10-i,0,1)) if lit is None else (1. if i in lit else .12)
+        if g>0 and a>0:o+=[sph(p+[0,0,.12],.13,rgb('ffd98a'),1.4*g+.05),glow(p+[0,0,.3],.9,rgb('ffb050'),.5*g)]
+    return np.concatenate(o) if o else NONE
+def route(i):
+    """points from tip i down to the fork it shares with the others"""
+    o=[];c=i
+    while True:
+        e=[(p,q) for (p,cc),(_,_,q) in zip(_E,PATHS) if cc==c]
+        if not e:return o
+        o.append((e[0][0],e[0][1][::-1]));c=e[0][0]
+def rod(L_,R,col,pinch,n=60,tips=True):
+    """one chromosome lying along x from 0 to L_, with a waist at pinch (0..1) and gold end pieces"""
+    x=np.linspace(0,1,n);r=R*(1-.42*np.exp(-((x-pinch)/.035)**2));q=np.stack([x*L_,.06*np.sin(x*9),0*x],1);c=np.where(((x*L_*1.6)%1<.5)[:,None],rgb(col),rgb(col)*.72)
+    o=[mat(cap(q[:-1],q[1:],(r[:-1]+r[1:])/2,c[:-1],.08),'cloth')]
+    if tips:o+=[mat(cap(q[a],q[b_],R*1.07,GOLD*.95,.25),'cloth') for a,b_ in ((0,2),(n-3,n-1))]
+    return np.concatenate(o)
+def flatdisc(c_,R_,col):
+    a=np.linspace(0,2*np.pi,50);r=np.linspace(0,R_,6)[:,None];g=grid(np.stack([c_[0]+r*np.cos(a)[None],c_[1]+0*r*a[None]+.02*np.sin(3*a)[None]*r,c_[2]+r*np.sin(a)[None]],-1),np.asarray(col),.05,.8);g[:,4:7]*=np.sign(g[:,5:6]+1e-9);return g
 # ---------- scenes ----------
+# Idea: chance needs a chooser. Subject: a felt bear and a clay cactus while letters rain at random. Place: a papered study by day.
 def s_open(u,d,t,c):
-    P=[dust(t)];lab=[];o=c('If you read one');pb=c('And that is one');fi=c('To find what');no=c('No person');sb=c('So people built');td=c('Today we ask')
-    if u<fi:
-        P.append(place(open_book(),(0,.0,0),2.15));k=(u*1.2)%1;row=int(u*1.2)%13;P.append(glow([-4.2+3.4*k,2.84-row*.473,1.6],.35,GOLD,1.2))
-        lab+=[T('%d years'%int(95*K(u,o+1.0,5.5)),W/2,890,60,GLD,A(u,o+.6))]
-    elif u<sb:
-        P+=[shelves(-4),person(0,'woman','ffd38a',1.05,-3.4,1.0,skin='tan',hair='dark',style='bun',fit='shirt',pose='clasp')]
-    else:
-        k=K(u,sb,1.5);P+=[place(open_book(),(-6.3,.2,0),1.15),net((1.4,.2,0),u,1.05,k)]
-        for i in range(5):q=(u*.5+i*.2)%1;P.append(sph([lerp(-3.4,-1.8,q),.2+.8*np.sin(i*2.1)*(1-q),.4],.12,BASE['ATCGA'[i]],.6*k+.01))
-        lab+=[T('can read',scr(8.0,1.2)[0],scr(0,1.2)[1],52,MINT,A(u,td+.8)),T('can only guess',scr(8.0,-.6)[0],scr(0,-.6)[1],52,ROSE,A(u,td+1.8)),L('Episode 6',205,td+.6,u,44,SOFT)]
-    lab+=heads(u,c,('Three billion','3,000,000,000 letters',66,GLD),('If you read','one letter a second, day and night',56),('And that is','and that is one book'),('To find what','thousands of books to compare'),('No person','too much for any person',58,ROSE),('So people','a new kind of reader',60,MINT),('Today we ask','AI READS THE BOOK',96))
-    return out(np.concatenate(P),[np.sin(u*.12)*.6,.2,19],ap=1.1,lab=lab,bg=ROOM if fi<=u<sb else BLUE)
-def s_shred(u,d,t,c):
-    P=[dust(t)];lab=[];sq=c('This is called seq');im=c('You might');mo=c('Most of them');tr=c('They take many');rd=c('The machine reads');ov=c('Then a computer');th=c('This one ends');so=c('So they belong');st=c('Strip by strip');asm=c('That is called ass')
-    if u<tr:
-        P.append(place(open_book(),(0,.0,0),2.1))
-        if u>im and u<mo+.5:k=((u-im)*.5)%1;P.append(glow([-4.1+8.2*k,2.7-int((u-im)*.5)*.46,1.6],.45,GOLD,1.2))
-        if u>mo:lab+=[seg(560,330,1360,760,(255,90,110,235),16,A(u,mo)),seg(560,760,1360,330,(255,90,110,235),16,A(u,mo))]
-    elif u<ov:
-        r=np.random.default_rng(2);k=K(u,tr+.6,1.5);g=K(u,tr+2.0,2.0)
-        for b in range(3):P.append(place(open_book(('7a4bd0','2f8f86','b0486a')[b],b),((b-1)*7.0,.3,-1),1.15*(1-.999*g)*k+.001))
-        if g>0:
-            for i in range(26):
-                n=r.integers(5,8);s=''.join('ATCG'[r.integers(4)] for _ in range(n));x0,y0=190+(i%5)*340+r.integers(-20,20),240+(i//5)*105+r.integers(-10,10)
-                rdg=np.exp(-(((u-rd)*1.1-i*.09)/.25)**2) if u>rd else 0
-                if i<25:lab+=strip(s,x0,y0,g,32,(255,214,110,255) if rdg>.3 else None)
-        lab+=[T('millions of strips, read at the same time',W/2,890,46,GLD,A(u,rd+.6))]
-    else:
-        O=((0,9),(6,9),(12,9),(15,9));y=(320,450,580,710);w=52*1.12;x0=W/2-(24-1)*w/2;r=np.random.default_rng(8);sc=((-60,40),(300,-30),(-320,30),(120,-20))
-        for i,((a,n),yy) in enumerate(zip(O,y)):
-            k=K(u,ov+.6+(1.0*i if i<2 else 0)+(st-ov if i>1 else 0),1.4);on=th<u and i<2;h=tuple(range(6,9)) if i==0 else tuple(range(0,3)) if i==1 else ()
-            lab+=strip(SEQ_[a:a+n],x0+a*w+sc[i][0]*(1-k),yy+sc[i][1]*(1-k),A(u,ov+.2*i),52,(120,235,170,255) if on and u<st+1 else None,h if on and u<st+1 else ())
-        if u>th:lab.append(box(x0+7*w,385,3*w+30,240,(120,235,170,46),A(u,th,.5,st+1),16,(120,235,170,255),5))
-        if u>st:lab+=strip(SEQ_,x0,840,A(u,st+1.6),52,(255,214,110,255))
-    lab+=heads(u,c,('First, the','from DNA to a computer'),('This is called seq','SEQUENCING',88,GLD),('You might','read from start to end?'),('Most of them','most machines cannot'),('So they use','so they use a trick'),('They take many','many copies, torn into strips'),('The machine reads','read every strip'),('Then a computer','look for overlaps'),('This one ends','same ending, same beginning'),('So they belong','so they belong together',58,MINT),('Strip by strip','piece by piece, the text returns'),('That is called ass','ASSEMBLY',88,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_reference(u,d,t,c):
-    P=[dust(t)];lab=[];ev=c('Even then');lg=c('The last gaps');rf=c('The result is');nw=c('Now, when');bc=c('But be careful');np_=c('The reference is not');st=c('It was stitched');mp=c('It is a map');so=c('So different')
-    if u<nw:
-        k=.92*K(u,c('It ran'),4.0)+.08*K(u,lg,1.2);y=560
-        lab+=[box(W/2,y,1500,120,(24,32,66,235),1,18,(110,140,220,255),3)]
-        n=100
-        gaps={7,8,21,34,35,49,63,64};r=np.random.default_rng(1)
-        for i in range(n):
-            if i/n<K(u,c('It ran'),4.0) and (i not in gaps or u>lg+.1*(i%8)):lab.append(box(210+(i+.5)*15,y,13,104,HEXB['ATCG'[r.integers(4)]]+(255,) if i not in gaps else (255,240,190,255),1,3))
-            else:r.integers(4)
-        lab+=[T('1990',230,y+110,46,SOFT,A(u,c('It ran'))),T('2003',W/2,y+110,46,SOFT,A(u,c('It ran')+2.6)),T('2022',1690,y+110,46,GLD,A(u,lg)),T('about $3 billion',W/2,y-120,50,GLD,A(u,c('It ran')+3.6,.5,ev-.3)),T('about 8% still missing',W/2,y-120,50,ROSE,A(u,ev,.5,lg)),T('complete',W/2,y-120,50,MINT,A(u,lg+.8))]
-    elif u<st:
-        r=np.random.default_rng(6);w=62;x0=W/2-11.5*w;hot=(5,13,18);seqs=[]
-        lab+=[T('reference',210,330,40,SOFT,A(u,nw)),T('a person',210,560,40,PINK,A(u,nw+.6))]
-        k=K(u,nw+.6,2.0)
-        for i,l in enumerate(SEQ_):
-            x=440+i*w*.95;lab+=[box(x,330,54,78,HEXB[l]+(255,),A(u,nw),8),T(l,x,330,42,(20,24,44),A(u,nw),'ExtraBold',True)]
-            m={'A':'G','G':'A','C':'T','T':'C'}[l] if i in hot else l;yy=lerp(800,560,ease(np.clip(k*1.6-i*.02,0,1)));a=A(u,nw+.5);g=A(u,nw+3.0) if i in hot else 0
-            lab+=[box(x,yy,54,78,HEXB[m]+(255,),a,8,(255,255,255,255) if g>.3 else None,6),T(m,x,yy,42,(20,24,44),a,'ExtraBold',True)]
-            if g>0:lab.append(seg(x,382,x,508,(255,90,110,255),6,g,10))
-        lab+=[T('differences light up',W/2,720,46,ROSE,A(u,nw+3.4,.5,bc)),T('not a perfect human',W/2,720,52,GLD,A(u,np_))]
-    elif u<mp:
-        for i in range(8):P.append(person((i-3.5)*2.5,('man','woman')[i%2],TINTS[i%5],.95,-3.4,v=i))
-        k=K(u,st+.4,2.4);r=np.random.default_rng(3);x=250
-        w_=[980,60,90,50,70,60,50,60];tot=0
-        for i,v in enumerate(w_):lab.append(box(250+tot+v/2,285,v-6,90,tuple(int(255*min(1,q**.625)) for q in rgb(TINTS[i%5]))+(255,),float(np.clip(k*8-i,0,1)),8));tot+=v
-        lab+=[T('stitched from several volunteers',W/2,390,44,SOFT,A(u,st+1.4))]
-    else:
-        # a paper map: two routes from start to end, both pass the same places
-        lab+=[box(W/2,535,1300,640,(236,222,188,255),1,14,(150,112,70,255),6),poly([(312,560),(420,520),(520,585),(640,560),(700,650),(840,690),(900,790),(860,853),(312,853)],(150,196,216,255),1)]
-        for mx,my in ((760,330),(850,300),(935,345),(1390,700),(1475,735)):lab.append(poly([(mx-62,my+52),(mx,my-52),(mx+62,my+52)],(176,158,118,255),1,(140,118,80,255),4))
-        for mx,my in ((1180,320),(1225,345),(1270,318)):lab.append(disc(mx,my,24,(128,170,112,255)))
-        pts=np.array([(400,400),(620,470),(860,480),(1090,610),(1330,520),(1510,430)],float);tt=np.linspace(0,5,100);f=lambda q:np.stack([np.interp(tt,np.arange(6),q[:,0]),np.interp(tt,np.arange(6),q[:,1])],1)
-        sm=lambda q:np.stack([np.convolve(np.pad(q[:,k],9,'edge'),np.ones(19)/19,'valid') for k in (0,1)],1);a_=sm(f(pts));b_=a_+np.stack([0*tt,16+0*tt],1)+np.stack([-30*np.exp(-((tt-3)/.5)**2),105*np.exp(-((tt-2.45)/.42)**2)-150*np.exp(-((tt-3.6)/.36)**2)],1)
-        n=max(2,int(100*K(u,mp,2.0)));m=max(2,int(100*K(u,so,1.6)));lab+=[poly([tuple(q) for q in a_[:n]],None,1,(190,120,20,255),12,False),poly([tuple(q) for q in b_[:m]],None,A(u,so),(205,50,120,255),10,False)]
-        lab+=[disc(a_[0][0],a_[0][1],17,(40,50,90,255)),disc(a_[-1][0],a_[-1][1],17,(40,50,90,255)),T('the reference',1410,605,40,(150,88,10),A(u,mp+1.6),'Bold',True),T('a person: different, not wrong',980,815,42,(175,30,95),A(u,so+1.2),'Bold',True)]
-    lab+=heads(u,c,('The first human','the first human book'),('It ran','the first human book, 1990 to 2003',56),('Even then','nearly finished'),('The last gaps','the last gaps, filled in 2022'),('The result is','REFERENCE GENOME',84,GLD),('Now, when','lay the strips over the reference'),('But be careful','careful with that word'),('The reference is not','the reference is not a perfect human',56),('It was stitched','a patchwork of people'),('It is a map','a map, not a standard',62,GLD),('So different','different does not mean wrong',62,PINK))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_folding(u,d,t,c):
-    P=[dust(t)];lab=[];rm=c('Remember, a recipe');sh=c('The shape does');so=c('So if you');bt=c('But a chain can');rl=c('A real one');fy=c('For about fifty');mt=c('In the meantime');sg=c('A single one')
-    if u<bt:
-        k=K(u,rm+2.2,2.6);P.append(beads(lerp(np.stack([np.linspace(-9,9,46),.5*np.sin(np.linspace(-9,9,46)*1.2),0*np.arange(46)],1),FOLDS[2]@rot('y',u*.4).T*2.3,k),lerp(1.0,2.0,k)))
-        if u>so:
-            for i,l in enumerate('ATGGCTTTT'):x=250;y=250+i*68;lab+=[box(x,y,60,60,HEXB[l]+(255,),A(u,so+.05*i),8),T(l,x,y,40,(20,24,44),A(u,so+.05*i),'ExtraBold',True)]
-            lab+=[seg(330,520,560,520,(255,214,110,255),8,A(u,so+.6),0,26)]
-    elif u<rl:
+    P=[];ty=c('Typos happen');nb=c('Nobody plans');ye=c('Yet a polar');so=c('Something has');to=c('Today we meet');pg=c('And we find');a=K(u,ye-.2,1.);b=K(u,ye+1.3,1.);r=np.random.default_rng(5)
+    P+=[rooms.stand(-5.2,-2.2,.4,2.0),rooms.stand(5.2,-2.2,.4,1.7)]
+    if a>0:P.append(place(bear(),(-5.3,lerp(7,-2.2,a),.4),1.12))
+    if b>0:P.append(place(cactus(),(5.2,lerp(7,-2.2,b),.4),.95))
+    rain=A(u,ty-.4,.6,so)
+    if rain>0:
+        for i in range(26):
+            v=.16+.10*r.random();ph=(u*v+r.random())%1;x=r.uniform(-9.4,9.4);z=r.uniform(-1.5,3.);y=lerp(8,FL-1.2,ph)
+            P.append(place(base('ATCG'[i%4]),(x,y,z),.62*rain,rot('y',u*(.6+r.random())+i)@rot('x',u*.8+i)))
+    if u>so-.2:
+        k=K(u,so-.2,1.2);P.append(place(sieve(),(lerp(-15,0,k),.9,1.2),1.15,rot('x',.42)@rot('z',.07*np.sin(u*2.6))))
         for i in range(24):
-            a=A(u,bt+.08*i,.4);x,y=((i%8)-3.5)*2.75,(1-(i//8))*2.75+.1;F=FOLDS[(i*3+int(u*1.5+i*.37))%8]
-            if a>0:P.append(beads(F[:30]@rot('y',i+u*.5).T@rot('x',i*1.7).T*.62*a+[x,y,-.5],.62*a,[rgb('8a93c8'),rgb('b48cff'),rgb('6f86d6')]))
-    elif u<mt:
-        k=K(u,rl+.5,.9);w=(1-k)*.8;j=np.random.default_rng(int(u*12)).normal(0,.25*(1-k),(46,3));P.append(beads(lerp(np.stack([np.linspace(-8,8,46),.8*np.sin(np.linspace(-8,8,46)*1.4+u*3),0*np.arange(46)],1),FOLDS[2]@rot('y',u*.4).T*2.3,k)+j,lerp(1.0,2.0,k)));
-        if k>.9:P.append(glow([0,0,-3],4.6,GOLD,.25))
-        lab+=[T('letters  →  shape:  50 years of trying',W/2,890,48,SOFT,A(u,fy))]
-    else:
-        P+=[person(-7.4,'woman','8fb8ff',1.35,-3.4,skin='brown',hair='black',style='bun',fit='coat',pose='hold',turn=.25),person(7.4,'man','ffd38a',1.35,-3.4,skin='light',hair='grey',style='beard',fit='coat',pose='point',turn=-.25)];k=K(u,sg,3.5);P.append(ribbon(2,(0,.8,0),2.1,u*.4));lab+=[box(W/2,850,900,26,(40,50,90,255),1,12),box(W/2-450+450*max(.02,k),850,900*max(.02,k),26,(255,214,110,255),1,12),T('months, or years, for one shape',W/2,895,40,GLD,A(u,sg))]
-    lab+=heads(u,c,('Now a harder','a harder kind of reading'),('Remember, a recipe','recipe, chain, shape'),('The shape does','the shape does the work'),('So if you','from letters to shape?',62,GLD),('But a chain can','more folds than anyone could try'),('A real one','a real chain finds it in a moment',58,MINT),('For about fifty','THE FOLDING PROBLEM',78,GLD),('In the mean','measured by hand, one at a time'),('A single one','slow, careful work'))
-    return out(np.concatenate(P),[np.sin(u*.1)*.5,.2,19],ap=1.1,lab=lab)
-def s_alphafold(u,d,t,c):
-    P=[dust(t)];lab=[];al=c('It is called AlphaFold');ai=c('AI here does');me=c('It means a program');ex=c('The examples were');gs=c('It is shown');cm=c('It compares');ag=c('Then it does');en=c('In the end');dr=c('It draws');bl=c('Blue means');og=c('Orange means');hb=c('That is the honest');pr=c('A predicted')
-    if u<gs:
-        P.append(net((0,.2,0) if u<ex else (3.6,.2,0),u,1.2))
-        if u>=ex:
-            for i in range(9):a=A(u,ex+.15*i);P.append(ribbon(i,(-9.2+(i%3)*3.1,2.8-(i//3)*2.7,-.5),.62*a+.01,u*.4+i,rgb(('ffb03d','ff5fa8','38e08a','3ea6ff','d58cff')[i%5])))
-            lab+=[T('shapes already measured',scr(-6.1,0)[0],880,42,SOFT,A(u,ex+.6))]
-        lab+=[T('not a mind',W/2,890,50,ROSE,A(u,ai+.8,.5,me)),T('patterns, learned from examples',W/2,890,50,MINT,A(u,me+.4,.5,ex))]
-    elif u<en:
-        v=(u-gs)/3.2;rd=min(3,int((u-ag)/1.0)+2) if u>ag else 1;err=(1.0,.5,.2,.05)[rd if u>ag else 0] if u>cm else 1.0
-        w=np.random.default_rng(3).normal(0,1,(7,3));x=np.linspace(0,6,260);W_=np.stack([np.interp(x,np.arange(7),w[:,k]) for k in range(3)],1);F=smooth(4);q=F@rot('y',.5+u*.2).T
-        G=(F+W_*err*.6)@rot('y',.5+u*.2).T;s=1.35
-        P+=[cap((G*s+[-5.4,.2,0])[:-1],(G*s+[-5.4,.2,0])[1:],.2,ICE,.3),cap((q*s+[5.4,.2,0])[:-1],(q*s+[5.4,.2,0])[1:],.2,rgb('ffb03d'),.25)]
-        lab+=[T('its guess',scr(-5.4,0)[0],830,46,SKY,1),T('the real shape',scr(5.4,0)[0],830,46,GLD,A(u,cm)),seg(870,480,1050,480,(255,255,255,255),7,A(u,cm),0,24),seg(1050,520,870,520,(255,255,255,255),7,A(u,cm),0,24),T('compare, adjust',W/2,590,42,WHT,A(u,cm)),T('round %d'%(rd if u>ag else 1),W/2,660,40,SOFT,A(u,ag))]
-    else:
-        k=K(u,dr-.8,1.8);cl_=lerp(np.broadcast_to(rgb('8fa0d8'),(260,3)),conf(5),K(u,dr+1.2,1.4));P.append(ribbon(5,(-2.6*K(u,bl,1),.0,0),lerp(1.0,2.15,k),u*.35*k,cl_,k,.2))
-        for i,(nm,cc,t0) in enumerate((('very confident',CONF[0],bl),('confident',CONF[1],bl+.3),('low',CONF[2],og-.3),('do not trust',CONF[3],og))):
-            a=A(u,t0);rgbc=tuple(int(255*min(1,v**.625)) for v in cc);lab+=[box(1330,365+i*100,64,64,rgbc+(255,),a,10),T(nm,1560,365+i*100,46,WHT,a)]
-    lab+=heads(u,c,('In twenty twenty','2020'),('It is called','ALPHAFOLD: artificial intelligence',68,GLD),('AI here does','what AI means here'),('It means a program','a program that learns from examples',56),('The examples','its examples'),('It is shown','shown a chain, it guesses'),('It compares','compare with the real answer, adjust',56),('Then it does','again, and again, and again'),('In the end','now, a chain nobody has measured'),('It draws','it draws a shape, coloured by confidence',54),('Blue means','blue: confident',62,SKY),('Orange means','orange: do not trust this part',60,(255,160,100)),('That is the honest','the bit headlines leave out'),('A predicted','a very good guess…',60,GLD),('It is not a photo','…not a photograph',60,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_nobel(u,d,t,c):
-    P=[dust(t,(1,.8,.5))];lab=[];on=c('One half');ot=c('The other half');he=c('He and his');rd=c('One reads');wr=c('The other starts');mo=c('More than two');bu=c('But remember');th=c('Thousands of')
-    def medal(x,y,s):
-        a=np.linspace(0,2*np.pi,60);r=np.linspace(0,1.7,8)[:,None];g=rgb('e8b33a');return place(np.concatenate([surf(np.stack(np.broadcast_arrays(r*np.cos(a),r*np.sin(a),.12-.05*r),-1),g,.12,.6),tube(np.stack([1.72*np.cos(a),1.72*np.sin(a),0*a],1),.14,rgb('ffe08a'),.3),tube(np.stack([1.25*np.cos(a),1.25*np.sin(a),0*a+.1],1),.04,rgb('ffe08a'),.4)]),(x,y,0),s,rot('y',.25*np.sin(u*.8)))
-    if u<rd:
-        P+=[medal(0,.7,1.25),person(-8.7,'man','8fb8ff',1.2*K(u,on,.8)+.01,-2.3,skin='tan',hair='black',style='short',fit='jacket',pose='rest',turn=.15,detail=1),person(-4.7,'man','ffd38a',1.2*K(u,on+.6,.8)+.01,-2.3,skin='light',hair='dark',style='side',fit='jacket',pose='clasp',turn=.2,detail=1),person(6.8,'man','9fe8c8',1.2*K(u,ot,.8)+.01,-2.3,skin='fair',hair='grey',style='curly',fit='shirt',pose='talk',turn=-.2,detail=1)]
-        X,Y=scr(0,.7);lab+=[T('2024',X,Y,80,(90,58,10),1,'ExtraBold',True),T('Demis Hassabis',scr(-8.7,0)[0],832,36,GLD,A(u,on+.3)),T('John Jumper',scr(-4.7,0)[0],832,36,GLD,A(u,on+.9)),T('predicting shapes',scr(-6.7,0)[0],888,42,SKY,A(u,on+1.6)),T('David Baker',scr(6.8,0)[0],832,36,GLD,A(u,ot+.3)),T('designing new proteins',scr(6.8,0)[0],888,42,MINT,A(u,ot+1.2))]
-    elif u<mo:
-        for y,t0,rev in ((2.2,rd,False),(-2.2,wr,True)):
-            a=A(u,t0);yy=scr(0,y)[1]
-            if a>0:P.append(ribbon(4 if not rev else 6,(5.2,y,0),.85*a,u*.5,ICE if not rev else rgb('5fe0b0')))
-            for i,l in enumerate('ATGGCTTTT'):x=400+i*66;v=A(u,t0+(.1*i if not rev else 1.6+.1*i));lab+=[box(x,yy,58,72,HEXB[l]+(255,),v,8),T(l,x,yy,42,(20,24,44),v,'ExtraBold',True)]
-            lab.append(seg(1010,yy,1190,yy,(255,214,110,255),8,A(u,t0+.9),0,28) if not rev else seg(1190,yy,1010,yy,(120,235,170,255),8,A(u,t0+.9),0,28))
-        lab+=[T('recipe',scr(-5.3,0)[0],880,44,SOFT,1),T('shape',scr(5.2,0)[0],880,44,SOFT,1)]
-    elif u<bu:
-        for i in range(32):a=A(u,mo+.06*i);x,y=((i%8)-3.5)*2.7,(1.5-(i//8))*1.95+.15;P.append(ribbon(i,(x,y,-.5),.46*a+.005,u*.4+i,rgb(('ffb03d','ff5fa8','38e08a','3ea6ff','d58cff','4fd8e0')[i%6])))
-    else:
-        r=np.random.default_rng(3)
-        for j in range(3):
-            for i in range(9):
-                a=A(u,bu+.6+.05*(j*9+i));x,y=(i-4)*2.2+(j%2-.5)*1.0,-3.9+j*1.75;P.append(person(x,('man','woman')[(i+j)%2],TINTS[(i*2+j)%5],.72*a+.01,y,-j*1.8,v=i+3*j,fit='coat' if (i+2*j)%3==0 else ('shirt','jumper')[i%2],pose=('hold','rest','clasp')[(i+j)%3],detail=2))
-    lab+=heads(u,c,('In twenty twenty-four','Nobel Prize in Chemistry, shared',58,GLD),('One half','one half: predicting shapes'),('The other half','the other half: the opposite trick'),('He and his','new proteins, not found in nature'),('One reads','recipe to shape…',60,SKY),('The other starts','…and shape to recipe',60,MINT),('More than two','200 million predicted shapes, free to all',56,GLD),('But remember','whose examples did it learn from?'),('Thousands of','decades of work, one protein at a time',56,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab,bg=ROOM if u<rd or u>=bu else BLUE)
-def s_guess(u,d,t,c):
-    P=[dust(t)];lab=[];rs=c('The cat sat');yg=c('You guessed');ch=c('Chat programs');hd=c('Hide a piece');gu=hd+1.6;dt=c('Do that billions');dn=c('Now do the same');hl=c('Hide a letter');tr=c('One of these');nb=c('Nobody taught');it=c('It learned')
-    if u<ch:
-        if u<rs-.4:P.append(net((0,.1,0),u,1.2,1-K(u,rs-1.0,.5)))
-        w='THE CAT SAT ON THE'.split();x=230;a=A(u,rs-.5)
-        for i,q in enumerate(w):b=len(q)*48+50;lab+=[box(x+b/2,450,b,110,(236,232,250,255),A(u,rs-.4+i*.22),12),T(q,x+b/2,450,62,(24,28,52),A(u,rs-.4+i*.22),'ExtraBold',True)];x+=b+18
-        k=A(u,rs+1.3);lab+=[box(x+110,450,220,110,(60,46,120,255),k,12,(255,214,110,255),5),T('?' if u<yg+.5 else 'MAT',x+110,450,62,GLD,k,'ExtraBold',True)]
-        for i,(q,p) in enumerate((('MAT',.62),('SOFA',.2),('BED',.12),('MOON',.01))):a=A(u,yg+.6+.2*i);lab+=[T(q,600,610+i*66,42,WHT,a),box(700+400*p,610+i*66,800*p,34,(255,214,110,255) if i==0 else (110,150,235,255),a,8)]
-    elif u<tr:
-        dna=u>=dn;P.append(net((5.2,.1,0),u,1.12,1,speed=1.4 if u<dt or dna else 3.0));w=('THE','OLD','DOG','RAN','OFF') if not dna else ('ATG','GCT','TTT','GAA','ACT')
-        n0=hl if dna else hd;v=max(0,u-n0);cy=(v/3.0)%1 if u<dt or dna else (v*1.2)%1;hid=1+int(v/3.0)%4 if u<dt or dna else 1+int(v*1.2)%4;sh=cy>.55
-        for i,q in enumerate(w):
-            y=260+i*118;m=i==hid and u>n0;lab+=[box(420,y,330,92,(60,46,120,255) if m and not sh else (236,232,250,255),1,12,(255,214,110,255) if m else None,5)]
-            if dna:
-                for j,l in enumerate(q):h=m and j==1 and not sh;lab.append(T('?' if h else l,330+j*90,y,58,(255,214,110) if m and not sh else tuple(int(e*.62) for e in HEXB[l]),1,'ExtraBold',True))
-            else:lab.append(T('?' if m and not sh else q,420,y,56,(255,214,110) if m and not sh else (24,28,52),1,'ExtraBold',True))
-        lab+=[T(('hide','guess','check','adjust')[min(3,int(cy*4))],720,520,46,GLD,A(u,n0) if u<dt or dna else 0),T('billions of times',800,520,46,GLD,A(u,dt,.5,dn-.1))]
-    else:
-        r=np.random.default_rng(7);P.append(net((5.6,.1,0),u,1.1,1,speed=2.0))
-        for i in range(24):q=(u*.22+i/24)%1;P.append(sph([lerp(-1.6,2.6,q),(2.3-1.55*(i%4))*(1-.6*q)+.12*np.sin(i*3+u),.4],.13,BASE['ATCG'[i%4]],.7))
-        for j in range(4):
-            for i in range(9):h=1.0+.28*r.random();P+=[slab((-8.6+i*.72,1.52-1.55*j+h/2,-.3),(.6,h,.9),rgb(('7a4bd0','2f8f86','b0486a','3a62c8','c98a3a')[r.integers(5)]),em=.05),slab((-8.6+i*.72,1.52-1.55*j+h*.7,.17),(.34,.06,.02),GOLD,em=.3)]
-            P.append(slab((-5.7,1.44-1.55*j,-.3),(7.0,.14,1.2),rgb('7a4a2e')))
-        P+=[slab((x,-.75,-.3),(.18,6.4,1.2),rgb('6a3e26')) for x in (-9.2,-2.2)]+[slab((-5.7,2.5,-.3),(7.2,.16,1.2),rgb('6a3e26'))]
-        lab+=[T('9,000,000,000,000 letters',W/2,215,56,GLD,A(u,tr+.8)),T('128,000 living things',scr(-5.4,0)[0],880,44,SOFT,A(u,tr+3)),T('patterns, not explanations',scr(5.4,0)[0],880,44,MINT,A(u,it))]
-    lab+=heads(u,c,('There is another','another kind of AI'),('Read this','read this sentence'),('You guessed','you guessed the next word'),('Chat programs','chat programs learn like this'),('Hide a piece','hide, guess, check, adjust',62,GLD),('Do that billions','it picks up the patterns of a language',56),('Now do the','now do the same with DNA',62,GLD),('Hide a letter','hide a letter, guess it'),('One of these','trained on more than 9 trillion letters',54),('Nobody taught','nobody taught it what a gene is'),('It learned','it learned which letters go together',56),y=90)
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_species(u,d,t,c):
-    P=[dust(t)];lab=[];tk=c('Take one');dl=c('Some places');sm=c('But some letters');bc=c('Because when');ev=c('Evolution');so=c('So a letter');mo=c('A model that');sh=c('Show it');sp=c('The surprise is')
-    R=('ATGGCATTTGAAACT','ATGGCTTTCGAAACA','ATGGCCTTTGAGACT','ATGGCGTTCGAAACG');N=('human','mouse','chicken','fish');w=88;x0=430
-    y0=lerp(270,240,1);same=[len({r[i] for r in R})==1 for i in range(15)];typo=u>sh
-    for j,(s,nm) in enumerate(zip(R,N)):
-        y=270+j*120;a=A(u,tk+.1+.3*j);lab.append(T(nm,282,y,46,SOFT,a))
-        for i,l in enumerate(s):
-            hot=same[i];f=1.;g=K(u,sm,1.0)
-            if u>sm and not hot:f=1-.72*g
-            tp=typo and j==0 and i==4;l2='T' if tp else l
-            v=a*(1 if not(u>dl and u<sm and hot) else .35);lab+=[box(x0+i*w,y,76,96,HEXB[l2]+(255,),v*f,10,(255,255,255,255) if g>.5 and hot and not tp else (255,60,80,255) if tp else None,5 if not tp else 9),T(l2,x0+i*w,y,58,(20,24,44),v*f,'ExtraBold',True)]
-    if u>bc and u<ev:
-        lab+=[T('a typo here was not passed on',W/2,790,48,ROSE,A(u,bc+1))]
-    if u>=mo:
-        s=K(u,sh+1.2,.6);bar=.12+.8*s+.02*np.sin(u*6);lab+=[T('surprise',330,800,46,GLD,A(u,mo)),box(1020,800,1100,50,(30,38,76,255),A(u,mo),14,(110,140,220,255),3),box(470+550*bar,800,1100*bar,44,(255,90,110,255) if s>.5 else (110,190,255,255),A(u,mo),12)]
-    lab+=[T('unchanged for hundreds of millions of years',W/2,790,48,MINT,A(u,sm+1.0,.5,bc)),T('never changes = probably important',W/2,790,50,GLD,A(u,so,.5,mo))]
-    lab+=heads(u,c,('Why would','why would that be useful?'),('Take one','one recipe, four animals'),('Some places','some places differ'),('But some','some letters never change',60,MINT),('Because when','a typo there was usually fatal'),('Evolution','evolution has done the experiment',58,GLD),('So a letter','so those letters matter'),('A model that','a model picks up on this'),('Show it','show it a typo there: surprise',58,ROSE),('The surprise is','the surprise is the signal',62,GLD),y=90)
-    if u<tk+.4:P.append(helixH(26,0,0,r=1.5*(1-K(u,tk-.3,.6))+.001,spin=u*.4))
-    for j in range(4):
-        a=A(u,tk+.1+.3*j)
-        if a>0:X0=(118-W/2)/(scr(1,0)[0]-W/2);Y0=(H/2-270-j*120)/(scr(1,0)[0]-W/2);P.append(place(_bust(),(X0,Y0-.1,0),.62*a+.001,rot('y',.3)) if j==0 else place(animal(('mouse','chicken','fish')[j-1]),(X0,Y0,0),(.46,.47,.52)[j-1]*a+.001,rot('y',-.25)))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_flags(u,d,t,c):
-    P=[dust(t)];lab=[];so=c('It sorted');bf=c('Before that');th=c('That sounds');no=c('It is not');mk=c('The makers');lk=c('Likely is not');wr=c('A model can be');gp=c('Some groups');fl=c('A flag from');it=c('It tells a')
-    if u<mk:
-        n=20*50//5;k=K(u,so,2.5);cols=25;r=np.random.default_rng(5);v=r.random(200);w0=200
-        for i in range(200):
-            x=330+(i%25)*52;y=250+(i//25)*62;q=v[i];cc=(80,205,140) if q<.57 else (255,90,110) if q<.89 else (110,118,150);on=k*200>i;a=A(u,.4+.006*i,.3);lab.append(disc(x,y,20,(cc if on else (96,112,176))+(255,),a))
-        lab+=[T('likely harmless 57%',480,800,42,MINT,A(u,so+.8)),T('likely harmful 32%',W/2,800,42,ROSE,A(u,so+1.4)),T('not sure 11%',1420,800,42,SOFT,A(u,so+2)),T('confirmed by people before: about 0.1%',W/2,880,44,GLD,A(u,bf+.6))]
-    elif u<gp:
-        P+=[person(-6.6,'woman','8fb8ff',1.3,-3.2,skin='deep',hair='black',style='curls',fit='coat',pose='hold',turn=.3),person(6.6,'man','ffd38a',1.3,-3.2,skin='fair',hair='brown',style='side',fit='jumper',pose='talk',turn=-.3)];lab+=screen(W/2,500,760,420)+[T('likely harmful',W/2,420,64,ROSE,1),T('87% sure',W/2,520,52,WHT,1),T('not a diagnosis',W/2,625,48,GLD,A(u,mk+1.2)),T('can be wrong',W/2,790,46,SOFT,A(u,wr))]
-    elif u<fl:
-        r=np.random.default_rng(9)
-        for i in range(40):
-            j=i//10;x=((i%10)-4.5)*2.2+(j%2)*.5;m=(i*7)%10<3;p=person(x,('man','woman')[(i+j)%2],TINTS[(i*3)%5],.62,-3.9+j*1.5,-j*1.5,v=i)
-            if m:p[:,8:11]*=lerp(1,.12,K(u,gp+.6,1.5));p[:,11]*=lerp(1,.1,K(u,gp+.6,1.5))
-            P.append(p)
-        lab+=[T('missing data makes a weaker guess',W/2,215,46,ROSE,A(u,gp+1.6))]
-    else:
-        P.append(helixH(25,-.3,0,r=1.5,spin=u*.3,hl=[(.48,.52,RD,.9)]));P.append(glow([0,-.3,1.8],1.5,RD,.7));k=K(u,fl+.3,.8)
-        P+=[cap([0,1.2,1.2],[0,1.2+2.2*k,1.2],.07,rgb('e6ecff'),.3)];x=np.linspace(0,1.9,20);yy=np.linspace(-.5,.5,8);X,Y=np.meshgrid(x,yy);
-        if k>.05:P.append(surf(np.stack([X,2.9*k+Y*k,1.2+.14*np.sin(X*3+u*5)*X],-1),RD,.35,.2))
-        lab+=[T('look here first',W/2,850,54,GLD,A(u,it))]
-    lab+=heads(u,c,('In twenty twenty-three','2023: 71 million possible changes scored',54),('It sorted','89 percent sorted'),('Before that','people had confirmed one in a thousand',56),('That sounds','the end of the story?'),('It is not','it is not',64,ROSE),('The makers','not for diagnosis on its own'),('Likely is','likely is not certain',62,GLD),('A model can be','it learned from data people collected',56),('Some groups','some people are missing from the data',56),('A flag from','a flag is a hint',64,GLD),('It tells a','it tells a scientist where to look',58),y=90)
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-def s_agents(u,d,t,c):
-    P=[dust(t)];lab=[];an=c('An agent is');gl=c('It is given');hu=c('There are huge');sr=c('An agent can search');st=c('In one project');dz=c('They designed');mk=c('Then people made');bn=c('But notice');pp=c('People did')
-    if u<hu:
-        P.append(agent((-5.8*K(u,gl-.6,1.0),-.2,0),2.3,u=u));S_=('goal','plan','use tools','check')
-        for i,s in enumerate(S_):a=A(u,gl+.6*i+.2);lab+=tag(s,960+0,300+i*140,a,50,color=GLD if i==0 else WHT)+([seg(960,348+i*140,960,392+i*140,(120,150,230,255),6,a,0,18)] if i<3 else [])
-        if u>gl+3:lab.append(poly([(1130,720),(1290,720),(1290,440),(1130,440)],None,A(u,gl+3),(120,150,230,255),5,False));lab.append(seg(1180,440,1125,440,(120,150,230,255),5,A(u,gl+3),0,18));lab.append(T('again, until done',1500,580,40,SOFT,A(u,gl+3)))
-    elif u<st:
-        P.append(shelves(-4));
-        for i in range(5):a=A(u,sr-1+.3*i);P.append(agent((-7.4+3.7*i+.9*np.sin(u*.7+i*2),2.0*np.sin(u*.5+i*1.9),1.0),.8*a+.01,('5aa8ff','4fd08a','ff7ab0','a98aff','ffb03d')[i],u+i,role='critic'))
-        lab+=[T('public libraries of DNA, proteins and studies',W/2,192,44,GLD,A(u,hu+.4))]
+            f=((u-so)*.42+i/24)%1;pas=i%6==0
+            if u-so<.8 or (f<.5 and u-so<i/24*2):continue
+            x=(((i*7)%12)/11-.5)*3.1;z=1.2+(((i*5)%9)/8-.5)*1.8;y=lerp(7.5,1.15,min(1,f*2)**1.5) if (f<.5 or not pas) else lerp(.9,FL+.3,(f-.5)*2)
+            P.append(sph([x,y,z],.2,(CORAL if pas else rgb('d8cbb0')),.3 if pas else .06))
+    if u>pg:k=K(u,pg,2.);P.append(place(np.concatenate([paper(2.3,3.),stitches(np.array([(-1,-1.35,.05),(1,-1.35,.05),(1,1.35,.05),(-1,1.35,.05),(-1,-1.35,.05)],float),rgb('c9604a'),.16,.12,.03)]),(lerp(9,2.7,k),lerp(6,-1.6,k),3.4),.72,rot('z',.5*(1-k)-.08)@rot('y',.5*np.sin(k*5))))
+    lab=heads(u,c,('Here is a','a puzzle'),('Typos happen','typos happen by chance'),('Yet a polar','…yet life looks designed'),('How can chance','how can chance do that?'),('It cannot','it cannot, on its own',58,ROSE),('Something has','something has to choose',62,GLD),('Today we meet','DARWIN’S MISSING PAGE',92))+[L('Episode 6',210,to+.6,u,44,SOFT)]
+    return rooms.frame(P,rooms.study(u,'day','6f9a94','3f5a5a'),[np.sin(u*.12)*.8,.6,lerp(19.5,18,min(1,u/d))],[0,.1,0],ap=2.1,lab=lab)
+# Idea: no eureka, a muddle. Subject: a tray of finches with blank tags. Place: a ship's cabin; later a study in London.
+def _tag(x,y,z,al=1.):return place(np.concatenate([paper(.62,.36),cap([-.28,.1,.0],[-.5,.5,-.1],.015,rgb('a08a6a'),.03)]),(x,y,z),al)
+@lru_cache(None)
+def _chart():
+    o=[mat(blocks([(0,0,0)],[(11.4,6.4,.14)],rgb('7fb8c8')*.9,.05),'cloth'),mat(blocks([(0,s*3.25,.02) for s in (-1,1)],[(11.8,.28,.34)],rgb('8a5a36'),.06,gloss=.5),'wood')]
+    for i,x in enumerate((-3.7,0,3.7)):
+        a=np.linspace(0,2*np.pi,60);r=(1.25+.16*np.sin(3*a+i)+.1*np.sin(5*a+2*i))[None]*np.linspace(0,1,6)[:,None];X=np.stack([x+r*np.cos(a)[None],-.55+.8*r*np.sin(a)[None],.13+.12*(1-np.linspace(0,1,6)[:,None]**2)+0*r],-1);g=grid(X,rgb(('b9a35a','8fa85a','c08a5a')[i]),.05,.03);g[:,4:7]*=np.sign(g[:,6:7]+1e-9);o.append(mat(g,'cloth'))
+    return np.concatenate(o)
+def s_voyage(u,d,t,c):
+    ob=c('On board');ea=c('You may have');no=c('He did not.');mx=c('He mixed');nl=c('He did not even');mk=c('The mockingbirds');lo=c('Back in London');va=c('These were');sp=c('Many were');so=c('So why');P=[];lab=[]
+    if u<ob:
+        P=[rooms.table(-6.4,6.4,-1.9,1.,'8a5a36',3.4),place(_chart(),(0,1.35,.8),.82,rot('x',-.12))];k=K(u,2.0,3.5);q=np.stack([np.linspace(-4.4,-.2,30),1.9+.5*np.sin(np.linspace(0,3.1,30))-np.linspace(0,.9,30),np.full(30,1.12)],1)[:max(2,int(30*k))];P.append(stitches(q,rgb('c8322f'),.2,.13,.035));e=[np.sin(u*.2)*.7,.6,18.]
+        lab+=[T('Galápagos Islands',scr(0,2.75)[0],scr(0,3.0)[1],42,WHT,A(u,2.2))];room=rooms.cabin(u)
     elif u<mk:
-        N=('leader','biologist','programmer','critic');k=K(u,dz,1.5)
-        a_=np.linspace(0,2*np.pi,60);top=lambda y,r_:surf(np.stack(np.broadcast_arrays(np.linspace(0,r_,8)[:,None]*np.cos(a_)*2.0,0*a_+y,np.linspace(0,r_,8)[:,None]*np.sin(a_)*.62),-1),rgb('9a643c'),.06,.35)
-        P.append(place(np.concatenate([top(0,3.3),tube(np.stack([6.6*np.cos(a_),0*a_-.08,2.05*np.sin(a_)],1),.13,rgb('7a4a2e'),.06),shapes.mesh([(shapes.cone((0,-.7,0),(0,-2.2,0),.5,.4),rgb('6a3e26'),.02),(shapes.ell((0,-2.35,0),(1.7,.2,.9)),rgb('6a3e26'),.2)],.08)]),(0,-1.3,0),1,rot('x',.3)))
-        for i,(x,y) in enumerate(((-6.0,.75),(-2.2,1.35),(2.2,1.35),(6.0,.75))):a=A(u,st+.4+.3*i);P.append(agent((x,y,-.9),1.0*a+.01,('ffb03d','4fd08a','5aa8ff','ff7ab0')[i],u+i,role=N[i]));lab.append(T(N[i],scr(x,0,-.9)[0],scr(0,y+1.95,-.9)[1],40,SOFT,a))
-        P.append(place(capsule((0,0,0),.62*A(u,st+1.8)+.001,rot('y',u*.4),0),(-1.1*k,-.55,.9)))
-        lab.append(T('a virus',scr(0,0,.9)[0],scr(0,-1.95,.9)[1],38,(255,190,140),A(u,st+2.0,.5,dz)))
-        if k>0:P.append(ribbon(6,(lerp(3.2,.75,k),-.5,1.1),.42*k+.001,u*.6,rgb('5fe0b0')));lab+=[T('a design for a small protein that might stick',W/2,880,46,MINT,A(u,dz+.8))]
+        P=[rooms.table(-3.4,9.2,-1.7,1.,'8a5a36',3.4),person(-6.4,'man','ffd9a0',1.45,FL,1.,skin='fair',hair='brown',style='side',fit='jacket',pose='rest' if u<no else 'hold',turn=.3),mat(blocks([(3.,-1.62,1.)],[(11.2,.1,2.9)],rgb('5a3620'),.05,gloss=.4),'wood')]
+        sh=K(u,mx,2.2);o_=[3,0,4,1,5,2];hz=.10
+        for i in range(6):
+            x=lerp(-1.8+i*1.95,-1.8+o_[i]*1.95,sh);z=1.0+1.0*np.sin(sh*np.pi)*(1 if o_[i]>i else -1)*.8;P.append(place(finch((.1,.95,.35,.7,0.,.5)[i],('4a3830','2e2624','7a5a3c','5a4634','8a6a48','3a2e2a')[i]),(x,-1.57,z),(.72,.92,.66,.84,.6,.78)[i]))
+            if u>nl:P.append(_tag(x+.1,-1.95+.0,2.62,.9*K(u,nl+.2*i,.5)+.01))
+        lab+=[L('Charles Darwin, 26',245,ob+1.2,u,42,GLD,scr(-6.4,0)[0],ea+1.5)];e=[lerp(-.6,1.0,(u-ob)/(mk-ob)),.7,18.];room=rooms.cabin(u)
+        if u>nl:lab+=[T('which island? not written down',scr(3.0,0)[0],250,40,ROSE,A(u,nl+1.4))]
+    elif u<lo or u>=so:
+        z=u>=so;P=[place(_chart(),(0,.5,.4),1.32,rot('x',-.10)),mat(blocks([(0,-4.0,.6)],[(12,.5,1.6)],rgb('6a4028'),.06),'wood')];r=np.random.default_rng(3)
+        for i,x in enumerate((-3.7,0,3.7)):
+            a=K(u,(so if z else mk)+.5+.6*i,.8)
+            if a>0:
+                if not z:P.append(place(finch((.05,.2,.35)[i],('8a8478','a89a80','6a6258')[i]),(x*1.32,-.45+(1-a)*7,1.35),1.02))
+                else:
+                    for j in range(3):P.append(place(finch((.9,.0,.45)[i],('2e2624','8a6a48','5a4634')[i]),(x*1.32+(j-1)*1.15,-.45+(j%2)*.45+(1-a)*7,1.5-.35*(j%2)),.62))
+        lab+=[T('mockingbirds, different on different islands',W/2,215,42,GLD,A(u,mk+1.8)) if not z else T('neighbouring islands, different birds',W/2,215,42,GLD,A(u,so+1.5))];e=[np.sin(u*.2)*.8,.7,19];room=rooms.cabin(u)
     else:
-        k=K(u,c('Then people made')+3.0,1.2);P+=[person(-7.6,'woman','8fb8ff',1.3,-3.0,skin='light',hair='red',style='bob',fit='jacket',pose='talk',turn=.3),person(7.6,'man','ffd38a',1.3,-3.0,skin='brown',hair='black',style='short',fit='coat',pose='hold',turn=-.3),test_tubes((0,.35,0),7,(2,5),k,u,.93)]
-        lab.append(T('two looked promising',W/2,235,44,MINT,A(u,mk+3.4,.5,bn)))
-        lab+=[T('set the goal',scr(-7.6,0)[0],875,44,GLD,A(u,bn+.8)),T('did the test',scr(7.6,0)[0],875,44,GLD,A(u,bn+1.4)),T('made and tested in a real laboratory',W/2,890,42,MINT,A(u,mk+1.5,.5,bn))]
-    lab+=heads(u,c,('The newest','AI AGENTS',92,GLD),('An agent is','not only answers'),('It is given','a goal, a plan, tools, checks'),('There are huge','huge public libraries'),('An agent can search','searching day and night'),('In one project','a team of agents, each with a role',56),('They designed','they designed small proteins'),('Then people','then people tested them',60,MINT),('But notice','who set the goal? who did the test?',56),('People did','people did',70,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab,bg=ROOM if hu<=u<st else BLUE)
-def s_funnel(u,d,t,c):
-    P=[dust(t)];lab=[];im=c('Imagine a');tp=c('At the top');ce=c('Then tests on');mo=c('Most ideas');sf=c('Then more tests');tr=c('Then trials');ev=c('Even among');ys=c('From start');ai=c('AI can make');sk=c('It cannot skip');rt=c('In twenty twenty-five');er=c('The early');nx=c('The next step');bg=c('It was a bigger')
-    if u<rt:
-        wd=1+.32*K(u,ai,1.5);lv=((2.9,6.2*wd,'ideas',tp),(1.2,3.7,'cells in a dish',ce),(-.4,2.3,'safety',sf),(-2.0,1.25,'trials with people',tr));k=A(u,im)
-        for (y,w,nm,t0),(y2,w2) in zip(lv,[(l[0],l[1]) for l in lv[1:]]+[(-3.3,.7)]):
-            on=u>t0
-            for sx in (-1,1):P.append(tube(line3((sx*w-2.2,y,0),(sx*w2-2.2,y2,0),12),.11*k+.005,ICE if on else rgb('44548c'),.45 if on else .1))
-            a=np.linspace(0,2*np.pi,50);P.append(tube(np.stack([w*np.cos(a)-2.2,y+.16*np.sin(a),.6*np.sin(a)],1),.05*k+.005,ICE if on else rgb('44548c'),.5 if on else .1));lab.append(T(nm,1660,scr(0,(y+y2)/2)[1],44,WHT,A(u,t0)))
-        r=np.random.default_rng(4)
-        for i in range(70):
-            if u<tp:break
-            v=((u-tp)*.13+i/70)%1;stop=(0.28,.28,.28,.5,.5,.72,.28,.5,.28,1.0)[i%10]
-            if u-tp<v/.13:continue
-            y=lerp(3.4,-4.2,v);w=np.interp(-y,[-2.9,-1.2,.4,2.0,3.3],[6.2*wd,3.7,2.3,1.25,.7]);x=(r.random()*2-1)*w*.8;f=1 if v<stop else max(0,1-(v-stop)*9)
-            if f>0:P.append(sph([x-2.2,y,.3*np.sin(i)],.15*f+.005,GOLD if stop==1 else lerp(ICE,RD,1-f),.6*f))
-        lab+=[T('about 9 in 10 fail here',1660,scr(0,-2.65)[1]+64,40,ROSE,A(u,ev)),T('10 to 15 years',1660,scr(0,-2.65)[1]+124,48,GLD,A(u,ys))]
+        P=[rooms.table(-3.2,9.6,-1.7,1.,'8a5a36',3.4),person(-6.2,'man','8fb8ff',1.45,FL,1.,skin='fair',hair='grey',style='side',fit='jacket',pose='hold' if u<va else 'point',turn=.3)];k=K(u,sp-.3,1.2);C=('c98a5a','6fa0a8','a8a05a','a87a9a')
+        for i in range(4):
+            x=-1.2+i*2.85;P.append(mat(blocks([(x,-1.6,1.),(x,-1.2,-.15),(x,-1.45,2.1),(x-1.25,-1.4,1.),(x+1.25,-1.4,1.)],[(2.5,.12,2.3),(2.6,1.,.12),(2.6,.45,.12),(.12,.6,2.3),(.12,.6,2.3)],lerp(rgb('9a7a5a'),rgb(C[i]),k),.04),'wood'))
+            for j in range(2):P.append(place(finch((.95,.05,.55,.3)[i],('2e2624','8a6a48','5a4634','75604a')[i]),(x-.45+j*.75,-1.54,.7+j*.5),(.78,.56,.70,.62)[i]))
+        lab+=[L('John Gould',235,lo+1.4,u,42,GLD,scr(-6.2,0)[0],so),T('separate species',scr(3.0,0)[0],250,46,MINT,A(u,sp+.3))];e=[np.sin(u*.15)*.6,.7,18.5];room=rooms.study(u,'night','6a7f8a','3a3a44',3.4)
+    lab+=heads(u,c,('In September','September 1835'),('On board','the Beagle’s young naturalist'),('You may have','one look, and he understood?'),('He did not.','he did not',64,ROSE),('He mixed','he mixed the birds up'),('The mockingbirds','the mockingbirds puzzled him more',56),('Back in London','back in London, an expert looks'),('These were','not just varieties…'),('Many were','…many were separate species',58,GLD),('So why','why would islands have their own kinds?',56))
+    return rooms.frame(P,room,e,[0,.1,0],ap=2.2,lab=lab)
+# Idea: four plain facts, repeated. Subject: finches on an island, then a sieve. Light: open sun.
+def s_idea(u,d,t,c):
+    f1=c('No two');f2=c('Many differences');f3=c('More are');f4=c('So those');rp=c('Now repeat');hp=c('The helpful');nm=c('He called');th=c('Think of a');nb=c('Nobody shakes');bw=c('But what passes');P=[];lab=[];BK=(.0,.95,.35,.6,.15,.8,.45);CO=('8a6a48','3a2e2a','6a4a34','7a5a3c','5a4634','2e2624','75604a')
+    if u<th:
+        e=[np.sin(u*.12)*.8,.2,15.5];tg=[0,-1.7,0];room=rooms.isle(u)
+        if u<f2:
+            for i in range(7):k=K(u,.4+.18*i if u<f1 else 0,.7);P.append(place(finch(BK[i],CO[i]),((i-3)*2.75,FL+(1-k)*9,.6),(1.0,1.35,1.1,1.2,.95,1.3,1.12)[i]))
+        elif u<f3:
+            for i,(x,b) in enumerate(((-6.2,.0),(0.,.5),(6.2,1.))):
+                j=(0,2,1)[i];P.append(place(finch(b,CO[j]),(x-1.1,FL,.3),1.25))
+                for q in range(2):k=K(u,f2+.5+.2*i+.15*q,.6);P.append(place(finch(b,CO[j]),(x+1.1+q*1.1,FL,1.3-.5*q),.60*k+.01))
+        elif u<rp:
+            hl=K(u,f4+.5,2.2);r=np.random.default_rng(8);n=18
+            for i in range(n):
+                x=(i%9-4)*2.15+(i//9)*.6;z=(-.6,2.)[i//9];good=i in (1,5,7,12,15);k=K(u,f3+.05*i,.5);s=.8*k*(1-(0 if good else hl))
+                if s>.02:P.append(place(finch(.9 if good else (.1+.05*(i%5)),'8a3a2a' if good else CO[i%7]),(x,FL,z),s))
+                if good and hl>.8:
+                    for q in range(2):P.append(place(finch(.9,'8a3a2a'),(x+.75+.5*q,FL,z+.7+.2*q),.42*K(u,f4+2.6+.1*i,.6)+.01))
+            P+=[place(seed(True),(-3.5+i*1.1,FL,3.6+.25*(i%2)),1.) for i in range(7)]
+        else:
+            g=min(5,int((u-rp)/((nm+2-rp)/6)));r=np.random.default_rng(20)
+            for i in range(20):
+                good=i%10<(2,3,5,7,8,9)[g];P.append(place(finch(.9 if good else .15,'8a3a2a' if good else CO[i%7]),((i%10-4.5)*2.0+(i//10)*.7,FL,(-.8,1.8)[i//10]),.78))
+            lab+=[T('generation  '+('1','10','100','1,000','2,000','5,000')[g],W/2,215,44,SOFT,A(u,rp+.3,.5,nm))]
     else:
-        for i in range(71):
-            a=A(u,rt+1.5+.025*i,.4);j=i//18;P.append(person((i%18-8.5)*1.0,('man','woman')[(i+j)%2],TINTS[(i*3)%5],.42*a+.005,-3.75+j*1.75,-.5*j,v=i,pose=('rest','clasp','hip')[i%3],detail=2)) if a>0 else None
-        lab+=[T('71 people, one lung disease',W/2,866,44,SOFT,A(u,rt+2)),T('early result: promising',W/2,215,50,MINT,A(u,er,.5,nx)),T('next: a bigger test, not a cure',W/2,215,50,GLD,A(u,nx+.6))]
-    lab+=heads(u,c,('So what happens','what happens to an AI’s idea?'),('Imagine a','imagine a funnel'),('At the top','thousands of ideas'),('Then tests on','tests on cells'),('Most ideas','most ideas stop here',58,ROSE),('Then more','tests for safety'),('Then trials','trials with people'),('Even among','even then, most fail',58,ROSE),('From start','from idea to medicine'),('AI can make','AI widens the top, and sorts it better',56,MINT),('It cannot skip','it cannot skip the rest',62,GLD),('In twenty twenty-five','2025: a drug designed with AI’s help',56),('The early','an early trial'),('The next step','what comes next?'),('It was a bigger','a finding is a lead, until tested',58,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
+        e=[np.sin(u*.12)*.6,1.6,17.5];tg=[0,.1,0];room=rooms.study(u,'day','8a7a5a','4a4a3a');sw=0 if u<nb+.3 else .0;P+=[rooms.table(-6,6,-2.6,.8,'8a5a36',3.8),place(sieve(),(0,1.2,.8),1.35,rot('x',.38)),mat(lathe([(.02,0),(1.2,.04),(2.0,.8),(2.1,.84),(1.9,.7),(1.1,.16),(0,.14)],rgb('d8c49a'),(0,-2.6,.8),50,gloss=.5),'clay')]
+        P+=[cap([x,FL+1.3,.2],[x,1.2,.4],.1,rgb('8a5a36'),.04) for x in (-2.75,2.75)]
+        r=np.random.default_rng(6);n=70
+        for i in range(n):
+            sm=i%3==0;t0=th+.2+i*.09;f=u-t0
+            if f<0:continue
+            a=r.random()*6.28;q=np.sqrt(r.random())*(1.9 if not sm else 1.3);x,z=q*np.cos(a),q*np.sin(a)*.95;y0=1.2-.35+.36*z+.2;fall=lerp(7.,y0,min(1,f/.7)**2)
+            if sm and f>.9:fall=lerp(y0,-2.25+.2*r.random(),min(1,(f-.9)/.5)**2);x*=min(1,1);z=.8+z*.8
+            else:z=.8+z
+            P.append(sph([x*(.82 if sm and f>.9 else 1),fall,z],.13 if sm else .30,CORAL if sm else rgb('8fa0b8'),.2 if sm else .06))
+    lab+=heads(u,c,('Over the next','four plain facts'),('One','1  no two are quite the same',58,GLD),('Two','2  many differences are passed on',58,GLD),('Three','3  more are born than can survive',58,GLD),('Four','4  helpful differences leave more young',56,GLD),('Now repeat','now repeat, for thousands of generations',54),('The helpful','the helpful differences pile up'),('He called','NATURAL SELECTION',88,GLD),('Think of a','think of a sieve'),('Nobody shakes','nobody shakes it on purpose'),('But what passes','but what passes through is not random',56,MINT))
+    return rooms.frame(P,room,e,tg,ap=2.0,lab=lab)
+# Idea: two people, one idea, and nobody asked Wallace. Subject: a letter, then two empty chairs.
+@lru_cache(None)
+def _sketch():
+    a=np.linspace(0,2*np.pi,40);return np.concatenate([paper(2.6,3.2),cap(np.stack([.8*np.cos(a),.5+.28*np.sin(a),0*a+.05],1)[:-1],np.stack([.8*np.cos(a),.5+.28*np.sin(a),0*a+.05],1)[1:],.03,rgb('5a3a2a'),.02),sph([(-.4,.55,.06),(.1,.45,.06),(.45,.6,.06),(-.1,.62,.06)],.09,rgb('6f86a8'),.05),sph([(-.2,-.1,.06),(.2,-.35,.06),(0,-.7,.06)],.06,CORAL,.2)]+[ink(-.9,.9-.3*(i%2),1.3-.0*i if i==0 else -1.0-.2*i) for i in range(3)])
+def envelope(q,s,M=I3):return place(np.concatenate([mat(blocks([(0,0,0)],[(2.,1.2,.08)],rgb('efe2c4'),.02),'paper'),cap([-.95,.55,.06],[0,-.05,.06],.02,rgb('a08a6a')),cap([.95,.55,.06],[0,-.05,.06],.02,rgb('a08a6a')),sph([0,-.05,.06],.14,rgb('a8232f'),.1)]),q,s,M)
+def s_wallace(u,d,t,c):
+    fo=c('For about');ju=c('In June');wa=c('Another naturalist');jl=c('That July');ne=c('Neither');na=c('Wallace had');ny=c('The next year');P=[];lab=[];e=[np.sin(u*.12)*.6,.5,18.5];tg=[0,.1,0]
+    if u<ju or ju<=u<wa:
+        P=[rooms.table(-2.4,8.4,-1.7,1.,'8a5a36',3.2),person(-5.6,'man','c9a86a',1.45,FL,1.,skin='fair',hair='brown',style='short',fit='jacket',pose='hold',turn=.3)];n=int(26*K(u,fo,5.));
+        for i in range(n):P.append(place(paper(2.1,1.6,'efe2c4' if i%3 else 'd8c8a0'),(1.2+(i%2)*2.6+.08*np.sin(i*3),-1.52+(i//2)*.17,1.),1.,rot('x',-np.pi/2)@rot('z',.12*np.sin(i*2.1))@np.diag([1,1,3.])))
+        if u>=ju:k=K(u,ju+1.4,2.4);P.append(envelope(hop((13,3.5,4),(6.6,-.95,1.8),k,.8),.95,rot('z',.15*np.sin(u*3)*(1-k))@rot('x',-.2)))
+        else:lab+=[T('%d'%int(lerp(1838,1858,np.clip((u-fo)/(ju-fo-.4),0,1))),scr(6.8,0)[0],330,72,GLD,A(u,fo))]
+        lab+=[L('Charles Darwin',235,.6,u,40,GLD,scr(-5.6,0)[0])];room=rooms.study(u,'grey','8a7a6a','4a3a34',3.2)
+    elif u<jl:
+        P=[person(-6.0,'man','9fe8c8',1.45,FL,1.,skin='light',hair='dark',style='curly',fit='shirt',pose='talk',turn=.3),rooms.table(-2.6,8.6,-2.3,1.,'8a5a36',3.0)];r=np.random.default_rng(2)
+        for i in range(2):k=K(u,wa+1.4+1.2*i,.9);P.append(place(_sketch(),(.9+i*4.4,-.42+(1-k)*8,1.1),1.1,rot('x',-.15)))
+        for x,y in ((-11,2),(-8.6,4.6),(10.4,3.2),(12,.4),(8.4,5.2)):
+            for j in range(5):a=j*.5-1.;v=np.linspace(0,1,10);P.append(mat(cap(np.stack([x+np.sin(a+.4*v)*3.4*v,y-1.+2.6*v*np.cos(a)-1.4*v*v,0*v-2.5],1)[:-1],np.stack([x+np.sin(a+.4*v)*3.4*v,y-1.+2.6*v*np.cos(a)-1.4*v*v,0*v-2.5],1)[1:],(.34*np.sin(np.pi*np.clip(v*.9+.08,0,1)))[:-1],rgb('3f8f55')*(.8+.1*j),.04),'cloth'))
+        lab+=[T('Alfred Russel Wallace',scr(-5.9,0)[0],225,38,GLD,A(u,wa+.5)),T('Wallace',scr(.9,0)[0],scr(0,1.75)[1],36,SOFT,A(u,wa+2)),T('Darwin',scr(5.3,0)[0],scr(0,1.75)[1],36,SOFT,A(u,wa+3))];room=rooms.garden(u,'day')
+    elif u<ny:
+        P=[rooms.table(-2.6,2.6,-1.5,1.6,'6a3a24',2.0),rooms.chair((-6.2,FL,1.),.5,1.5,'8a5a36'),rooms.chair((6.2,FL,1.),-.5,1.5,'8a5a36')]
+        for s in (-1,1):k=K(u,jl+.5+.4*(s>0),.9);P.append(place(_sketch(),(s*1.35,-.05+(1-k)*7,1.7),.86,rot('x',-.2)))
+        h=K(u,na,1.2);P+=[lamp((6.2,3.4,3.5),rgb('ffc070')*1.6*h,6.),lamp((-6.2,3.4,3.5),rgb('ffc070')*.8*(1-.6*h)*A(u,ne),6.)];e=[lerp(0,1.6,h),.5,lerp(18.5,17,h)];tg=[lerp(0,1.,h),.0,0]
+        lab+=[T('Darwin’s chair',scr(-6.2,0)[0],900,36,SOFT,A(u,ne,.5,na)),T('Wallace’s chair',scr(6.2,0)[0],900,36,SOFT,A(u,ne+.3,.5,na))];room=rooms.study(u,'night','6a4a4a','3a2a2a')
+    else:
+        k=K(u,ny+.3,1.2);P=[rooms.table(-5,5,-1.9,1.,'8a5a36',3.2),place(closed_book('2f6b46',.8),(0,lerp(8,.55,k),1.2),1.75,rot('y',.32)),rooms.pendant(0,5.1,1.2,'c98a2e',1.1,1.1,10.)]
+        lab+=[T('On the Origin of Species',W/2,240,54,WHT,A(u,ny+1.8)),T('1859',W/2,312,44,SOFT,A(u,ny+2.2))];room=rooms.study(u,'night','6a7a5a','3a3a2a')
+    lab+=heads(u,c,('Then came','then came a long delay'),('For about','about 20 years of evidence'),('In June','June 1858: a letter arrives'),('Another naturalist','the same idea, on the other side of the world',52),('That July','both papers, read at one meeting'),('Neither','neither of them was there'),('Wallace had','Wallace had not even been asked',58,ROSE),('The next year','the book',62,GLD))
+    return rooms.frame(P,room,e,tg,ap=2.2,lab=lab)
+# Idea: paint blends, peas do not. Subject: a book with an empty page, two pots of paint, and pea flowers. Place: the walled garden.
+def s_gap(u,d,t,c):
+    ho=c('How are');la=c('The laws');pr=c('And that was');mp=c('Many people');mi=c('If so');pg=c('The missing');rm=c('Remember');wh=c('They stay');rd=c('Mendel read');df=c('As far');jn=c('Only in the');P=[];lab=[];e=[np.sin(u*.12)*.7,.6,18.5];tg=[0,.1,0]
+    page=lambda s=1.:place(np.concatenate([paper(2.5,3.3,'fbf5e6'),stitches(np.array([(-1.05,-1.45,.05),(1.05,-1.45,.05),(1.05,1.45,.05),(-1.05,1.45,.05),(-1.05,-1.45,.05)],float),rgb('c9604a'),.18,.13,.035)]),(0,0,0),s)
+    if u<pr or u>=jn:
+        P=[rooms.table(-6.4,6.4,-2.0,1.,'8a5a36',3.4),place(open_book('2f6b46',2),(0,.35,1.2),1.32,rot('x',-.18))];k=K(u,.8,1.2) if u<pr else 1.;P.append(place(page(1.16),(1.98,.40,1.78),k+.001,rot('x',-.18)@rot('y',-.10)))
+        if u>=jn:
+            k=K(u,jn+.4,2.0);P.append(place(np.concatenate([place(kit_flower('9a5cf0'),(-.45,.55,.12),.42),place(kit_flower('f2efff'),(.45,-.35,.12),.42),tube(line3((-.45,.4,.08),(-.1,-1.2,.08),12),.04,rgb('4fb562')),tube(line3((.45,-.5,.08),(.1,-1.2,.08),12),.04,rgb('4fb562'))]),hop((9,5,4),(1.98,.42,1.9),k,.6),1.05,rot('x',-.18)));P.append(glow([1.98,.4,1.6],2.8,GOLD,.3*K(u,jn+2.2,1.)))
+    elif u<pg:
+        e=[np.sin(u*.12)*.7,4.4,16.5];tg=[0,-.5,0];P=[rooms.table(-7.6,7.6,-2.0,1.,'8a5a36',3.4)];k=K(u,mp+1.6,2.);m=K(u,mi,1.6);m2=K(u,mi+1.8,1.6);cl=[rgb('3f7fd8'),rgb('f0c23a')]
+        pot_=lambda x,cc,s=1.:np.concatenate([mat(lathe([(.02,0),(1.1,.03),(1.3,1.4),(1.42,1.45),(1.4,1.6),(1.2,1.55),(1.18,1.3),(0,1.3)],rgb('e8dcc4'),(x,-2.0,1.2),44,gloss=.5),'clay'),flatdisc((x,-.52,1.2),1.24,cc),torus((x,-1.1,1.2),1.235,.13,cc,M=rot('x',np.pi/2),n=50,k=8,gloss=.7)]+[cap([x+1.36*np.sin(a),-.5,1.2+1.36*np.cos(a)],[x+1.24*np.sin(a),-.5-h,1.2+1.24*np.cos(a)],.1,cc,.05) for a,h in ((-.7,.5),(-.1,.8),(.45,.35),(.9,.6))])
+        mix=lerp(cl[0],cl[1],.5)*[.75,.95,.6];P+=[pot_(-5,cl[0]),pot_(5,cl[1]),pot_(0,lerp(rgb('efe6d4'),mix,k))]
+        for s in (-1,1):
+            f=np.clip(((u-mp-1.2)*1.0)%1,0,1)
+            if mp+1.2<u<mp+3.6:
+                for j in range(5):g=np.clip(((u-mp-1.2)*.9+j*.2)%1,0,1);P.append(sph(hop((s*4.4,-.3,1.4),(s*.35,-.5,1.3),g,2.),.17,cl[0] if s<0 else cl[1],.15))
+        if u>mi-.2:
+            a=K(u,mi-.2,.8);col=lerp(lerp(CORAL,mix,.55*m),mix,.42*m2);P.append(sph([0,lerp(4,-.42,a),1.5],.36,col,.15*(1-m2)));lab+=[T('one useful new difference',W/2,430,40,ROSE,A(u,mi+.2,.5,mi+2.4)),T('gone',W/2,430,46,SOFT,A(u,mi+2.6))]
+    elif u<rd:
+        for i in range(8):h=5.0+.3*np.sin(i*2);P.append(rooms.potted((i-3.5)*2.35+.0,-1.6,h,'9a5cf0' if i%4!=2 else 'f2efff',.98,np.sin(u*1.1+i)*.035,1.1))
+        for i in range(7):P.append(rooms.potted((i-3)*2.35,2.2,2.4,'9a5cf0' if i%4!=1 else 'f2efff',.78,np.sin(u*1.1+i+4)*.035,1.0))
+    else:
+        P=[rooms.table(-8.4,8.4,-2.0,1.,'8a5a36',3.4),place(open_book('2f6b46',2),(-4.4,-.1,1.2),.95,rot('x',-.2)@rot('y',.12)),envelope((4.6,-.75,1.6),1.5,rot('x',-.2))];lab+=[T('Mendel read Darwin',scr(-4.4,0)[0],290,42,MINT,A(u,rd+.4)),T('Darwin, it seems, never read Mendel',scr(4.4,0)[0],400,38,ROSE,A(u,df+1.))]
+    lab+=heads(u,c,('But the book','the book had a hole in it'),('How are','how are differences passed on?'),('The laws','“…quite unknown”',62,GLD),('And that was','a real problem'),('Many people','do parents blend, like paint?'),('If so','then every new difference would vanish',56,ROSE),('The missing','the page was being written, in Brno',56,GLD),('Remember','remember Mendel’s peas'),('The units','the units behind them do not blend'),('They stay','they stay whole',64,MINT),('Mendel read','two books that almost met'),('Only in the','joined at last, in the 20th century',58,GLD))
+    return rooms.frame(P,rooms.garden(u,'dawn' if u<pr or u>=pg else 'day'),e,tg,ap=2.1,lab=lab)
+# Idea: the typo came first. Subject: a slot machine, then ten tubes of survivors with the same uneven pattern.
+EVEN=(5,4,5,6,5,5,4,6,5,5);REAL=(0,1,0,0,18,0,2,0,0,14)
+def s_slots(u,d,t,c):
+    dg=c('Does danger');ow=c('Or was');ln=c('In nineteen forty');mo=c('Mostly, nothing');jk=c('Now and then');tg_=c('That gave');gr=c('He grew');iv=c('If the virus');nt=c('They did not');mf=c('Most had');fj=c('A few had');so=c('So in those');vd=c('The virus did');oc=c('It only');P=[];lab=[];e=[np.sin(u*.12)*.6,.6,18.5]
+    if u<ln:
+        P=[rooms.table(-8.2,8.2,-2.0,1.,'8a5a36',3.4)]
+        for s,x,t0 in ((-1,-4.6,dg),(1,4.6,ow)):
+            k=K(u,t0,.9)
+            if k<=0:continue
+            for j,l in enumerate('GAT'):P.append(place(base(l) if j!=1 or (u<t0+2.2 if s<0 else False) else block('C','ff8a7a','6a1018'),(x+(j-1)*1.35,-1.35+(1-k)*7,1.3),1.25))
+            v=K(u,t0+1.2,1.) if s<0 else K(u,t0+2.0,1.);P.append(place(capsule((0,0,0),1.,rot('y',u*.4),1,.4),(x,lerp(8,2.2,v),1.),1.05*v+.01))
+        lab+=[T('danger writes the typo?',scr(-4.6,0)[0],880,42,SOFT,A(u,dg+.8)),T('or it was already there?',scr(4.6,0)[0],880,42,SOFT,A(u,ow+.8))];room=rooms.night_lab(u)
+    elif u<gr:
+        j=u>jk+.8;sp=(u-ln)*2.2 if not j else 0.;pl=max(0,np.sin((u-ln)*1.7))**3;P=[rooms.table(-3.6,3.6,-2.3,.6,'6a3a24',3.2),slot((0,-2.3,.2),1.22,sp,1. if j else 0.,pl if not j else 0.)]
+        P+=[person(-6.6,'man','8fb8ff',1.45,FL,1.,skin='fair',hair='dark',style='side',fit='jacket',pose='hold' if not u>tg_ else 'talk',turn=.35),person(6.8,'woman','ff9fc0',1.42,FL,.6,skin='brown',hair='black',style='bob',fit='dress',pose='clasp',turn=-.35)]
+        if j:
+            r=np.random.default_rng(2);f=u-jk-.8
+            for i in range(34):
+                g=np.clip(f*1.3-i*.035,0,1)
+                if g>0:P.append(sph(hop((0,-.9,1.4),(r.uniform(-2.6,2.6),-2.1+.12*r.random(),2.0+r.random()*.5),g,.8),.17,rgb('f0b83a'),.25))
+            P.append(lamp((0,1.5,3.5),rgb('ffc040')*2.,7.))
+        P+=[lamp((x,4.6,1.),rgb(q)*.8,6.) for x,q in ((-7,'ff7a5a'),(0,'ffd070'),(7,'7ab8ff'))];x=np.linspace(-11,11,40);P.append(cap(np.stack([x,5.9-.9*np.cos(x*.55)**2,0*x-1.],1)[:-1],np.stack([x,5.9-.9*np.cos(x*.55)**2,0*x-1.],1)[1:],.03,rgb('3a2a24')));P+=[sph(np.stack([x[::3],5.7-.9*np.cos(x[::3]*.55)**2,0*x[::3]-1.],1),.17,rgb('ffd070'),1.2)]
+        lab+=[L('Salvador Luria',235,ln+1.2,u,42,GLD,scr(-6.6,0)[0])];room=rooms.study(u,'night','7a4a5a','3a2a3a')
+    else:
+        a=iv<=u<nt+.2;P=[rooms.table(-9.6,9.6,-2.3,.8,'8a5a36',3.4),mat(blocks([(0,-1.45,.8)],[(18.2,.14,1.3)],rgb('6a3a24'),.05,gloss=.5),'wood'),mat(blocks([(0,-2.15,.8)],[(18.2,.2,1.6)],rgb('6a3a24'),.05,gloss=.5),'wood')]
+        k=0. if u<iv else K(u,iv+.8,1.2)*(1-K(u,nt,.5)) if a else K(u,mf-.3 if u<fj else 0,1.);P.append(tubes(EVEN if a else REAL,-2.1,.95,k,s=1.18))
+        if gr+2.4<u<iv:
+            for i in range(10):q=K(u,gr+2.6+.1*i,1.);P.append(place(capsule((0,0,0),1.,rot('y',u+i),1,.4),hop(((i-4.5)*1.72,8,1.),((i-4.5)*1.72,-.4,1.),q,0),.34*(1-K(u,gr+4.+.1*i,.5))+.001))
+        for i in (4,9):P.append(glow([(i-4.5)*1.72,-1.2,1.8],1.6,GOLD,.5*A(u,fj)))
+        if u>so:
+            for i in (4,9):x=scr((i-4.5)*1.72,0,1.)[0];lab+=[T('early typo',x-(40 if i==9 else 0),scr(0,1.5)[1],38,GLD,A(u,so+.8))]
+        lab+=[T('what we would expect',W/2,215,42,SOFT,A(u,iv+.8,.5,nt)),T('what he saw',W/2,215,42,GLD,A(u,nt+.3,.5,so)),T('each coral bead: a surviving colony',W/2,890,38,SOFT,A(u,iv+1.6,.5,vd))];room=rooms.night_lab(u);e=[np.sin(u*.12)*.6,.9,18.5]
+    lab+=heads(u,c,('So now we','testing Darwin with genetics'),('First test','TEST 1',84,GLD),('Does danger','does danger create the typo?'),('Or was','or was it already there?'),('In nineteen forty','1943: a party'),('Mostly, nothing','mostly, nothing'),('Now and then','now and then, a jackpot',62,GLD),('That gave','that gave him an idea'),('He grew','many tubes of bacteria, one deadly virus',54),('If the virus','if the virus causes the typo: all alike',54),('They did not','they were not alike',62,ROSE),('Most had','most: few, or none'),('A few had','a few: a jackpot',62,GLD),('So in those','the typo came before the virus',58,MINT),('The virus did','the virus did not write it'),('It only','it only chose',68,GLD))
+    return rooms.frame(P,room,e,[0,.1,0],ap=2.1,lab=lab)
+# Idea: same typo, opposite result. Subject: moths on one birch trunk. Place: beside a mill town. Move: none; the bark is the event, and each moth keeps its colour for life.
+_TH=np.linspace(-1.25,1.25,46);_TY=np.linspace(-8,9,60)
+@lru_cache(None)
+def _barkgeo():
+    r=np.random.default_rng(3);X=np.stack(np.broadcast_arrays(5.2*np.sin(_TH)[None],_TY[:,None],-4.4+5.2*np.cos(_TH)[None]+.06*np.sin(_TY*3.1)[:,None]*np.cos(_TH*9)[None]),-1);M_=[]
+    for i in range(46):a=r.uniform(-1.1,1.1);y=r.uniform(-7,8);w=r.uniform(.04,.2);M_.append((a,y,w,r.uniform(.03,.1)))
+    return X,M_,r.random(X.shape[:2])
+def trunk(soot):
+    X,M_,n=_barkgeo();lv=ease((soot*18-(9-X[...,1]))/3.)[...,None];pale=rgb('e9dfcb')*(.86+.16*n[...,None]);dark=rgb('2c2628')*(.8+.4*n[...,None]);o=[mat(grid(X,lerp(pale,dark,lv),.03,.05),'cloth')]
+    A_=[];B=[];R=[];C=[]
+    for a,y,w,q in M_:
+        l=float(ease((soot*18-(9-y))/3.))
+        for s in (0,):p=lambda b:v3(5.2*np.sin(b),y,-4.4+5.22*np.cos(b));A_.append(p(a-w));B.append(p(a+w));R.append(q);C.append(lerp(rgb('5a4a44'),rgb('120e10'),l))
+    o.append(cap(np.array(A_),np.array(B),np.array(R),np.array(C),.02));return np.concatenate(o)
+@lru_cache(None)
+def _mill():
+    o=[];r=np.random.default_rng(5)
+    for x,h,z in ((-15.5,9,-17),(-11.6,11.5,-19),(12.2,10.5,-18),(16.2,8.5,-17)):o.append(mat(lathe([(.02,FL-1),(1.05,FL-1),(.72,FL-1+h),(.92,FL-1+h+.05),(.92,FL-.6+h),(.5,FL-.6+h),(.5,FL-1.2+h),(0,FL-1.2+h)],rgb('a85a44')*(.8+.2*r.random()),(x,0,z),30),'clay'))
+    for x,w,h in ((-14,8,4.),(14.5,8.5,4.4),(-7,4,2.8),(7.6,3.6,3.)):
+        o.append(mat(blocks([(x,FL-1+h/2,-15.4)],[(w,h,3.)],rgb('9a5a48'),.08),'clay'));o+=[blocks([(x-w/2+.8+i*1.2,FL-1+h*.6,-13.85)],[(.6,.9,.1)],rgb('ffd890')*.8,.03,em=.4) for i in range(int((w-.8)/1.2))]
+    return np.concatenate(o)
+SPOT=[(-3.0,2.6),(-.9,3.5),(1.7,2.9),(3.1,1.2),(-2.0,.7),(.4,1.1),(2.0,-.6),(-3.2,-1.3),(-.7,-1.2),(3.2,-2.2),(-1.9,-2.7),(.9,-2.6)]
+def _onbark(x,y):a=np.arcsin(np.clip(x/5.2,-1,1));return v3(x,y,-4.4+5.2*np.cos(a)+.06),rot('y',a)
+def s_moth(u,d,t,c):
+    en=c('In England');fa=c('Then factories');bk=c('In eighteen forty');on=c('On dark bark');sn=c('Soon');sc=c('In twenty sixteen');jp=c('It was one');cx=c('It had landed');lb=c('Long before');pl=c('The bark turned');tb=c('Then birds');sx=c('A six-year');sm=c('Same typo');df=c('Different');op=c('Opposite');P=[];lab=[]
+    s=K(u,fa+.3,4.)*(1-K(u,lb+.6,pl+1.4-lb));P+=[trunk(s),_mill(),mat(blocks([(0,8.,-34.)],[(150,64,.2)],lerp(rgb('a9d8e8')*.8,rgb('b8925a')*.62,s),.02,em=.35),'cloth'),mat(blocks([(0,FL-1.6,-12)],[(80,1.2,34)],lerp(rgb('7fae5a'),rgb('6a6a4a'),s)*.8,.05),'cloth')]
+    if s>.02:
+        for j,(x,h) in enumerate(((-15.5,8.6),(-11.6,11.1),(12.2,10.1),(16.2,8.1))):
+            for i in range(6):f=(u*.10+i/6+j*.13)%1;P.append(mat(sph([x+f*4.+.4*np.sin(i*2),FL-.6+h+f*5,-17.5],(.5+1.5*f)*min(1,s*2)*min(1,(1-f)*4)+.001,rgb('4a4040')*(1.3+.4*f),.05),'cloth'))
+    # slot: (dark?, arrives, leaves with a bird?)
+    ev=[(0,-9,on+.8),(0,-9,on+3.4),(0,-9,None),(0,-9,sn+.5),(0,-9,on+2.0),(1,bk+.6,tb+.6),(1,sn+.2,None),(1,sn+.9,tb+1.8),(1,sn+1.5,tb+3.0),(1,on+4.4,None),(1,sn+2.0,tb+3.8),(1,sn+2.4,None)];back=[(0,tb+1.6+.5*i,None) for i in range(5)]
+    slots=[(i,)+x for i,x in enumerate(ev)]+[(i,)+x for i,x in zip((0,1,3,4,5),back)];kill=set()
+    ev2=ev[2];sg=lambda i:-1 if SPOT[i][0]<0 else 1
+    for i,dk,a,b in slots:
+        if u<a:continue
+        q,M=_onbark(*SPOT[i]);k=K(u,a,1.3) if a>-1 else 1.;p=lerp(q+v3(sg(i)*9,3,5),q,k)+v3(0,.25*np.sin(u*14),0)*np.sin(k*np.pi)
+        if b is not None:
+            f=np.clip((u-b)/1.5,0,1)
+            if f>=1:continue
+            if f>0:
+                bp=lerp(q+v3(-sg(i)*11,3.5,4.5),q+v3(0,.3,1.),f*2) if f<.5 else lerp(q+v3(0,.3,1.),q+v3(sg(i)*12,4.,4.5),f*2-1);P.append(bird_fly(bp,sg(i),u));p=p if f<.5 else bp+v3(sg(i)*1.1,-.1,.2)
+            if f>.5:M=rot('z',u*3)
+        P.append(place(moth(bool(dk)),p,.72*(1. if i%3 else .9),M@rot('z',.5*np.sin(i*2.3))@np.diag([1.,lerp(1.,.6,np.sin(k*np.pi)),1.])))
+    h=A(u,sc+.6,.7,lb-.1)
+    if h>0:
+        q=v3(5.6,.4,4.2);y=(1-h)*9;q=q-v3(0,y,0);l=K(u,jp+.4,2.);P+=[mat(lathe([(2.75,-.04),(0,-.04)][::-1],rgb('3a5a78'),q+[0,0,-.4],64,rot('x',np.pi/2)),'cloth'),mat(torus(q+[0,0,-.3],2.8,.15,rgb('c98f4a'),n=80),'wood'),place(duplex(line3((-2.5,-.4,0),(2.5,-.4,0),60),.36,0,hl=[(.3,.72,GOLD,.45)]),q),place(helixH(1.15,0,.1,r=.38,spin=0,hl=[(0,1,CORAL,.9)]),q+lerp(v3(-1.4,1.9,.4),v3(.05,-.4,.1),l)+v3(0,np.sin(l*np.pi)*.6,0))]
+        X,Y=scr(q[0],q[1],4.2,18.5,.2);lab+=[T('jumping piece',X,Y-205,36,(255,170,160),A(u,jp+.3,.5,lb-.2)),T('gene: cortex',X,Y+130,38,GLD,A(u,cx+.3,.5,lb-.2)),T('about 1819',X,Y+190,32,SOFT,A(u,cx+2.2,.5,lb-.2))]
+    if u>sm:lab+=[box(W/2,300,900,210,(18,13,20,190),A(u,sm),24),T('same typo',W/2,245,48,WHT,A(u,sm+.1)),T('different world',W/2,300,48,SKY,A(u,df)),T('opposite result',W/2,355,48,GLD,A(u,op))]
+    dy=.0+s;L_=dict(dir=(-.42,.5,.75),key=tuple(lerp(np.array([2.3,2.,1.5]),np.array([1.75,1.2,.75]),s)),fill=tuple(lerp(np.array([.34,.38,.46]),np.array([.26,.22,.24]),s)),shadow=1.,reach=18.,exposure=1.);P.append(rimlight((.65,.4,-.6),rgb('ffd9a0')*.7))
+    lab+=heads(u,c,('Second test','TEST 2',84,GLD),('Can we find','can we find the actual typo?'),('In England','the peppered moth: pale, like bark'),('Then factories','then came soot'),('In eighteen forty','1848, Manchester: a black one'),('On dark bark','birds missed the black moths'),('Soon','soon, black took over',60),('In twenty sixteen','2016: the typo is found',60,GLD),('It was one','a jumping piece of DNA'),('It had landed','it landed around 1819, by estimate'),('Long before','the air was cleaned'),('The bark turned','the bark turned pale again'),('Then birds','now the black ones were easy to see'),('A six-year','a six-year test watched it happen'),('Same typo',''),y=90)
+    return rooms.frame(P,(NONE,L_),[0,.2,18.5],[0,.2,0],ap=1.7,lab=lab)
+def bird_fly(p,sg,u):
+    w=.55*np.sin(u*16);o=[place(_flybody(),(0,0,0))]
+    for s in (-1,1):
+        x=np.linspace(0,1,10);f=np.linspace(-1,1,6);X=np.stack(np.broadcast_arrays(-.1+.42*f[:,None]*(1-.6*x[None])-.35*x[None]**2,.15+(w*x+.1*x*x)[None],s*(.2+1.7*x[None])),-1);o.append(mat(grid(X,rgb('4a5a78'),.04,.05),'cloth'))
+    return place(np.concatenate(o),p,.95,rot('y',0 if sg>0 else np.pi)@rot('z',.15))
+@lru_cache(None)
+def _flybody():
+    e,c_=shapes.ell,shapes.cone;q=rgb('5a6a8a');return np.concatenate([mat(shapes.mesh([(e((0,0,0),(.8,.36,.34)),q,.01),(e((.7,.18,0),(.32,.3,.28)),q*.9,.12),(c_((-.6,.02,0),(-1.35,.0,0),.2,.1),q*.7,.1),(e((.2,-.12,0),(.5,.28,.3)),rgb('d8a080'),.1),(c_((.95,.16,0),(1.2,.12,0),.09,.02),rgb('e0a040'),.03)],.035,.06,None,.12),'cloth'),sph([[.82,.27,s*.22] for s in (-1,1)],.055,_ink_,0.)])
+_ink_=rgb('1a1420')
+# Idea: the mix changes, never the bird. Subject: fifteen finches on dry ground. Place: a small island; the light hardens when the rain fails.
+MED=[(i,(i%5-2)*2.55+(.6 if i//5==1 else 0),(-1.6,.9,3.2)[i//5],.92 if i in(0,2,3,6,8,10,13) else .12) for i in range(15)];LIVE=(4,8,11)
+def s_finch(u,d,t,c):
+    sm=c('On a small');rf=c('Around two');fs=c('Food ran');bs=c('A bigger');sa=c('So among');ff=c('About four');av=c('And the average');dn=c('Then the team');on=c('One gene');go=c('One goes');af=c('After the');nb=c('No bird');mx=c('The mix');ev=c('That is evolution');sp=c('The spellings');P=[];lab=[];dry=u>=rf+1.2;e=[np.sin(u*.1)*.7,.5,15.8];tg=[0,-1.7,0]
+    if u<rf:
+        dry=False;P+=[person(-7.2,'man','8fd0ff',1.4,FL,-2.4,skin='fair',hair='grey',style='side',fit='shirt',pose='hold',turn=.3),person(-4.6,'woman','ffd38a',1.36,FL,-2.,skin='fair',hair='grey',style='bob',fit='shirt',pose='hold',turn=.3)] if u>=sm else []
+        for i,x,z,b in MED:
+            if x>(-3 if u>=sm else -99):P.append(place(finch(b),(x+(2.4 if u>=sm else 0),FL,z),.86))
+        lab+=[T('Peter and Rosemary Grant',rooms.px((-5.9,1.2,-2),e,tg)[0],rooms.px((-5.9,2.22,-2),e,tg)[1],36,GLD,A(u,sm+1.6)),T('40 years, bird by bird',rooms.px((4.2,0,1),e,tg)[0],190,42,SOFT,A(u,c('On a small')+4.))]
+    elif u<dn or u>=nb:
+        k=K(u,ff+.2,2.8) if u<nb else 1.;ch=K(u,mx+2.,1.4) if u>=nb else 0.
+        for i,x,z,b in MED:
+            sv=i in LIVE;s=.86*(1 if sv else 1-ease((k*1.5-.045*i)/.4))
+            if s>.02:P.append(place(finch(b),(x,FL,z),s))
+            if u>=nb and i==LIVE[0]:P.append(glow([x,FL+1.,z+.8],1.6,GOLD,.3*A(u,nb,.5,mx)))
+            if ch>0 and sv:
+                for j in range(4):P.append(place(finch(b),(x-1.6+j*.95,FL,z+1.0+.25*(j%2)),.44*ch))
+        if u<dn:
+            r=np.random.default_rng(3);fd=1-K(u,fs,2.4)
+            for i in range(22):
+                s=1 if i%3==0 else fd
+                if s>.02:P.append(place(seed(i%3==0),(r.uniform(-7,7),FL,r.uniform(3.8,5.4)),1.1*s))
+            if u>bs-.1:
+                q=K(u,bs-.1,1.5)
+                for x,z in ((7.0,3.0),(8.8,-1.6)):P.append(place(finch(1.,'241e20'),(lerp(15,x,q),FL,z),1.45,rot('y',np.pi)))
+                lab+=[T('bigger species',1620,430,38,SOFT,A(u,bs+.8,.5,ff))]
+        lab+=[T('about 1 in 5 survived',W/2,205,44,ROSE,A(u,ff+2.2,.5,dn)),T('each bird keeps its own beak for life',W/2,205,40,SOFT,A(u,nb+.6,.5,mx)),T('…and the chicks take after the survivors',W/2,205,40,MINT,A(u,mx+1.8,.5,ev))]
+    else:
+        e=[np.sin(u*.1)*.7,1.2,18.5];tg=[0,-.6,0];a=K(u,af+.4,2.2);nB,nS=int(round(lerp(9,4,a))),int(round(lerp(9,14,a)));P+=[rooms.table(-6.4,6.4,-2.2,1.,'8a5a36',3.2)]
+        for s,n,cc,bk in ((-1,nB,BIG,1.),(1,nS,SMALL,0.)):
+            x=s*2.6;P.append(place(jar(1.05,2.9),(x,-2.2,1.),1.));r=np.random.default_rng(3)
+            for i in range(n):q=i%5;an=q*1.257+(i//5)*.6;P.append(sph([x+.55*np.cos(an),-1.9+(i//5)*.6,1.+.55*np.sin(an)],.32,cc,.12))
+            g=K(u,go+(0 if s<0 else 1.),.8);P.append(place(finch(bk),(s*7.6,FL,1.2),1.25*g+.01,rot('y',np.pi if s>0 else 0)));lab+=[T('larger-beak spelling' if s<0 else 'smaller-beak spelling',scr(x,0)[0]+s*40,scr(0,1.35)[1],36,(255,185,140) if s<0 else SKY,A(u,on+1.+.5*(s>0)))]
+        lab+=[T('after the drought',W/2,205,42,GLD,A(u,af+.3))]
+    lab+=heads(u,c,('Third test','TEST 3',84,GLD),('Can we watch','can we watch it happen?'),('On a small','finches, measured year after year'),('Around two','around 2004, the rains failed',58,ROSE),('Food ran','food ran short'),('A bigger','large seeds: already taken'),('So among','big beaks starved more often'),('About four','about 4 in 5 died',60,ROSE),('And the average','the average beak became smaller',58,GLD),('Then the team','then they read the DNA'),('One gene','HMGA2: two main spellings',62,GLD),('One goes','one for larger beaks, one for smaller',54),('After the','the small-beak spelling: more common',54,MINT),('No bird','no bird had changed its beak'),('The mix','the mix of birds had changed',58,GLD),('That is evolution','EVOLUTION',92,GLD),('The spellings','spellings shift, over generations',58,MINT),y=90)
+    return rooms.frame(P,rooms.isle(u,dry),e,tg,ap=1.9,lab=lab)
+# Idea: one problem, two different typos. Subject: dark mice on two lava flows. Place: trays on a table, seen from above.
+@lru_cache(None)
+def _tray(lava,seed_=1):
+    r=np.random.default_rng(seed_);c=rgb('2a2426') if lava else rgb('e8cf9a');o=[mat(blocks([(0,.1,0),(-3.1,.35,0),(3.1,.35,0),(0,.35,-2.1),(0,.35,2.1)],[(6.2,.2,4.2),(.22,.7,4.4),(.22,.7,4.4),(6.4,.7,.22),(6.4,.7,.22)],rgb('a0683a'),.05,gloss=.5),'wood')]
+    x=np.linspace(-3,3,40);z=np.linspace(-2,2,28);h=.42+(.16 if lava else .05)*np.sin(x*2.3+seed_)[None]*np.cos(z*2.9)[:,None]+(.05 if lava else .02)*r.random((28,40));X=np.stack(np.broadcast_arrays(x[None],h,z[:,None]),-1);g=grid(X,c*(.8+.4*r.random((28,40,1))),.02,.12 if lava else .04);g[:,4:7]*=np.sign(g[:,5:6]+1e-9);o.append(mat(g,'stone' if lava else 'cloth'))
+    n=60;q=np.c_[r.uniform(-2.8,2.8,n),np.full(n,.46),r.uniform(-1.8,1.8,n)];o.append(mat(sph(q,(.07+.16*r.random(n)) if lava else (.03+.06*r.random(n)),c*(.7+.6*r.random((n,1))),.03),'stone'));return np.concatenate(o)
+def s_mouse(u,d,t,c):
+    de=c('In the deserts');bu=c('But here');an=c('And there');on=c('On one lava');ot=c('On another');bt=c('But they do');th=c('Theirs');sm=c('The same problem');P=[];lab=[]
+    PALE,DARK_='d8bf94','2e2624';mice=lambda x,z0,col,n=2:[place(animal('mouse',col),(x-1.2+1.9*i,1.0,z0+(-.55,.75)[i%2]),.92,rot('y',(-.35,.45,2.6)[i%3]+.05*np.sin(u*1.5+i))) for i in range(n)]
+    k2=K(u,ot,1.4);e=[np.sin(u*.12)*.6,8.8,10.6];tg=[0,.1,.5];X=lambda x,z:rooms.px((x,.3,z),e,tg)
+    if u<on:
+        k=K(u,bu,1.6);x=lerp(0,-3.7,k);P+=[place(_tray(False),(x,0,-.3),1.)]+[place(m,(x,0,-.3)) for m in mice(0,0,PALE)]
+        if k>0:P+=[place(_tray(True),(lerp(16,3.7,k),0,-.3),1.)];a=K(u,an,1.);P+=[place(m,(3.7,(1-a)*6,-.3)) for m in mice(0,0,DARK_)] if a>0 else []
+        lab+=[T('pale rock',*X(x,2.6),42,GLD,A(u,de+1.4)),T('black lava',*X(3.7,2.6),42,SOFT,A(u,bu+1.4))]
+    else:
+        x0=lerp(0,-3.7,k2);P+=[place(_tray(True),(x0,0,-1.2),1.)]+[place(m,(x0,0,-1.2)) for m in mice(0,0,DARK_)]
+        if k2>0:x1=lerp(17,3.7,k2);P+=[place(_tray(True,4),(x1,0,-1.2),1.)]+[place(m,(x1,0,-1.2)) for m in mice(0,0,DARK_)]
+        for x,a,p_,t0 in ((x0,1.,.28,on+1.4),(3.7,A(u,bt),.72,th)):
+            v=K(u,t0-.8,.8)*a
+            if v>.01:
+                P.append(place(duplex(line3((-2.4,0,0),(2.4,0,0),60),.36,0,hl=[(p_-.07,p_+.07,RD,.95*K(u,t0,.6)+.001)]),(x,.75,2.9),v));P.append(glow([x-2.4+4.8*p_,1.1,3.1],1.0,RD,.55*K(u,t0,.6)))
+                if x>0:P.append(place(torus((-2.4+4.8*.28,0,.3),.5,.045,rgb('d8cbb0'),n=40,k=8),(x,.75,2.9),A(u,bt+.4)+.01))
+        lab+=[T('changes in one gene',*X(x0,4.1),38,ROSE,A(u,on+1.6)),T('not here' if u<th else 'somewhere else',*X(3.7,4.1),38,SOFT if u<th else ROSE,A(u,bt+.6)),T('hundreds of kilometres apart',W/2,195,40,SOFT,A(u,ot+1.2,.5,sm))]
+    lab+=heads(u,c,('Fourth test','TEST 4',84,GLD),('Can selection','can the same answer appear twice?'),('In the deserts','pale mice on pale rock'),('But here','then, black lava'),('And there','and there, the mice are dark'),('On one lava','one flow: changes in a single gene',56),('On another','another flow: just as dark'),('But they do','but not those changes',58,ROSE),('Theirs','theirs are elsewhere in the book'),('The same problem','one problem, two different typos',60,GLD),y=90)
+    return rooms.frame(P,rooms.tabletop(u,'2f6f70'),e,tg,ap=1.7,lab=lab)
+# Idea: good depends on where. Subject: a brass balance. Light: warm lamp; the moon behind.
+def s_balance(u,d,t,c):
+    tw=c('With two');on=c('With one');so=c('So where');no=c('Where there');ns=c('So no spelling');yo=c('You may');st=c('It does not');bf=c('It means');lab=[]
+    k1=K(u,tw+.4,1.2);k2=K(u,on+.6,1.4);k3=K(u,no+.8,1.4);fl=K(u,bf+.6,1.2);tilt=-.9*k1+k2*1.5-k3*1.25+.03*np.sin(u*1.6)+(1.0*fl if u>bf else 0);bal,pl,pr=balance_((0,-1.9,.8),tilt,1.18);P=[rooms.table(-7.4,7.4,-1.9,.8,'8a5a36',3.4),bal,rooms.pendant(0,5.9,.8,'2f6f70',1.1,1.1,11.)]
+    if k1>0:P.append(place(rbc((0,0,0),1. if k2<.5 else .25,1.,rot('x',-.5)),pl+v3(0,.75+(1-k1)*6,0),.92))
+    sv=k2*(1-k3)+fl
+    if sv>.02:P.append(place(shield(),pr+v3(0,1.25+(1-min(1,sv))*5,.1),.92))
+    m=K(u,on+.2,1.6)*(1-K(u,no,1.4))
+    if m>0:P.append(place(mosquito(),(lerp(13,6.6,m)+.15*np.sin(u*3),3.4+.2*np.sin(u*2.2),1.6),1.05,rot('y',np.pi)))
+    lab+=[T('illness',scr(pl[0],0)[0],925,38,ROSE,A(u,tw+1.)),T('two copies' if u<on else 'one copy',W/2,205,46,GLD,A(u,tw+.4,.4,no)),T('safer from severe malaria',scr(pr[0],0)[0],925,38,MINT,A(u,on+1.4,.5,no+.6)),T('no malaria here: advantage gone',W/2,205,42,SOFT,A(u,no+.6,.5,ns))]
+    if u>yo:lab+=[T('strongest',W/2-230,205,46,SOFT,A(u,st)),seg(W/2-360,215,W/2-100,195,(255,90,110,255),8,A(u,st+.7)),T('best fit, here and now',W/2+190,205,46,GLD,A(u,bf+.2))]
+    lab+=heads(u,c,('And what about','and people?'),('Now the sickle','the sickle cell puzzle'),('With two','two copies: serious disease',58,ROSE),('With one','one copy: protection',58,MINT),('So where','where malaria is common, it is kept'),('Where there','elsewhere, only the harm remains'),('So no spelling','no spelling is good everywhere, for ever',54,GLD),('You may','“survival of the fittest”',62),y=90)
+    return rooms.frame(P,rooms.study(u,'night','5f6f8a','3a3a4a'),[np.sin(u*.12)*.7,1.0,18.5],[0,.5,0],ap=2.1,lab=lab)
+# Idea: some change is luck, and there is no ladder. Subject: a jar of beads and a small handful; then a ladder that turns into a yarn tree.
+def s_luck(u,d,t,c):
+    im=c('Imagine');sh=c('A small handful');gd=c('That is called');no=c('And evolution');ld=c('It is not a ladder');tr=c('It is a tree');lab=[]
+    if u<no:
+        P=[rooms.table(-7.4,7.4,-2.2,1.,'8a5a36',3.4)];r=np.random.default_rng(7);k=K(u,im+.6,2.);P.append(place(jar(1.9,3.9),(-3.6,-2.2,1.),1.))
+        for i in range(110):a=i*2.39996;q=1.5*np.sqrt(((i%16)+.5)/16);P.append(sph([-3.6+q*np.cos(a),-1.9+(i//16)*.46,1.+q*np.sin(a)],.27,SMALL if i%2 else BIG,.1))
+        P.append(place(jar(.95,2.2),(3.9,-2.2,1.),1.));B=(1,1,0,1,1,1,0,1)
+        for i,b in enumerate(B):
+            g=K(u,im+.8+.22*i,.9)
+            if g>0:P.append(sph(hop((-3.6,1.3,1.4),(3.9+.42*np.cos(i*2.1),-1.9+(i//3)*.5,1.+.42*np.sin(i*2.1)),g,2.2),.27,SMALL if b else BIG,.1))
+        n=K(u,gd+.4,2.2)
+        if n>0:
+            P.append(place(jar(.95,2.2),(6.4,-2.2,1.),n))
+        lab+=[T('the big jar: half and half',scr(-3.6,0)[0],880,38,SOFT,A(u,im+.3)),T('the handful: mostly blue',scr(4.4,0)[0],880,38,SKY,A(u,sh+.4))]
+        if n>0:
+            for i in range(8):P.append(sph([6.4+.42*np.cos(i*2.1),-1.9+(i//3)*.5,1.+.42*np.sin(i*2.1)],.27*K(u,gd+1.+.12*i,.5)+.001,SMALL,.1))
+        room=rooms.study(u,'day','8a9a8a','4a5a5a',0.);e=[np.sin(u*.12)*.6,1.1,18.5];tg=[0,.0,0]
+    else:
+        k=K(u,tr-.6,2.8);P=[];f=K(u,ld+1.4,1.2)
+        if f<1:
+            q=v3(0,0,0);o=[mat(cap([[s*1.2,-3.6,0]],[[s*.9,4.4,0]],.16,rgb('a0683a'),.04),'wood') for s in (-1,1)]+[mat(cap([[-1.15+.03*i,-3.0+i*.95,0]],[[1.15-.03*i,-3.0+i*.95,0]],.12,rgb('b9793f'),.04),'wood') for i in range(8)];P.append(place(np.concatenate(o),(0,-1.1-f*1.5,.5),.68,rot('z',f*1.5)@rot('x',-.1)))
+            if u>ld-.2 and f<.5:P.append(person(0,'man','8fb8ff',.6*K(u,ld-.2,.6)+.01,1.75,.6))
+        if k>0:P.append(place(tree(u,k,glowup=K(u,tr+1.8,2.6)),(0,-2.35,.6),1.0))
+        lab+=[T('you are one tip among many',1500,790,42,SOFT,A(u,tr+3.4))];room=(NONE,None);e=[np.sin(u*.12)*.7,.4,19.5];tg=[0,.2,0]
+    lab+=heads(u,c,('Now, a warning','a warning'),('Not every','not every change is chosen'),('Some spellings','some spread by pure luck'),('Imagine','a handful from a big jar'),('A small handful','a small handful can be lopsided',58,SKY),('That is called','GENETIC DRIFT',88,GLD),('And evolution','evolution has no plan'),('It is not a ladder','not a ladder, with us at the top',58,ROSE),('It is a tree','a tree, and every tip is alive today',56,MINT),y=90)
+    if u<no:return rooms.frame(P,room,e,tg,ap=2.1,lab=lab)
+    return out(np.concatenate([dust(t)]+P),e,tg,ap=1.3,lab=lab)
+# Idea: a shared mistake means a shared parent. Subject: the yarn tree, now standing in the library hall; then two chromosomes that join tip to tip.
+@lru_cache(None)
+def _page(torn):
+    r=np.random.default_rng(4);o=[paper(1.9,2.5)]
+    for i in range(8):o.append(ink(-.7,.7-.35*r.random(),.95-i*.25,.05,.03))
+    if torn:o+=[mat(sph([(.18,.12,.02),(.3,.05,.02),(.1,.0,.02),(.24,.2,.02)],[.17,.13,.12,.1],rgb('2a1a3a'),.02),'cloth'),sph([.5,-.18,.03],.06,rgb('2a1a3a'),.02)]
+    return np.concatenate(o)
+def s_family(u,d,t,c):
+    al=c('All living');ge=c('Genetics can');pr=c('If a printer');mo=c('Most animals');we=c('We cannot');st=c('We still');ap=c('And in apes');si=c('The simplest');he=c('Here is another');ch=c('Chimpanzees');hv=c('We have twenty');wh=c('So where');lk=c('Look inside');im=c('In the middle');tw=c('Two chapters');nt=c('We did not');co=c('We are cousins');sh=c('We share');P=[];lab=[]
+    if pr<=u<mo:
+        P=[rooms.table(-8.6,8.6,-2.2,1.,'8a5a36',3.4),place(_page(True),(-6.2,-.75,1.3),1.12,rot('x',-.15))]
+        for i in range(4):
+            k=K(u,pr+1.4+.6*i,1.);P.append(place(_page(True),hop((-6.2,-.75,1.2),(-2.4+i*2.9,-.75,1.3-.01*i),k,1.6),1.12*(k>0)+.001,rot('x',-.15)))
+        lab+=[T('the first copy with a blot',scr(-5.9,0)[0],880,38,SOFT,A(u,pr+.6)),T('every later copy has it too',scr(2.4,0)[0],880,38,ROSE,A(u,pr+3.))];room=rooms.study(u,'day','8a8a9a','4a4a5a');e=[np.sin(u*.12)*.6,.8,18.5];tg=[0,.0,0]
+    elif he<=u<nt:
+        P=[dust(t)];e=[np.sin(u*.1)*.5,.2,19];tg=[0,0,0]
+        if u<lk:
+            hum=K(u,hv,1.);
+            for r_,(n,y,cl_,t0,nm) in enumerate(((24,1.9,'d98a4a',ch,'chimpanzees: 24 pairs'),(23,-1.7,'5a9fd8',hv,'us: 23 pairs'))):
+                k=K(u,t0,1.6)
+                for i in range(n):
+                    if k*n>i:
+                        h=.92-.026*i;x=(i-11.5)*.74
+                        for s in (-1,1):P.append(mat(cap([x+s*.13,y-h,0],[x+s*.13,y+h,0],.105,rgb(cl_)*(1. if s<0 else .78),.08),'cloth'))
+                lab.append(T(nm,W/2,scr(0,y-1.5)[1],42,(255,190,140) if r_==0 else SKY,A(u,t0)))
+            if u>wh:P.append(glow([11.5*.74,-1.7,.3],1.0,GOLD,.6*A(u,wh)));lab.append(T('?',scr(11.5*.74,0)[0],scr(0,-1.7)[1],80,GLD,A(u,wh)))
+        else:
+            j=K(u,im,2.2);A1,A2=5.6,6.4;gap=lerp(1.6,0,j);x0=-(A1+A2)/2-gap/2;P+=[place(rod(A1,.52,'d98a4a',.80),(x0,.3,0)),place(rod(A2,.52,'c9a04a',.17),(x0+A1+gap,.3,0)),place(rod(A1+A2,.46,'5a9fd8',.373),(-(A1+A2)/2,-2.35,0),K(u,tw,1.)+.001)] ;P.append(glow([x0+A1+gap/2,.3,.8],1.5,GOLD,.6*j))
+            lab+=[T('two chromosomes, as in chimpanzees',W/2,330,40,(255,200,150),A(u,lk+.4,.5,im+.4)),T('two end pieces, head to head',W/2,330,40,GLD,A(u,im+1.4)),T('our chromosome 2',W/2,scr(0,-3.4)[1],42,SKY,A(u,tw+.6))]
+    else:
+        lit=None;gl=1.;P=[]
+        if u<ge:gl=K(u,al,3.)
+        elif u>=ap or (we<=u):lit=(8,) if u<ap else (7,8,9)
+        if u>=nt:lit=(8,9)
+        if mo<=u<we:lit=(4,5,6)
+        room,light=sets.library(u,False,False);room=room.copy();m_=room[:,0]!=6;room[m_,8:11]*=.42;P=[room,place(tree(u,1.,lit,gl),(0,-2.75,.2),1.0)]+[lamp((x,y,4.5),rgb('ffe0b0')*2.2,7.) for x,y in ((-6,.5),(-3,3.6),(3,3.6),(6.5,.5))];e=[np.sin(u*.12)*.9,.9,lerp(19.5,18.,min(1,u/d))];tg=[0,.55,0];off=v3(0,-2.75,.2)
+        fk=_N['b'];p=tpos(*fk)+off
+        if si-.2<u<he:
+            k=K(u,si,2.4)
+            for i in (7,8,9):
+                r_=route(i);q=[]
+                for nm_,pts in r_:
+                    q.append(pts)
+                    if nm_=='b':break
+                q=np.concatenate(q);m=max(2,int(len(q)*k));P.append(tube(q[:m]+off+[0,0,.2],.09,CORAL,.8))
+            P+=[sph(p+[0,0,.35],.3*K(u,si+2.2,.6)+.001,CORAL,1.),glow(p+[0,0,.6],1.6,CORAL,.7*K(u,si+2.2,.6))];X,Y=scr(p[0],p[1],.3,18.6,.8);lab+=[T('one old break',X-230,Y+50,40,ROSE,A(u,si+2.4))]
+        if u>=co:
+            q=tpos(*_N['a'])+off;k=K(u,sh,1.4);pa=[pts for n_,pts in (route(8)[0],route(9)[0])]
+            for pts in pa:P.append(tube(pts[:max(2,int(16*k))]+off+[0,0,.2],.09,GOLD,.8))
+            P+=[sph(q+[0,0,.35],.28*k+.001,GOLD,1.),glow(q+[0,0,.6],1.5,GOLD,.6*k)];X,Y=scr(q[0],q[1],.3,18.6,.8);lab+=[T('a shared ancestor, about 6 million years ago',W/2,205,42,GLD,A(u,sh+1.))]
+        cd=[(mo,(4,5,6),True),(we,(8,),False),(ap,(7,9),False)] if mo<=u<he else []
+        for t0,ii,ok in cd:
+            for i in ii:
+                if ok and u>ap:continue
+                pp=tpos(*_N[i])+off;ot=v3(np.cos(_N[i][0]),np.sin(_N[i][0]),0);X,Y=scr(*(pp-ot*.75),18.6,.8);lab+=[T('vitamin C' if ok else 'broken recipe',X,Y+(0 if i!=8 else 0),26,MINT if ok else ROSE,A(u,t0+.4))]
+    lab+=heads(u,c,('That was Darwin','Darwin’s other great claim'),('All living','all living things are relatives',60,GLD),('Genetics can','can genetics test that?'),('If a printer','copied mistakes give the game away'),('Most animals','most animals make their own vitamin C',56),('We cannot','we cannot'),('We still','we still have the recipe, broken'),('And in apes','apes and monkeys: much the same damage',54),('The simplest','one old break, copied ever since',58,ROSE),('Here is another','another shared clue'),('Chimpanzees','24 pairs, and 23'),('So where','where did one go?'),('Look inside','look inside our chromosome 2'),('In the middle','joined tip to tip, near the middle',58,GLD),('Two chapters','two chapters, bound into one',60,GLD),('We did not','we did not come from chimpanzees'),('We are cousins','we are cousins',66,MINT),y=90)
+    if he<=u<nt:return out(np.concatenate(P),e,tg,ap=1.2,lab=lab)
+    return rooms.frame(P,room if pr<=u<mo else (NONE,light),e,tg,ap=1.9,bloom=.2,lab=lab)
 def s_recap(u,d,t,c):
-    P=[dust(t)];lab=[];n=c('Now a made-up');b=c('Still, something');fi=c('For the first');so=c('So the next');q=c('If we can find')
-    if u<n:
-        P.append(duplex(line3((9.6,-3.6,-1),(9.6,4.0,-1)),.8,u*.5))
-        lab=glossary(u,[(c('Sequencing turns'),'sequencing','turns DNA into text'),(c('The reference is a'),'reference','a map to compare with'),(c('AI here means'),'AI, here','learning patterns from examples'),(c('A prediction is'),'prediction','a guess, with a confidence'),(c('And a finding'),'finding','a lead, until it is tested')],210,118)
-    elif u<b:lab=news(u,n,'AI discovers cure for heart disease',270)+decode(u,[(c('AI usually'),'“AI”','a program that sorted a very long list'),(c('Discovers means'),'“discovers”','put something at the top of that list'),(c('And cure means'),'“cure”','the testing has not started yet')],510)
+    sc=c('In science');dd=c('Darwin did not');wr=c('When it was');fi=c('Instead');nw=c('Now a made-up');fw=c('A few bacteria');kl=c('The drug killed');bm=c('And beat means');ns=c('That is natural');ev=c('So every living');tr=c('To read them');hu=c('The human one');no=c('No person');wh=c('So who');nx=c('Next time');P=[dust(t)];lab=[]
+    if u<sc:
+        P.append(place(tree(u,1.,None,1.),(0,-2.9,0),.62));lab=glossary(u,[(c('Typos happen'),'typos','happen by chance'),(c('Selection chooses'),'selection','chooses, without a plan'),(c('Drift is'),'drift','is luck'),(c('And shared'),'shared typos','show who is related')],110,82)
+        lab=[(q[0],(q[1][0]-(0),q[1][1]))+tuple(q[2:]) if q[0]!='#' else q for q in lab]
+    elif u<nw:
+        P=[rooms.table(-9,9,-2.0,1.,'8a5a36',3.4)];nm=('jackpot tubes','peppered moths','island finches','dark mice','shared breaks');X=[(i-2)*3.5 for i in range(5)]
+        ic=(place(_tube(),(0,0,0),1.05),place(moth(True),(0,1.25,0),.85),place(finch(.1),(0,0,0),1.05),place(animal('mouse','2e2624'),(0,.75,0),1.0),place(_page(True),(0,1.2,0),.95))
+        for i in range(5):k=K(u,sc+.3+.35*i,.8);P.append(place(ic[i],(X[i],-2.0+(1-k)*7,1.2),1.));lab+=[T(nm[i],scr(X[i],0,1.)[0],850,31,SOFT,A(u,sc+.6+.35*i)),T('✓',scr(X[i],0)[0],scr(0,2.0)[1],64,MINT,A(u,fi+.2*i)) if False else seg(scr(X[i],0)[0]-26,scr(0,1.9)[1],scr(X[i],0)[0]-6,scr(0,1.9)[1]+22,(150,235,200,255),9,A(u,fi+.2*i)),seg(scr(X[i],0)[0]-6,scr(0,1.9)[1]+22,scr(X[i],0)[0]+34,scr(0,1.9)[1]-26,(150,235,200,255),9,A(u,fi+.2*i))]
+        lab+=heads(u,c,('In science','tests it could have failed'),('Darwin did not','he did not know about DNA'),('When it was','it could have proved him wrong'),('Instead','instead, it filled in his missing page',58,GLD));return rooms.frame(P,rooms.study(u,'day','6f9a94','3f5a5a'),[np.sin(u*.1)*.5,.8,18.5],[0,.1,0],ap=2.2,lab=lab)
+    elif u<fw:lab=news(u,nw,'Superbugs learn to beat our best antibiotic',300)+decode(u,[(c('Learn is'),'“learn”','the wrong word: nobody learned')],540)
+    elif u<ev:
+        room=rooms.clinic(u,'day',True,4.2);P=[rooms.table(-6,6,-2.2,1.2,'8a5a36',3.8)];a=np.linspace(0,2*np.pi,60);M=rot('x',-.62);q0=v3(0,.35,1.3);R=2.6;o=[mat(lathe([(R,-.1),(0,-.1)][::-1],rgb('e8c98a'),(0,0,0),60,rot('x',np.pi/2),gloss=.4),'paint'),torus((0,0,.0),R+.05,.09,rgb('d8e8f0'),n=70,k=8,em=.2,gloss=.9)];r=np.random.default_rng(9);dk=K(u,kl+.4,2.);gr=K(u,bm+.2,2.6);n=34
+        for i in range(n):
+            an=i*2.39996;q=R*.86*np.sqrt((i+.5)/n);hot=i in(5,12,23);s=1. if hot else (1-dk)+gr;hc=hot or gr>0
+            if s>.02:o.append(place(kit_cap('ff6a5a' if hc else '6fd08a'),(q*np.cos(an),q*np.sin(an),.12),.26*s,rot('z',i*1.3+.1*np.sin(u*2+i))))
+        P.append(place(np.concatenate(o),q0,1.25,M));lab=heads(u,c,('A few bacteria','a few were already different',58,ROSE),('The drug killed','the drug killed the rest'),('And beat means','the survivors multiplied'),('That is natural','natural selection, in a hospital',60,GLD))
+        return rooms.frame(P,room,[np.sin(u*.1)*.5,1.2,18],[0,.2,0],ap=2.2,lab=lab)
     else:
-        k=K(u,fi,3.0);r=lerp(.45,1.5,k);P+=[helixH(27,-.8,0,r=r,spin=u*.3,hl=[(.485,.515,RD,.9*k)]),glow([0,-.8,r],1.0+.5*k,RD,.8*k)]
-        if u>so-.5:P.append(pencil((.25,lerp(5,.95,K(u,so-.5,1.8))+.12*np.sin(u*2.5),1.7),.85,-1.0));P.append(glow([.25,1.1,1.9],.6,GOLD,.6*A(u,q)))
-        lab+=[T('found',W/2,850,50,ROSE,A(u,fi+2.5))]
-    lab+=heads(u,c,('Still, some','still, something has changed'),('For the first','one typo among three billion letters',56),('So the next','the next question'),('If we can find','can we fix it?',84,GLD))
-    return out(np.concatenate(P),[0,.2,19],ap=1.0,lab=lab)
-S=dict(open=s_open,shred=s_shred,reference=s_reference,folding=s_folding,alphafold=s_alphafold,nobel=s_nobel,guess=s_guess,species=s_species,flags=s_flags,agents=s_agents,funnel=s_funnel,recap=s_recap)
+        room,light=sets.library(u,False,False);g=K(u,wh,2.4);P=[room,rooms.stand(0,-1.25,1.5,1.25,-4.),place(open_book(hl=(1,3,8)),(0,.35,1.6),.92,rot('x',-.1)),lamp((-4,3,6),rgb('ffc58a')*1.5,9.),lamp((4,3,6),rgb('ffc58a')*1.3,9.)]
+        i=int((u-tr)*2.2)%22 if u>tr else 0;P.append(glow([(-1.85 if i<11 else .35)+((u*2.2)%1)*1.5,1.45-(i%11)*.21,2.4],.34,GOLD,1.*A(u,tr)))
+        if g>0:P+=[mat(torus((lerp(12,3.6,g),1.5,4.),1.5,.2,BRASS,n=70,k=12,gloss=.9),'paint'),glow([lerp(12,3.6,g),1.5,3.9],2.2,rgb('9fe0ff'),.5*g),cap([lerp(12,3.6,g)+1.1,.4,4.],[lerp(12,3.6,g)+2.6,-1.6,4.],.2,BRASS*.8,.06)]
+        lab=heads(u,c,('So every','the results of a very long experiment',56),('To read them','thousands of books, letter by letter'),('The human one','3,000,000,000 letters',66,GLD),('No person','no person could ever do that',58,ROSE),('So who','so who, or what, could?',62),('Next time','NEXT: THE NEW READER',80,LILAC));return rooms.frame(P,(NONE,light),[np.sin(u*.12)*.9,.7,17],[0,.3,0],ap=2.0,bloom=.2,lab=lab)
+    return out(np.concatenate(P),[0,.2,19],ap=1.,lab=lab)
+S=dict(open=s_open,voyage=s_voyage,idea=s_idea,wallace=s_wallace,gap=s_gap,slots=s_slots,moth=s_moth,finch=s_finch,mouse=s_mouse,balance=s_balance,luck=s_luck,family=s_family,recap=s_recap)
 if __name__=='__main__':main(S)

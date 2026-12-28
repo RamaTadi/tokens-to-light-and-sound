@@ -123,9 +123,9 @@ def _hall():
     for s in (-1,1):
         q=(s*6.7,3.3,8.0);_lantern(o,q,1.15,.9,3.2);o.append(cap(np.add(q,[0,.8,0]),np.add(q,[0,4,0]),.04,BRASS*.6,.05))
     return np.concatenate(o)
-def library(u,who=True):
-    """round reading hall under an open dome; the sun falls on a turning double helix in the middle"""
-    P=[_hall(),helix((0,FY+1.35,0),1.45,8.9,2.05,-u*.45,BASES,C_('f3dcae',.85),rr=.2,em=.30)]
+def library(u,who=True,centre=True):
+    """round reading hall under an open dome; the sun falls on a turning double helix in the middle (centre=False leaves the plinth free)"""
+    P=[_hall()]+([] if not centre else [helix((0,FY+1.35,0),1.45,8.9,2.05,-u*.45,BASES,C_('f3dcae',.85),rr=.2,em=.30)])
     P+=[glow([0,.4,-.8],4.4,C_('6fb8ff'),.16),glow([0,3.8,-.8],3.4,C_('8fd0ff'),.10),lamp((0,-.4,2.3),C_('8fc8ff')*.8,6.5),lamp((0,3.8,2.2),C_('a8d4ff')*.6,6.5),lamp((0,-1.,-3.5),C_('7ab8ff')*1.1,10.)]
     r=np.random.default_rng(2);q=(r.random((150,3))-.5)*[8,13,10]+[0,2.4,1];P.append(glow(q+np.stack([np.sin(u*.2+q[:,1]),.3*np.cos(u*.17+q[:,2]),0*q[:,0]],1),.035,C_('ffe2a8'),.8))
     if who:

@@ -58,13 +58,15 @@ Most pages were read only as summaries or search results. Open each before relea
 - Sickle cell letter change GAG to GTG, protects against severe malaria: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC4512610 and https://www.cdc.gov/malaria/about/biology/sickle_cell.html
 - Huntington repeats (10 to 35 usual, 36 to 39 may or may not, 40 or more almost always): read, https://medlineplus.gov/genetics/gene/htt
 - Venezuela, 18,149 people, yearly from 1979, marker 1983, gene 1993: read, https://www.cuimc.columbia.edu/node/684
-- Henrietta Lacks, 1951, no consent, settlement in 2023: read, https://www.pbs.org/newshour/nation/family-of-henrietta-lacks-whose-cells-were-taken-for-medical-advancement-settles-with-company-that-profited
+- Henrietta Lacks, 1951, no consent, first settlement in 2023: read, https://www.pbs.org/newshour/nation/family-of-henrietta-lacks-whose-cells-were-taken-for-medical-advancement-settles-with-company-that-profited
+- Lacks: a second settlement was reported in 2026, so the script says "since twenty twenty-three, settlements": listed, https://thegrio.com/2026/03/02/henrietta-lacks-family-reaches-second-settlement-with-pharmaceutical-brand-for-stolen-cells/
+- Dense bones: reports of LRP5 families differ in their counts, so the script gives no numbers: read, https://medicine.yale.edu/news/yale-medicine-magazine/unbreakable-bones-prompt-a-hunt-for-genes
 - Several gene changes per cancer, 5 to 10 percent inherited: read, https://www.cancer.org/cancer/understanding-cancer/genes-and-cancer/gene-changes.html
 - Jeffreys 1984, first case 1985: read, https://le.ac.uk/dna-fingerprinting/chronology ; suspect cleared, then the swapped sample: read, https://www.nlm.nih.gov/visibleproofs/galleries/cases/jeffreys.html ; life sentence 22 January 1988: read, https://en.wikipedia.org/wiki/Colin_Pitchfork ; 5,000 men asked: read, UK Forensic Science Service case study f-18 (National Archives)
 - Melias, 13 November 1987: read, Guinness page above. Andrews, November 1987: read, https://www.ishinews.com/how-a-magazine-ad-helped-convict-a-rapist/ . Other pages give 1988 for Andrews (https://www.csmonitor.com/1988/0412/agene.html), so the script says only "at around the same time".
 - 20 places compared today (the US standard since January 2017): read, https://le.fbi.gov/science-and-lab/biometrics-and-fingerprints/codis
 
-### Episode 6
+### Episode 7
 - Human Genome Project 1990 to 2003, about $3 billion, 92% in 2003, completed in 2022, about 70% from one volunteer and the rest from 19 others: read, https://www.genome.gov/human-genome-project/completion-faq
 - 95 years is arithmetic: 3 billion seconds.
 - AlphaFold database, 200 million shapes, more than 190,000 measured over 60 years: read, https://www.embl.org/news/science-technology/alphafold-wins-nobel-prize-chemistry-2024/
@@ -78,11 +80,13 @@ Most pages were read only as summaries or search results. Open each before relea
 - The four-animal letter table, the 87% on the screen and the guess bars are made-up illustrations.
 - Some groups are missing from genetic data, which limits its use for them: read, https://www.genome.gov/news/news-release/Genomic-databases-weakened-by-lack-of-non-European-populations
 
-### Episode 7
+### Episode 8
 - CRISPR from bacteria, 2012, Nobel 2020: read, https://nobelprize.org/prizes/chemistry/2020/popular-information
-- Casgevy: 29 of 31 people a year free of severe crises, approved December 2023: read, https://aabb.org/news-resources/news/article/2023/12/08/fda-approves-two-gene-therapies-for-sickle-cell-disease ; it lowers the BCL11A switch, and strong chemotherapy (busulfan) comes first: read, https://www.fda.gov/media/173415/download (an earlier count there is 29 of 30)
+- Casgevy final results: all 45 people who could be judged went at least a year without a severe crisis, 8 had one again later: a second-hand report was read, https://scienceblog.com/crispr-therapy-exagamglogene-autotemcel-kept-all-45-evaluable-patients-with-severe-sickle-cell-disease-free-of-severe-vaso-occlusive-crises-for-at-least-12-months-with-up-to-7-years-of-follow-up-fin/ ; the paper itself could not be opened, https://www.nature.com/articles/s41591-026-04802-y
+- Casgevy at approval in December 2023: 29 of 31: read, https://aabb.org/news-resources/news/article/2023/12/08/fda-approves-two-gene-therapies-for-sickle-cell-disease ; it lowers the BCL11A switch, and strong chemotherapy (busulfan) comes first: read, https://www.fda.gov/media/173415/download (an earlier count there is 29 of 30)
 - Victoria Gray, first sickle cell patient treated with CRISPR, still well after two years: read, https://www.npr.org/transcripts/1067400512 ; treated on 2 July 2019: read, https://www.npr.org/sections/health-shots/2023/12/25/1219342935/sickle-cell-patients-journey-leads-to-landmark-approval-of-gene-editing-treatmen
-- Baby in Philadelphia, 2025, about six months to make, three doses to the liver: read, https://chop.edu/news/worlds-first-patient-treated-personalized-crispr-gene-editing-therapy-childrens-hospital ; walking and talking a year on, "isn't a cure": read, https://www.chop.edu/news/one-year-anniversary-worlds-first-personalized-crispr-gene-therapy-child-rare-genetic-disease
+- The baby has two different typos, one in each copy; the editor fixes one of them: listed in the review of the scripts, Stat News slides of February 2026.
+- Baby in Philadelphia, treated in 2025, about six months to make, three doses to the liver: read, https://chop.edu/news/worlds-first-patient-treated-personalized-crispr-gene-editing-therapy-childrens-hospital ; walking and talking a year on, "isn't a cure": read, https://www.chop.edu/news/one-year-anniversary-worlds-first-personalized-crispr-gene-therapy-child-rare-genetic-disease
 - Jesse Gelsinger, 18, died four days after the September 1999 injection: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC81135 ; what investigators found: read, https://sciencehistory.org/stories/magazine/the-death-of-jesse-gelsinger-20-years-later/
 - He Jiankui, twins announced November 2018, three years in prison: read, https://www.npr.org/2019/12/30/792340177/chinese-researcher-who-created-gene-edited-babies-sentenced-to-3-years-in-prison
 - DNA screening study, computers only, repaired before publication on 2 October 2025: read, https://news.microsoft.com/signal/articles/researchers-find-and-help-fix-a-hidden-biosecurity-threat ; a small share still missed: read, https://www.npr.org/2025/10/02/nx-s1-5558145/ai-artificial-intelligence-dangerous-proteins-biosecurity
@@ -90,7 +94,7 @@ Most pages were read only as summaries or search results. Open each before relea
 - DNA screening is voluntary in the United States, and not every company does it: read, https://www.the-scientist.com/it-s-not-safe-to-leave-biosecurity-to-the-honor-system-74799
 - The DNA letters shown are made up; no real sequence or method appears.
 
-### New chapter: Darwin (planned, see `darwin.md`)
+### Episode 6 (Darwin, see `darwin.md`)
 - Galápagos from 15 September 1835; finches not labelled by island, mockingbirds were; Gould found separate species; no eureka moment: read, https://darwin200.christs.cam.ac.uk/galapagos ; the finch legend grew long afterwards: read, https://darwin-online.org.uk/converted/Ancillary/2012_van_Wyhe_Darwin's_Finches_A932.html
 - Idea in 1838, Wallace's letter 18 June 1858, joint reading 1 July 1858 without Darwin (at his son's funeral), book 24 November 1859: read, https://en.wikipedia.org/wiki/Publication_of_Darwin%27s_theory (Wallace was in the Malay Archipelago then; that he missed the meeting for this reason is textbook knowledge)
 - "The laws governing inheritance are quite unknown": read, https://darwin-online.org.uk/Variorum/1859/1859-13-s.html
@@ -107,4 +111,6 @@ Most pages were read only as summaries or search results. Open each before relea
 - Allison's 1954 malaria study and its missing consent record: read, https://pmc.ncbi.nlm.nih.gov/articles/PMC8916997
 
 ### Still to verify before release
-Nothing is open. Lines marked "textbook knowledge" or "listed" were not checked against a source.
+- Open the 2026 paper with the final Casgevy results (link under Episode 8).
+
+Lines marked "textbook knowledge" or "listed" were not checked against a source.

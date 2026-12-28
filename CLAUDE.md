@@ -9,16 +9,15 @@ Public repo: keep personal details, work material and private links out. Commit 
 - DNA helix must be right-handed.
 
 ## Status (genetics)
-- All seven episodes are rendered and delivered for review (1080p, plus a 720p phone copy of about 19 MB each).
-- After that review everything was redrawn in code. From four competing styles the owner chose **Keeper's Miniature**: a handmade world of felt, yarn, clay and painted wood (2026-12-27).
-- In the new style so far: the light and the quilted felt backdrop in all seven episodes; the main scenes of Episode 1 (thread, cell, proteins, nucleus, library, laboratory, spools); the baby's room in Episode 7. Still to redraw as full places: the other scenes of Episodes 2 to 7, where people often have no floor yet. Episode 1 has been re-rendered in the new style; the delivered videos of Episodes 2 to 7 and the film still show the old drawings.
-- Planned: a chapter on Darwin and natural selection between Episodes 5 and 6 (`genetics/plan/darwin.md`), not coded yet. It lists the small edits needed in Episodes 3, 5, 6, 7 and the film.
+- Eight episodes: 1 Book, 2 Recipes, 3 Reader, 4 Typos, 5 Superpowers, 6 Darwin's Missing Page, 7 AI Reads the Book, 8 Editing the Book. (Until 2026-12-27 there were seven: AI was 6 and Editing was 7.)
+- All eight are coded in the style the owner chose, **Keeper's Miniature**: a handmade world of felt, yarn, clay and painted wood. People stand in full rooms; diagrams hang in front of quilted felt.
+- The concepts were reviewed for technical errors and the scripts for storytelling before the scenes were redrawn (2026-12-27). Facts and sources: `genetics/plan/stories.md`.
 - Re-render only when asked, one episode at a time.
-- One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
+- The film of all episodes with title cards is joined by `genetics/film/merge.sh` from the finished MP4s. At full quality all eight are about 670 MB, over the shared folder's limit of about 500 MB, so it compresses the joined film slightly.
 
 ## Look rules (from review)
 - Read `common/DESIGN.md` before drawing or changing any scene, and finish with its check loop. In short: Keeper's Miniature style, recognisable without its label, a real place with light from one source, foreground and background, varied people, one hero shot per part, and a fresh reviewer who looks at the frames.
-- Full places with their own light are in `common/sets.py`. Light and materials: `LIGHT`, `lamp()` and `mat()` in `common/film.py`. Handmade parts (bevelled blocks, lathe, yarn, stitches): `common/mini.py`.
+- Full places with their own light are in `common/sets.py` (hero sets) and `common/rooms.py` (kitchen, clinic, garden, study, laboratory, cabin, island). Animals are in `common/creatures.py`. Light and materials: `LIGHT`, `lamp()` and `mat()` in `common/film.py`. Handmade parts (bevelled blocks, lathe, yarn, stitches): `common/mini.py`.
 - People and hands are smooth meshes (`common/shapes.py`), not stacked balls and rods. People have faces, hair, clothes and poses that vary (`person()` in `common/people.py`; give `v=i` in a group, or fixed looks when a person returns). They are generic: no likeness of a real person. Children have child proportions; the sleeping baby is `people.baby()`.
 - Draw a thing so that it can be recognised without its label. Shared props are in `common/kit.py` (kitchen, food, liver, eye, bone, brain, telephone, floor).
 - Write DNA as `DNA` for the voice; do not spell it out. No "simplified" corner labels.

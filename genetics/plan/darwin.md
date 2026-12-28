@@ -1,6 +1,6 @@
-# New chapter: Darwin's Missing Page
+# Episode 6: Darwin's Missing Page
 
-Status: plan and draft narration only. No scene code, no render. Sources: "New chapter: Darwin" in `stories.md`.
+Status: built, in `genetics/episode-06`. The final narration is in its `script.txt`; the draft below is older. Sources: "Episode 6" in `stories.md`.
 
 **The one idea:** typos happen by chance; the world decides which ones are copied again. Darwin saw the choosing. Genetics later showed what is being chosen, and how it is passed on.
 
@@ -24,7 +24,7 @@ Placing it after Episode 4 would come before sickle cell, and would break the "s
 
 New order: 1 Book, 2 Recipes, 3 Reader, 4 Typos, 5 Superpowers, **6 Darwin's Missing Page**, 7 AI Reads the Book, 8 Editing the Book.
 
-### Changes to the existing episodes (do these together with the scene code)
+### Changes to the existing episodes (all done)
 - **Episode 5, end of `recap`**: replace everything from "But think about how these were found." with:
   > But one thing should puzzle you. The sickle cell typo can make people very ill. Yet it was passed on, generation after generation. Most other typos quietly vanish. So who decides which typos stay? Next time, a voyage, a finch, and a missing page.
 

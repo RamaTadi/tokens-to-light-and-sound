@@ -28,7 +28,7 @@ window.ready=(async()=>{
  const SIDE=()=>isOpen?'_R':'_L';
  const ctr=(n,o=isOpen)=>{ if(n[0]==='@')return V3(...n.slice(1).split(',').map(Number)); const X={eye:V3(3.1,-4.3,7.7),ear:V3(5.6,-4.4,-.4)};if(X[n])return X[n]; const m=meta.centers; const c=m[n]||(AREAS.includes(n)?m[n+(o?'_R':'_L')]:m[n+'_L']); if(!c)throw Error('no centre '+n); return V3(...c)};
  for(const q of cues){const{t,k,a}=q;switch(k){
-  case'view':{const[n,d]=a.split(',');cam.push([t,+(d||2.6),VW[n],n]);break}
+  case'view':{const[n,d]=a.split(',');const q=+(d||2.6);cam.push([q<.2?t+.75:t,q,VW[n],n]);break} // a cut waits until the page is blank
   case'open':isOpen=true;open.push([t,1.8,1]);break; case'close':isOpen=false;open.push([t,1.5,0]);break;
   case'peek':peek.push([t,1.6,1]);break; case'unpeek':peek.push([t,1.2,0]);break; case'head':head.push([t,1.6,a==='on'?1:0]);break;
   case'wash':{const[n,v]=a.split(',');setW(n,t,+(v||1));break} case'unwash':a.split(',').forEach(n=>unwash(n,t));break;
@@ -110,7 +110,7 @@ window.ready=(async()=>{
   camera.position.set(tx+Math.sin(A)*Math.cos(E)*dist,ty+Math.sin(E)*dist,tz+Math.cos(A)*Math.cos(E)*dist);camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);camera.setViewOffset(W,H,W/2-sx,H/2-sy,W,H);camera.near=Math.max(3,dist*.3);camera.far=dist+26;camera.updateProjectionMatrix();camera.updateMatrixWorld();
   G.uStep.value=Math.floor(t*5+1e-4)%97;const zoom=43/dist,pl=ev(plate,t);
   const dr=mix(.30,1.5,out3(0,3.2,t)),op=mix(-3,15.5,ev(open,t,ss)),pk=mix(-3,3.0,ev(peek,t,ss));
-  const act={};for(const n in wash){const[a,tb]=WA(n,t);if(a>.004)act[n]=[a,tb]} if(pl>0)for(const n in PL){const o=WA(n,t)[0];act[n]=[Math.max(o,pl*(n==='brainstem'||n==='cerebellum'?.7:.9)),wash[n]&&o>.5?-9:plate.at(-1)[0]]}
+  const act={};for(const n in wash){const[a,tb]=WA(n,t);if(a>.004)act[n]=[a,tb]} if(pl>0)for(const n in PL){const o=WA(n,t)[0];const was=wash[n]&&WA(n,plate.at(-1)[0])[0]>.5;act[n]=[Math.max(o,pl*(n==='brainstem'||n==='cerebellum'?.7:.9)),was?-9:plate.at(-1)[0]]}
   for(const n of PARTS){const b=n.replace(/_[LR]$/,''),U=OB[n].U;const vs=vis[b]?ev(vis[b],t,(a,b,x)=>cl((x-a)/(b-a))):(HIDDEN.has(b)?0:1);const on=vs>.001&&!(n==='cortex_L'&&op>14.8);OB[n].vis(on);if(!on)continue;
    U.uDraw.value=HIDDEN.has(b)||vis[b]?mix(-.25,1.7,vs):dr;U.uW.value=mix(1,1.14,cl(zoom-1))*(dist>56?.88:1);if(n==='cortex_L'){U.uOpen.value=op;U.uPeek.value=pk}
    if(SLOT[n]){const z=SLOT[n],ar=n==='brainstem'?FLOORS:AREAS,sfx=n.slice(-2);const L=Object.keys(act).filter(w=>ar.includes(w)||(n!=='brainstem'&&w.endsWith(sfx)&&ar.includes(w.slice(0,-2)))).sort((a,b)=>act[a][1]-act[b][1]).slice(-8),sig=L.join();

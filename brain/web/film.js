@@ -112,7 +112,7 @@ window.ready=(async()=>{
   t=cl(t,0,DUR-.001); const v=camAt(t),[az,el,dist,tx,ty,tz,sx,sy,wide]=v;vw={sx,sy};const A=az*Math.PI/180,E=el*Math.PI/180;
   camera.position.set(tx+Math.sin(A)*Math.cos(E)*dist,ty+Math.sin(E)*dist,tz+Math.cos(A)*Math.cos(E)*dist);camera.up.set(0,1,0);camera.lookAt(tx,ty,tz);camera.setViewOffset(W,H,W/2-sx,H/2-sy,W,H);camera.near=Math.max(3,dist*.3);camera.far=dist+26;camera.updateProjectionMatrix();camera.updateMatrixWorld();
   G.uStep.value=Math.floor(t*5+1e-4)%97;const zoom=43/dist,pl=ev(plate,t);
-  const dr=mix(.30,1.5,out3(0,3.2,t)),op=mix(-3,15.5,ev(open,t,ss)),pk=mix(-3,3.0,ev(peek,t,ss));
+  const dr=mix(.30,1.5,out3(0,3.2,t)),op=mix(-3,15.5,ev(open,t,ss)),pk=mix(-3,2.7,ev(peek,t,ss));
   const act={};for(const n in wash){const[a,tb]=WA(n,t);if(a>.004)act[n]=[a,tb]} if(pl>0)for(const n in PL){const o=WA(n,t)[0];const was=wash[n]&&WA(n,plate.at(-1)[0])[0]>.5;act[n]=[Math.max(o,pl*(n==='brainstem'||n==='cerebellum'?.7:.9)),was?-9:plate.at(-1)[0]]}
   for(const n of PARTS){const b=n.replace(/_[LR]$/,''),U=OB[n].U;const vs=vis[b]?ev(vis[b],t,(a,b,x)=>cl((x-a)/(b-a))):(HIDDEN.has(b)?0:1);const on=vs>.001&&!(n==='cortex_L'&&op>14.8);OB[n].vis(on);if(!on)continue;
    U.uDraw.value=HIDDEN.has(b)||vis[b]?mix(-.25,1.7,vs):dr;U.uW.value=mix(1,1.14,cl(zoom-1))*(dist>56?.88:1);if(n==='cortex_L'){U.uOpen.value=op;U.uPeek.value=pk}

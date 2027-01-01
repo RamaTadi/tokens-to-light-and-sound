@@ -16,6 +16,10 @@ Public repo: keep personal details, work material and private links out. Commit 
 - Re-render only when asked, one episode at a time.
 - One film of all seven, with chapter title cards and chapter markers, is joined by `genetics/film/merge.sh` from the finished MP4s (no new render needed).
 
+## Status (brain)
+- `brain/` is one film, The Anatomist's Notebook (24 min), in its own ink-and-watercolour style; the genetics look rules do not apply to it. Read `brain/README.md` first. Everything, picture and sound, is timed from `brain/script.txt`.
+- Rendered by `.github/workflows/brain.yml` when `brain/render-request.txt` changes (about 2 hours for the full film). Facts and sources: `brain/SOURCES.md`.
+
 ## Look rules (from review)
 - Read `common/DESIGN.md` before drawing or changing any scene, and finish with its check loop. In short: Keeper's Miniature style, recognisable without its label, a real place with light from one source, foreground and background, varied people, one hero shot per part, and a fresh reviewer who looks at the frames.
 - Full places with their own light are in `common/sets.py`. Light and materials: `LIGHT`, `lamp()` and `mat()` in `common/film.py`. Handmade parts (bevelled blocks, lathe, yarn, stitches): `common/mini.py`.

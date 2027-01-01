@@ -1,0 +1,15 @@
+numpy==2.5.3
+scipy
+pillow==13.0.0
+nibabel
+trimesh==5.2.6
+shapely
+mapbox_earcut
+embreex
+rtree
+numba
+networkx
+scikit-image==0.26.0
+kokoro-onnx==0.7.0
+onnxruntime==1.29.0
+soundfile==0.14.0
